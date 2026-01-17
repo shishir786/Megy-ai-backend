@@ -583,7 +583,7 @@ class AdminService {
 
     // Generate reset token
     const resetTokenPayload: AdminResetTokenPayload = {
-      userId: admin._id,
+      userId: admin._id.toString(),
       email: admin.email,
       purpose: "password-reset",
     };

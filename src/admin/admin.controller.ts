@@ -15,7 +15,7 @@ export const loginAdmin = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const logoutAdmin = asyncHandler(async (req: Request, res: Response) => {
-  return await adminService.logoutAdmin(req.user!._id, res);
+  return await adminService.logoutAdmin(req.user!._id.toString(), res);
 });
 
 export const refreshAccessToken = asyncHandler(
@@ -26,7 +26,11 @@ export const refreshAccessToken = asyncHandler(
 
 export const changePassword = asyncHandler(
   async (req: Request, res: Response) => {
-    return await adminService.changePassword(req.user!._id, req.body, res);
+    return await adminService.changePassword(
+      req.user!._id.toString(),
+      req.body,
+      res,
+    );
   },
 );
 
@@ -65,12 +69,20 @@ export const resetPassword = asyncHandler(
 
 // Profile management controllers
 export const updateAdmin = asyncHandler(async (req: Request, res: Response) => {
-  return await adminService.updateAdmin(req.user!._id, req.body, res);
+  return await adminService.updateAdmin(
+    req.user!._id.toString(),
+    req.body,
+    res,
+  );
 });
 
 export const updateAvatar = asyncHandler(
   async (req: Request, res: Response) => {
-    return await adminService.updateAvatar(req.user!._id, req.file!, res);
+    return await adminService.updateAvatar(
+      req.user!._id.toString(),
+      req.file!,
+      res,
+    );
   },
 );
 

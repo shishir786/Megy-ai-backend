@@ -4,7 +4,12 @@ import blogService from "./blogs.service.js";
 
 // Create blog (Admin only)
 export const createBlog = asyncHandler(async (req: Request, res: Response) => {
-  return await blogService.createBlog(req.user!._id, req.body, req.file, res);
+  return await blogService.createBlog(
+    req.user!._id.toString(),
+    req.body,
+    req.file,
+    res,
+  );
 });
 
 // Update blog (Admin only)

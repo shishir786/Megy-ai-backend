@@ -1,5 +1,4 @@
 import cookieParser from "cookie-parser";
-import cors from "cors";
 import express, { Application } from "express";
 import swaggerUi from "swagger-ui-express";
 import authRoutes from "./auth/auth.routes.js";
@@ -12,26 +11,43 @@ import { swaggerSpec } from "../docs/swagger/index.js";
 import { globalErrorHandler } from "./utility/global-error-handler.js";
 import legalDocRoutes from "./legal-doc/legal-doc.routes.js";
 import faqRoutes from "./faq/faq.routes.js";
+import { setupCors } from "./cors.js";
+import { rateLimit } from "express-rate-limit";
+
+// Helper function to convert time strings to milliseconds
+const parseTimeToMs = (timeStr: string): number => {
+  const match = timeStr.match(/^(\d+)([smh])$/);
+  if (!match) return parseInt(timeStr) || 900000;
+
+  const value = parseInt(match[1]);
+  const unit = match[2];
+
+  switch (unit) {
+    case "s":
+      return value * 1000;
+    case "m":
+      return value * 60 * 1000;
+    case "h":
+      return value * 60 * 60 * 1000;
+    default:
+      return 900000;
+  }
+};
 
 const app: Application = express();
 
-// 🧠 CORS setup (multi-domain safe)
-const allowedOrigins = process.env.CORS_ORIGIN.split(",");
+setupCors(app);
 
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-
-      console.log("❌ CORS blocked:", origin);
-      return callback(new Error("Not allowed by CORS"));
-    },
-    credentials: true,
-  }),
-);
+// rate limiting
+const limiter = rateLimit({
+  windowMs: parseTimeToMs(process.env.RATE_LIMIT_WINDOW_MS ?? "15m"),
+  limit: parseInt(process.env.RATE_LIMIT_MAX ?? "100"),
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  ipv6Subnet: 56,
+});
+// Apply the rate limiting middleware to all requests.
+app.use(limiter);
 
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
@@ -47,9 +63,17 @@ app.use(
   swaggerUi.serve,
   swaggerUi.setup(swaggerSpec, {
     customCss: ".swagger-ui .topbar { display: none }",
-    customSiteTitle: "DJ to Official API Docs",
+    customSiteTitle: "API Docs",
   }),
 );
+
+// API root health check
+app.get(`/`, (_req, res) => {
+  res.status(200).json({ status: "server running..." });
+});
+app.get(`${prefix}/`, (_req, res) => {
+  res.status(200).json({ status: " server running..." });
+});
 
 // Routes declaration
 app.use(`${prefix}/auth`, authRoutes);

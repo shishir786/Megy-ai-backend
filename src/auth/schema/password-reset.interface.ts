@@ -2,7 +2,6 @@ import { Document, Model } from "mongoose";
 
 // PasswordReset Interface
 export interface IPasswordReset extends Document {
-  _id: string;
   email: string;
   hashedOTP: string;
   otpCreatedAt: Date;

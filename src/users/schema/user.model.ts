@@ -30,9 +30,20 @@ const userSchema = new Schema<IUser>(
       default: "user",
     },
     isBlocked: { type: Boolean, default: false },
+    isEmailVerified: { type: Boolean, default: false },
+    emailVerificationExpiresAt: { type: Date, default: null },
     refreshToken: { type: String },
   },
   { timestamps: true },
+);
+
+// TTL Index: Auto-delete unverified users after 1 hour
+userSchema.index(
+  { emailVerificationExpiresAt: 1 },
+  {
+    expireAfterSeconds: 0,
+    sparse: true, // Only apply to documents where emailVerificationExpiresAt exists
+  },
 );
 
 // Middleware: hash password before saving

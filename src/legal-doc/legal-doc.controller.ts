@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import legalDocService from "./legal-doc.service.js";
 

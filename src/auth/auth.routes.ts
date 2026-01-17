@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { verifyAdminJWT } from "../middlewares/admin-auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import {
   changePassword,
@@ -13,15 +14,34 @@ import {
   resetPassword,
   testEmail,
   verifyResetOTP,
+  userSignup,
+  verifySignupOTP,
+  resendSignupOTP,
 } from "./auth.controller.js";
 
 const router: Router = Router();
 
-// Public routes (no authentication required)
+// Admin register route (admin only - automatically verified)
 router
   .route("/register")
-  .post(upload.fields([{ name: "avatar", maxCount: 1 }]), registerUser);
+  .post(
+    verifyAdminJWT,
+    upload.fields([{ name: "avatar", maxCount: 1 }]),
+    registerUser,
+  );
 
+// User signup route (requires OTP verification)
+router
+  .route("/signup")
+  .post(upload.fields([{ name: "avatar", maxCount: 1 }]), userSignup);
+
+// Verify user signup OTP
+router.route("/verify-signup-otp").post(verifySignupOTP);
+
+// Resend signup OTP
+router.route("/resend-signup-otp").post(resendSignupOTP);
+
+// Public login routes
 router.route("/login").post(login);
 router.route("/refresh-token").post(refreshAccessToken);
 

@@ -2,7 +2,6 @@ import { Document, Model } from "mongoose";
 
 // User Interface
 export interface IUser extends Document {
-  _id: string;
   email: string;
   fullname: string;
   mobile: string;
@@ -11,6 +10,8 @@ export interface IUser extends Document {
   isPremiumMember: boolean;
   role: "user" | "admin";
   isBlocked: boolean;
+  isEmailVerified: boolean;
+  emailVerificationExpiresAt: Date | null;
   refreshToken?: string;
   createdAt: Date;
   updatedAt: Date;

@@ -2,7 +2,6 @@ import { Document, Model } from "mongoose";
 
 // Admin Interface
 export interface IAdmin extends Document {
-  _id: string;
   email: string;
   fullname: string;
   mobile?: string;

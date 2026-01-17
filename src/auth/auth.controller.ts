@@ -18,7 +18,7 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const logout = asyncHandler(async (req: Request, res: Response) => {
-  return await authService.logoutUser(req.user!._id, res);
+  return await authService.logoutUser(req.user!._id.toString(), res);
 });
 
 export const refreshAccessToken = asyncHandler(
@@ -29,7 +29,11 @@ export const refreshAccessToken = asyncHandler(
 
 export const changePassword = asyncHandler(
   async (req: Request, res: Response) => {
-    return await authService.changePassword(req.user!._id, req.body, res);
+    return await authService.changePassword(
+      req.user!._id.toString(),
+      req.body,
+      res,
+    );
   },
 );
 
@@ -63,5 +67,21 @@ export const resetPassword = asyncHandler(
       req.body,
       res,
     );
+  },
+);
+
+export const userSignup = asyncHandler(async (req: Request, res: Response) => {
+  return await authService.userSignup(req.body, req.files, res);
+});
+
+export const verifySignupOTP = asyncHandler(
+  async (req: Request, res: Response) => {
+    return await authService.verifyUserSignupOTP(req.body, res);
+  },
+);
+
+export const resendSignupOTP = asyncHandler(
+  async (req: Request, res: Response) => {
+    return await authService.resendUserSignupOTP(req.body, res);
   },
 );

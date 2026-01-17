@@ -9,13 +9,17 @@ export const currentUser = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const updateUser = asyncHandler(async (req: Request, res: Response) => {
-  return await userService.updateUser((req.user! as IUser)._id, req.body, res);
+  return await userService.updateUser(
+    (req.user! as IUser)._id.toString(),
+    req.body,
+    res,
+  );
 });
 
 export const updateAvatar = asyncHandler(
   async (req: Request, res: Response) => {
     return await userService.updateAvatar(
-      (req.user! as IUser)._id,
+      (req.user! as IUser)._id.toString(),
       req.file!,
       res,
     );
@@ -23,7 +27,7 @@ export const updateAvatar = asyncHandler(
 );
 
 export const deleteUser = asyncHandler(async (req: Request, res: Response) => {
-  return await userService.deleteUser((req.user! as IUser)._id, res);
+  return await userService.deleteUser((req.user! as IUser)._id.toString(), res);
 });
 
 // Admin endpoints

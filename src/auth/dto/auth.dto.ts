@@ -7,6 +7,23 @@ export interface RegisterUserDTO {
   password: string;
 }
 
+export interface UserSignupDTO {
+  firstName: string;
+  lastName: string;
+  email: string;
+  mobile: string;
+  password: string;
+}
+
+export interface VerifySignupOTPDTO {
+  email: string;
+  otp: string;
+}
+
+export interface ResendSignupOTPDTO {
+  email: string;
+}
+
 export interface LoginUserDTO {
   email: string;
   password: string;

@@ -8,6 +8,7 @@ import fileHandler from "../utility/local-storage.js";
 import emailService from "../utility/email-service.js";
 import otpService from "../utility/otp-service.js";
 import PasswordReset from "./schema/password-reset.model.js";
+import { SignupOTP } from "./schema/signup-otp.model.js";
 import adminNotificationService from "../admin-notification/admin-notification.service.js";
 import {
   RegisterUserDTO,
@@ -178,6 +179,14 @@ class AuthService {
     const isPasswordValid = await user.isPasswordCorrect(password);
     if (!isPasswordValid) {
       throw new ApiError(401, "Invalid credentials");
+    }
+
+    // Check if email is verified
+    if (!user.isEmailVerified) {
+      throw new ApiError(
+        403,
+        "Please verify your email before logging in. Check your inbox for the verification OTP.",
+      );
     }
 
     const { accessToken, refreshToken } =
@@ -624,7 +633,7 @@ class AuthService {
 
     // Generate reset token
     const resetTokenPayload: ResetTokenPayload = {
-      userId: user._id,
+      userId: user._id.toString(),
       email: user.email,
       purpose: "password-reset",
     };
@@ -747,6 +756,234 @@ class AuthService {
           "Password has been reset successfully. Please login with your new password.",
         ),
       );
+  }
+
+  // User signup with OTP verification
+  async userSignup(body: any, files: any, res: Response): Promise<Response> {
+    const { firstName, lastName, email, mobile, password } = body;
+
+    if (!firstName || !lastName || !email || !mobile || !password) {
+      throw new ApiError(400, "All fields are required");
+    }
+
+    // Check if user already exists
+    const existedUser = await User.findOne({
+      $or: [{ email }, { mobile }],
+    });
+
+    if (existedUser) {
+      const field = existedUser.email === email ? "email" : "mobile number";
+      throw new ApiError(409, `User already exists with this ${field}`);
+    }
+
+    const fullname = `${firstName} ${lastName}`;
+
+    // Handle avatar upload
+    const avatarFile = files?.avatar?.[0];
+    let avatarUrl = "";
+
+    if (avatarFile) {
+      const uploadedFile = await fileHandler.uploadFile(
+        avatarFile.path,
+        avatarFile.mimetype,
+      );
+      if (!uploadedFile) {
+        throw new ApiError(500, "Avatar upload failed");
+      }
+      avatarUrl = uploadedFile.url;
+    }
+
+    // Create user with isEmailVerified = false
+    const newUser = await User.create({
+      fullname,
+      email,
+      mobile,
+      password,
+      avatar: avatarUrl,
+      role: "user",
+      isEmailVerified: false,
+      emailVerificationExpiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour from now
+    });
+
+    // Generate OTP
+    const otpData = otpService.generateOTPData(email);
+
+    // Store OTP in database
+    await SignupOTP.create({
+      email,
+      hashedOTP: otpData.hashedOTP,
+      expiresAt: otpData.otpExpiresAt,
+    });
+
+    // Send OTP via email
+    try {
+      await emailService.sendSignupOTP(email, fullname, otpData.otp);
+    } catch (error) {
+      // Delete user if email fails
+      await User.findByIdAndDelete(newUser._id);
+      // Delete OTP record
+      await SignupOTP.deleteOne({ email });
+      throw new ApiError(
+        500,
+        "Failed to send OTP. Please try again with a valid email.",
+      );
+    }
+
+    // Store OTP temporarily (you should implement this with a separate collection)
+    // For now, returning a success message
+    return res
+      .status(201)
+      .json(
+        new ApiResponse(
+          201,
+          { email },
+          "User account created. Please verify your email with the OTP sent to your email address.",
+        ),
+      );
+  }
+
+  // Verify user signup OTP
+  async verifyUserSignupOTP(body: any, res: Response): Promise<Response> {
+    const { email, otp } = body;
+
+    if (!email || !otp) {
+      throw new ApiError(400, "Email and OTP are required");
+    }
+
+    // Find user by email
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      throw new ApiError(404, "User not found");
+    }
+
+    if (user.isEmailVerified) {
+      throw new ApiError(400, "Email is already verified");
+    }
+
+    // Find stored OTP
+    const signupOTPRecord = await SignupOTP.findOne({ email });
+
+    if (!signupOTPRecord) {
+      throw new ApiError(
+        400,
+        "OTP not found or has expired. Please request a new OTP.",
+      );
+    }
+
+    // Check if OTP has expired
+    if (new Date() > signupOTPRecord.expiresAt) {
+      await SignupOTP.deleteOne({ email });
+      throw new ApiError(400, "OTP has expired. Please request a new OTP.");
+    }
+
+    // Verify OTP
+    const isOTPValid = otpService.verifyOTP(
+      otp,
+      email,
+      signupOTPRecord.hashedOTP,
+    );
+
+    if (!isOTPValid) {
+      throw new ApiError(401, "Invalid OTP");
+    }
+
+    // Delete OTP after successful verification
+    await SignupOTP.deleteOne({ email });
+
+    // Mark user as verified
+    user.isEmailVerified = true;
+    user.emailVerificationExpiresAt = null; // Clear TTL field so user doesn't get auto-deleted
+    await user.save();
+
+    // Generate tokens
+    const { accessToken, refreshToken } =
+      await this.generateAccessAndRefreshToken(user);
+
+    const verifiedUser = await User.findById(user._id).select(
+      "-password -refreshToken",
+    );
+
+    // Set cookies
+    const accessTokenMaxAge =
+      Number(process.env.ACCESS_TOKEN_COOKIE_EXPIRY || 1) * 24 * 60 * 60 * 1000;
+    const refreshTokenMaxAge =
+      Number(process.env.REFRESH_TOKEN_COOKIE_EXPIRY || 10) *
+      24 *
+      60 *
+      60 *
+      1000;
+
+    const accessTokenOptions = {
+      maxAge: accessTokenMaxAge,
+      ...this.getCookieOptions(),
+    };
+
+    const refreshTokenOptions = {
+      maxAge: refreshTokenMaxAge,
+      ...this.getCookieOptions(),
+    };
+
+    // Send welcome email
+    try {
+      await emailService.sendWelcomeEmail(user.email, user.fullname);
+    } catch (error) {
+      console.error("Failed to send welcome email:", error);
+    }
+
+    return res
+      .status(200)
+      .cookie("accessToken", accessToken, accessTokenOptions)
+      .cookie("refreshToken", refreshToken, refreshTokenOptions)
+      .json(
+        new ApiResponse(
+          200,
+          { user: verifiedUser, accessToken, refreshToken },
+          "Email verified successfully",
+        ),
+      );
+  }
+
+  // Resend signup OTP
+  async resendUserSignupOTP(body: any, res: Response): Promise<Response> {
+    const { email } = body;
+
+    if (!email) {
+      throw new ApiError(400, "Email is required");
+    }
+
+    // Find user
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      throw new ApiError(404, "User not found");
+    }
+
+    if (user.isEmailVerified) {
+      throw new ApiError(400, "Email is already verified");
+    }
+
+    // Generate new OTP
+    const otpData = otpService.generateOTPData(email);
+
+    // Delete old OTP and create new one
+    await SignupOTP.deleteOne({ email });
+    await SignupOTP.create({
+      email,
+      hashedOTP: otpData.hashedOTP,
+      expiresAt: otpData.otpExpiresAt,
+    });
+
+    // Send OTP via email
+    try {
+      await emailService.sendSignupOTP(email, user.fullname, otpData.otp);
+    } catch (error) {
+      throw new ApiError(500, "Failed to send OTP. Please try again.");
+    }
+
+    return res
+      .status(200)
+      .json(new ApiResponse(200, { email }, "OTP sent to your email"));
   }
 }
 
