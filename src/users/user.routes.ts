@@ -15,6 +15,7 @@ import {
   exportUsers,
   blockUser,
   unblockUser,
+  getUserGrowth,
 } from "./user.controller.js";
 import { upload } from "../middlewares/multer.middleware.js";
 
@@ -34,6 +35,7 @@ router.route("/blocked").get(verifyAdminJWT, getBlockedUsers);
 router.route("/search").get(verifyAdminJWT, searchUsers);
 router.route("/total").get(verifyAdminJWT, getTotalUsers);
 router.route("/export").get(verifyAdminJWT, exportUsers);
+router.route("/growth").get(verifyAdminJWT, getUserGrowth);
 router.route("/:id").get(verifyAdminJWT, getUserById);
 router.route("/:id/block").patch(verifyAdminJWT, blockUser);
 router.route("/:id/unblock").patch(verifyAdminJWT, unblockUser);

@@ -67,6 +67,12 @@ export const exportUsers = asyncHandler(
   },
 );
 
+export const getUserGrowth = asyncHandler(
+  async (req: Request, res: Response) => {
+    return await userService.getUserGrowth(req.query, res);
+  },
+);
+
 export const blockUser = asyncHandler(async (req: Request, res: Response) => {
   return await userService.blockUser(req.params.id, res);
 });

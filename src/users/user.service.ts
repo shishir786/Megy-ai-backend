@@ -336,6 +336,69 @@ class UserService {
     );
   }
 
+  // Admin: Get monthly user growth for a given year
+  async getUserGrowth(query: any, res: Response): Promise<Response> {
+    const currentYear = new Date().getUTCFullYear();
+    const year = query.year ? parseInt(query.year as string, 10) : currentYear;
+
+    if (Number.isNaN(year) || year < 1970 || year > currentYear + 10) {
+      throw new ApiError(400, "Please provide a valid year");
+    }
+
+    const periodStart = new Date(Date.UTC(year, 0, 1));
+    const periodEnd = new Date(Date.UTC(year + 1, 0, 1));
+
+    const growth = await User.aggregate([
+      { $match: { createdAt: { $gte: periodStart, $lt: periodEnd } } },
+      {
+        $group: {
+          _id: { month: { $month: "$createdAt" } },
+          count: { $sum: 1 },
+        },
+      },
+      { $project: { month: "$_id.month", count: 1, _id: 0 } },
+      { $sort: { month: 1 } },
+    ]);
+
+    const monthNames = [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ];
+
+    const monthlyGrowth = monthNames.map((name) => ({ month: name, count: 0 }));
+
+    growth.forEach(({ month, count }) => {
+      if (month >= 1 && month <= 12) {
+        monthlyGrowth[month - 1].count = count;
+      }
+    });
+
+    const totalNewUsers = monthlyGrowth.reduce(
+      (sum, item) => sum + item.count,
+      0,
+    );
+
+    return res
+      .status(200)
+      .json(
+        new ApiResponse(
+          200,
+          { year, monthlyGrowth, totalNewUsers },
+          "User growth fetched successfully",
+        ),
+      );
+  }
+
   // Admin: Export all users as XLSX
   async exportUsers(res: Response): Promise<void> {
     const ExcelJSImport = await import("exceljs");
