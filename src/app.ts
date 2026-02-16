@@ -7,12 +7,15 @@ import adminRouter from "./admin/admin.routes.js";
 import adminNotificationRouter from "./admin-notification/admin-notification.routes.js";
 import contactRoutes from "./contact/contact.routes.js";
 import blogRoutes from "./blogs/blogs.routes.js";
+import paymentRoutes from "./payments/payment.routes.js";
+import referralRoutes from "./referral/referral.routes.js";
 import { swaggerSpec } from "../docs/swagger/index.js";
 import { globalErrorHandler } from "./utility/global-error-handler.js";
 import legalDocRoutes from "./legal-doc/legal-doc.routes.js";
 import faqRoutes from "./faq/faq.routes.js";
 import { setupCors } from "./cors.js";
 import { rateLimit } from "express-rate-limit";
+import { PaymentController } from "./payments/payment.controller.js";
 
 // Helper function to convert time strings to milliseconds
 const parseTimeToMs = (timeStr: string): number => {
@@ -49,6 +52,13 @@ const limiter = rateLimit({
 // Apply the rate limiting middleware to all requests.
 app.use(limiter);
 
+// Stripe webhook route MUST be before express.json() to get raw body
+app.post(
+  "/api/v1/webhooks/stripe",
+  express.raw({ type: "application/json" }),
+  PaymentController.handleWebhook,
+);
+
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(express.static("public"));
@@ -84,6 +94,8 @@ app.use(`${prefix}/contact`, contactRoutes);
 app.use(`${prefix}/blogs`, blogRoutes);
 app.use(`${prefix}/legal-docs`, legalDocRoutes);
 app.use(`${prefix}/faqs`, faqRoutes);
+app.use(`${prefix}/payments`, paymentRoutes);
+app.use(`${prefix}/referral`, referralRoutes);
 
 // Global error handler - MUST be after all routes
 app.use(globalErrorHandler);

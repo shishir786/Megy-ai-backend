@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import mongoose, { Schema } from "mongoose";
+import { v4 as uuidv4 } from "uuid";
 import { JWTPayload, RefreshTokenPayload } from "../../auth/dto/auth.dto.js";
 import { IUser, IUserModel } from "./user.interface.js";
 
@@ -33,6 +34,25 @@ const userSchema = new Schema<IUser>(
     isEmailVerified: { type: Boolean, default: false },
     emailVerificationExpiresAt: { type: Date, default: null },
     refreshToken: { type: String },
+
+    // Payment & Subscription fields
+    stripeCustomerId: { type: String, default: null },
+    subscriptionStatus: {
+      type: String,
+      enum: ["free", "active", "canceled"],
+      default: "free",
+    },
+    isLifetime: { type: Boolean, default: false },
+
+    // Referral fields
+    referralCode: {
+      type: String,
+      unique: true,
+      default: () => uuidv4().substring(0, 8).toUpperCase(),
+    },
+    referredBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    successfulReferrals: { type: Number, default: 0 },
+    totalCommissionEarned: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

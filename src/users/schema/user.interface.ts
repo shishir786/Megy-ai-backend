@@ -1,4 +1,4 @@
-import { Document, Model } from "mongoose";
+import { Document, Model, Types } from "mongoose";
 
 // User Interface
 export interface IUser extends Document {
@@ -13,6 +13,18 @@ export interface IUser extends Document {
   isEmailVerified: boolean;
   emailVerificationExpiresAt: Date | null;
   refreshToken?: string;
+
+  // Payment & Subscription fields
+  stripeCustomerId?: string;
+  subscriptionStatus: "free" | "active" | "canceled";
+  isLifetime: boolean;
+
+  // Referral fields
+  referralCode: string;
+  referredBy?: Types.ObjectId;
+  successfulReferrals: number;
+  totalCommissionEarned: number;
+
   createdAt: Date;
   updatedAt: Date;
 
