@@ -44,16 +44,13 @@ router.route("/all-admins").get(allAdmins);
 // Profile management routes
 router.route("/update-profile").patch(updateAdmin);
 router.route("/update-avatar").patch(upload.single("avatar"), updateAvatar);
+
 // Subscription pricing management routes (Admin access)
 router.route("/subscription/pricing").get(SubscriptionController.getAllPricing);
 router
   .route("/subscription/subscription-price")
   .put(SubscriptionController.updateSubscriptionPrice);
-router
-  .route("/subscription/energy-card-price")
-  .put(SubscriptionController.updateEnergyCardPrice);
 
-// S
 // Super admin only routes
 router
   .route("/register")

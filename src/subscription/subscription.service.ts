@@ -59,27 +59,6 @@ export class SubscriptionService {
   }
 
   /**
-   * Update energy card price
-   */
-  static async updateEnergyCardPrice(
-    priceInCents: number,
-    updatedBy: string,
-  ): Promise<void> {
-    if (priceInCents < 100) {
-      throw new ApiError(400, "Price must be at least €1.00 (100 cents)");
-    }
-
-    if (priceInCents > 100000) {
-      throw new ApiError(400, "Price cannot exceed €1000.00");
-    }
-
-    const pricing = await this.getPricing();
-    pricing.energyCardPriceCents = priceInCents;
-    pricing.updatedBy = updatedBy;
-    await pricing.save();
-  }
-
-  /**
    * Get all pricing info
    */
   static async getAllPricing() {

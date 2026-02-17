@@ -51,6 +51,7 @@ export class PaymentService {
     successUrl: string,
     cancelUrl: string,
   ) {
+    console.log("[SERVICE] Creating subscription session for userId:", userId);
     const user = await User.findById(userId);
     if (!user) {
       throw new ApiError(404, "User not found");
@@ -58,6 +59,7 @@ export class PaymentService {
 
     // Get current subscription price from subscription config
     const priceInCents = await SubscriptionService.getSubscriptionPrice();
+    console.log("[SERVICE] Subscription price:", priceInCents, "cents");
 
     const session = await StripeService.createSubscriptionCheckoutSession(
       priceInCents,
@@ -78,6 +80,7 @@ export class PaymentService {
     cancelUrl: string,
     referralCode?: string,
   ) {
+    console.log("[SERVICE] Creating energy card session for userId:", userId);
     // Check availability first
     await this.checkEnergyCardAvailability();
 
@@ -128,6 +131,7 @@ export class PaymentService {
     paymentIntentId: string,
     referralCode?: string,
   ): Promise<void> {
+    console.log("[ENERGY CARD] Starting transaction for userId:", userId);
     const session = await mongoose.startSession();
     session.startTransaction();
 
@@ -136,6 +140,13 @@ export class PaymentService {
       const soldCount = await EnergyCard.countDocuments({
         status: "paid",
       }).session(session);
+
+      console.log(
+        "[ENERGY CARD] Current sold count:",
+        soldCount,
+        "/ Max:",
+        this.MAX_ENERGY_CARDS,
+      );
 
       if (soldCount >= this.MAX_ENERGY_CARDS) {
         throw new ApiError(400, "Energy Card limit reached");
@@ -153,10 +164,12 @@ export class PaymentService {
       }).session(session);
 
       if (existingCard) {
+        console.log("[ENERGY CARD] ❌ Duplicate card detected for user");
         throw new ApiError(400, "Energy card already exists for this user");
       }
 
       // Create energy card record
+      console.log("[ENERGY CARD] Creating energy card record...");
       const energyCard = await EnergyCard.create(
         [
           {
@@ -170,23 +183,27 @@ export class PaymentService {
       );
 
       // Update user to lifetime member
+      console.log("[ENERGY CARD] Setting user as lifetime member...");
       user.isLifetime = true;
       user.isPremiumMember = true;
       await user.save({ session });
 
       // Process referral if referral code was provided
       if (referralCode) {
+        console.log("[ENERGY CARD] Processing referral code:", referralCode);
         const referrer = await User.findOne({
           referralCode: referralCode,
         }).session(session);
 
         if (referrer && referrer._id.toString() !== userId) {
+          console.log("[ENERGY CARD] Referrer found:", referrer.email);
           // Check if referral already exists
           const existingReferral = await Referral.findOne({
             referredUserId: userId,
           }).session(session);
 
           if (!existingReferral) {
+            console.log("[ENERGY CARD] Creating referral record...");
             // Create referral record
             await Referral.create(
               [
@@ -204,16 +221,30 @@ export class PaymentService {
             referrer.successfulReferrals += 1;
             referrer.totalCommissionEarned += 0; // Commission tracking (can be updated later)
             await referrer.save({ session });
+            console.log(
+              "[ENERGY CARD] Referrer stats updated. Total referrals:",
+              referrer.successfulReferrals,
+            );
 
             // Update referred user's referredBy field
             user.referredBy = referrer._id;
             await user.save({ session });
+          } else {
+            console.log("[ENERGY CARD] ⚠️ Referral already exists, skipping");
           }
+        } else {
+          console.log("[ENERGY CARD] ⚠️ Invalid referrer or self-referral");
         }
       }
 
+      console.log("[ENERGY CARD] ✅ Committing transaction...");
       await session.commitTransaction();
+      console.log("[ENERGY CARD] ✅ Transaction completed successfully");
     } catch (error) {
+      console.error(
+        "[ENERGY CARD] ❌ Error occurred, rolling back transaction:",
+        error,
+      );
       await session.abortTransaction();
       throw error;
     } finally {
@@ -225,14 +256,17 @@ export class PaymentService {
    * Handle subscription activation
    */
   static async activateSubscription(userId: string): Promise<void> {
+    console.log("[SUBSCRIPTION] Activating subscription for userId:", userId);
     const user = await User.findById(userId);
     if (!user) {
+      console.error("[SUBSCRIPTION] ❌ User not found");
       throw new ApiError(404, "User not found");
     }
 
     user.subscriptionStatus = "active";
     user.isPremiumMember = true;
     await user.save();
+    console.log("[SUBSCRIPTION] ✅ Subscription activated for:", user.email);
   }
 
   /**
@@ -276,34 +310,54 @@ export class PaymentService {
    * Handle Stripe webhook events
    */
   static async handleWebhookEvent(event: Stripe.Event): Promise<void> {
+    console.log(
+      "\n[WEBHOOK] 🔔 Received event:",
+      event.type,
+      "- ID:",
+      event.id,
+    );
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         const userId = session.metadata?.userId;
         const type = session.metadata?.type;
 
+        console.log(
+          "[WEBHOOK] Session completed - Type:",
+          type,
+          "UserId:",
+          userId,
+        );
+
         if (!userId) {
-          console.error("No userId in session metadata");
+          console.error("[WEBHOOK] ❌ No userId in session metadata");
           return;
         }
 
         if (type === "energy_card") {
           const paymentIntentId = session.payment_intent as string;
           const referralCode = session.metadata?.referralCode;
+          console.log("[WEBHOOK] Processing energy card payment...");
 
           await this.processEnergyCardPayment(
             userId,
             paymentIntentId,
             referralCode,
           );
+          console.log(
+            "[WEBHOOK] ✅ Energy card payment processed successfully",
+          );
         } else if (type === "subscription") {
+          console.log("[WEBHOOK] Activating subscription...");
           await this.activateSubscription(userId);
+          console.log("[WEBHOOK] ✅ Subscription activated successfully");
         }
         break;
       }
 
       default:
-        console.log(`Unhandled event type: ${event.type}`);
+        console.log(`[WEBHOOK] ⚠️ Unhandled event type: ${event.type}`);
     }
+    console.log("[WEBHOOK] Event processing completed\n");
   }
 }

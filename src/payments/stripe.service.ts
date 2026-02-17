@@ -20,6 +20,7 @@ export class StripeService {
     cancelUrl: string,
     userId: string,
   ): Promise<Stripe.Checkout.Session> {
+    console.log("[STRIPE] Creating subscription checkout session");
     try {
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
@@ -45,6 +46,7 @@ export class StripeService {
         },
       });
 
+      console.log("[STRIPE] ✅ Subscription session created:", session.id);
       return session;
     } catch (error) {
       console.error("Error creating subscription session:", error);
@@ -61,6 +63,7 @@ export class StripeService {
     userId: string,
     referralCode?: string,
   ): Promise<Stripe.Checkout.Session> {
+    console.log("[STRIPE] Creating energy card checkout session");
     try {
       const metadata: Record<string, string> = {
         userId: userId,
@@ -93,6 +96,7 @@ export class StripeService {
         metadata: metadata,
       });
 
+      console.log("[STRIPE] ✅ Energy card session created:", session.id);
       return session;
     } catch (error) {
       console.error("Error creating energy card session:", error);

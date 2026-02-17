@@ -12,6 +12,10 @@ export class PaymentController {
   static createSubscriptionSession = asyncHandler(
     async (req: Request, res: Response) => {
       const userId = req.user?._id?.toString();
+      console.log(
+        "[PAYMENT] Subscription session request from userId:",
+        userId,
+      );
 
       if (!userId) {
         return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));
@@ -23,9 +27,7 @@ export class PaymentController {
       if (!successUrl || !cancelUrl) {
         return res
           .status(500)
-          .json(
-            new ApiResponse(500, null, "Payment URLs not configured"),
-          );
+          .json(new ApiResponse(500, null, "Payment URLs not configured"));
       }
 
       const session = await PaymentService.createSubscriptionSession(
@@ -54,6 +56,12 @@ export class PaymentController {
     async (req: Request, res: Response) => {
       const userId = req.user?._id?.toString();
       const { referralCode } = req.body;
+      console.log(
+        "[PAYMENT] Energy card session request from userId:",
+        userId,
+        "referralCode:",
+        referralCode || "none",
+      );
 
       if (!userId) {
         return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));
@@ -65,9 +73,7 @@ export class PaymentController {
       if (!successUrl || !cancelUrl) {
         return res
           .status(500)
-          .json(
-            new ApiResponse(500, null, "Payment URLs not configured"),
-          );
+          .json(new ApiResponse(500, null, "Payment URLs not configured"));
       }
 
       const session = await PaymentService.createEnergyCardSession(
@@ -110,24 +116,49 @@ export class PaymentController {
   );
 
   /**
+   * Get energy card sales statistics (Admin only)
+   * GET /admin/energy-card/sales
+   */
+  static getEnergyCardSales = asyncHandler(
+    async (_req: Request, res: Response) => {
+      const stats = await PaymentService.getRemainingEnergyCards();
+
+      return res
+        .status(200)
+        .json(
+          new ApiResponse(
+            200,
+            stats,
+            "Energy card sales statistics retrieved successfully",
+          ),
+        );
+    },
+  );
+
+  /**
    * Handle Stripe webhooks
    * POST /webhooks/stripe
    */
   static handleWebhook = asyncHandler(async (req: Request, res: Response) => {
+    console.log("\n[WEBHOOK ENDPOINT] 📨 Webhook request received from Stripe");
     const signature = req.headers["stripe-signature"] as string;
 
     if (!signature) {
+      console.error("[WEBHOOK ENDPOINT] ❌ Missing stripe-signature header");
       return res
         .status(400)
         .json(new ApiResponse(400, null, "Missing stripe-signature header"));
     }
 
+    console.log("[WEBHOOK ENDPOINT] Verifying webhook signature...");
     // Verify and construct event
     const event = StripeService.constructWebhookEvent(req.body, signature);
+    console.log("[WEBHOOK ENDPOINT] ✅ Signature verified");
 
     // Process the event
     await PaymentService.handleWebhookEvent(event);
 
+    console.log("[WEBHOOK ENDPOINT] ✅ Webhook processed successfully\n");
     return res
       .status(200)
       .json(new ApiResponse(200, null, "Webhook processed successfully"));

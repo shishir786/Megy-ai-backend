@@ -2,10 +2,6 @@ export interface UpdateSubscriptionPriceDto {
   priceInEuros: number;
 }
 
-export interface UpdateEnergyCardPriceDto {
-  priceInEuros: number;
-}
-
 export interface SubscriptionPricingResponseDto {
   subscriptionPriceEuros: number;
   subscriptionPriceCents: number;

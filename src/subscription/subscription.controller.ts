@@ -8,15 +8,13 @@ export class SubscriptionController {
    * Get all pricing (Admin only)
    * GET /admin/subscription/pricing
    */
-  static getAllPricing = asyncHandler(
-    async (_req: Request, res: Response) => {
-      const pricing = await SubscriptionService.getAllPricing();
+  static getAllPricing = asyncHandler(async (_req: Request, res: Response) => {
+    const pricing = await SubscriptionService.getAllPricing();
 
-      return res
-        .status(200)
-        .json(new ApiResponse(200, pricing, "Pricing retrieved successfully"));
-    },
-  );
+    return res
+      .status(200)
+      .json(new ApiResponse(200, pricing, "Pricing retrieved successfully"));
+  });
 
   /**
    * Update subscription price (Admin only)
@@ -28,9 +26,7 @@ export class SubscriptionController {
       const { priceInEuros } = req.body;
 
       if (!adminId) {
-        return res
-          .status(401)
-          .json(new ApiResponse(401, null, "Unauthorized"));
+        return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));
       }
 
       if (!priceInEuros || typeof priceInEuros !== "number") {
@@ -49,64 +45,16 @@ export class SubscriptionController {
 
       await SubscriptionService.updateSubscriptionPrice(priceInCents, adminId);
 
-      return res
-        .status(200)
-        .json(
-          new ApiResponse(
-            200,
-            {
-              priceInEuros,
-              priceInCents,
-            },
-            "Subscription price updated successfully",
-          ),
-        );
-    },
-  );
-
-  /**
-   * Update energy card price (Admin only)
-   * PUT /admin/subscription/energy-card-price
-   */
-  static updateEnergyCardPrice = asyncHandler(
-    async (req: Request, res: Response) => {
-      const adminId = req.user?._id?.toString();
-      const { priceInEuros } = req.body;
-
-      if (!adminId) {
-        return res
-          .status(401)
-          .json(new ApiResponse(401, null, "Unauthorized"));
-      }
-
-      if (!priceInEuros || typeof priceInEuros !== "number") {
-        return res
-          .status(400)
-          .json(
-            new ApiResponse(
-              400,
-              null,
-              "priceInEuros is required and must be a number",
-            ),
-          );
-      }
-
-      const priceInCents = Math.round(priceInEuros * 100);
-
-      await SubscriptionService.updateEnergyCardPrice(priceInCents, adminId);
-
-      return res
-        .status(200)
-        .json(
-          new ApiResponse(
-            200,
-            {
-              priceInEuros,
-              priceInCents,
-            },
-            "Energy card price updated successfully",
-          ),
-        );
+      return res.status(200).json(
+        new ApiResponse(
+          200,
+          {
+            priceInEuros,
+            priceInCents,
+          },
+          "Subscription price updated successfully",
+        ),
+      );
     },
   );
 

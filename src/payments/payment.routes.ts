@@ -1,8 +1,9 @@
-import express from "express";
+import express, { Router } from "express";
+import { verifyAdminJWT } from "../middlewares/admin-auth.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { PaymentController } from "./payment.controller.js";
 
-const router = express.Router();
+const router: Router = express.Router();
 
 // Protected routes - require authentication
 router.post(
@@ -19,5 +20,12 @@ router.post(
 
 // Public routes
 router.get("/energy-card/remaining", PaymentController.getRemainingEnergyCards);
+
+// Admin routes
+router.get(
+  "/admin/energy-card/sales",
+  verifyAdminJWT,
+  PaymentController.getEnergyCardSales,
+);
 
 export default router;
