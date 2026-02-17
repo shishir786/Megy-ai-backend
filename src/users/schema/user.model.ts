@@ -36,7 +36,6 @@ const userSchema = new Schema<IUser>(
     refreshToken: { type: String },
 
     // Payment & Subscription fields
-    stripeCustomerId: { type: String, default: null },
     subscriptionStatus: {
       type: String,
       enum: ["free", "active", "canceled"],

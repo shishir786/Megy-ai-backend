@@ -12,27 +12,24 @@ export class PaymentController {
   static createSubscriptionSession = asyncHandler(
     async (req: Request, res: Response) => {
       const userId = req.user?._id?.toString();
-      const { priceId, successUrl, cancelUrl } = req.body;
 
       if (!userId) {
         return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));
       }
 
-      if (!priceId || !successUrl || !cancelUrl) {
+      const successUrl = process.env.PAYMENT_SUCCESS_URL;
+      const cancelUrl = process.env.PAYMENT_CANCEL_URL;
+
+      if (!successUrl || !cancelUrl) {
         return res
-          .status(400)
+          .status(500)
           .json(
-            new ApiResponse(
-              400,
-              null,
-              "priceId, successUrl, and cancelUrl are required",
-            ),
+            new ApiResponse(500, null, "Payment URLs not configured"),
           );
       }
 
       const session = await PaymentService.createSubscriptionSession(
         userId,
-        priceId,
         successUrl,
         cancelUrl,
       );
@@ -56,17 +53,20 @@ export class PaymentController {
   static createEnergyCardSession = asyncHandler(
     async (req: Request, res: Response) => {
       const userId = req.user?._id?.toString();
-      const { successUrl, cancelUrl, referralCode } = req.body;
+      const { referralCode } = req.body;
 
       if (!userId) {
         return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));
       }
 
+      const successUrl = process.env.PAYMENT_SUCCESS_URL;
+      const cancelUrl = process.env.PAYMENT_CANCEL_URL;
+
       if (!successUrl || !cancelUrl) {
         return res
-          .status(400)
+          .status(500)
           .json(
-            new ApiResponse(400, null, "successUrl and cancelUrl are required"),
+            new ApiResponse(500, null, "Payment URLs not configured"),
           );
       }
 

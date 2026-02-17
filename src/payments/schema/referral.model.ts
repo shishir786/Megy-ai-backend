@@ -30,10 +30,9 @@ const referralSchema = new Schema<IReferral>(
 
 // Indexes for faster queries
 referralSchema.index({ referrerId: 1 });
-referralSchema.index({ referredUserId: 1 });
 referralSchema.index({ energyCardId: 1 });
 
-// Prevent duplicate referrals
+// Prevent duplicate referrals (unique index on referredUserId)
 referralSchema.index({ referredUserId: 1 }, { unique: true });
 
 export const Referral = mongoose.model<IReferral>("Referral", referralSchema);

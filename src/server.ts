@@ -4,7 +4,8 @@ import connectDB from "./utility/db-connect.js";
 
 // Initialize database
 connectDB()
-  .then(() => {
+  .then(async () => {
+
     app.listen(process.env.PORT, () => {
       console.log(`Server is running on port ${process.env.PORT}`);
       console.log(`server url: http://localhost:${process.env.PORT}`);

@@ -19,6 +19,12 @@ declare global {
       ACR_HOST?: string;
       ACR_ACCESS_KEY?: string;
       ACR_ACCESS_SECRET?: string;
+      // Stripe configuration
+      STRIPE_SECRET_KEY: string;
+      STRIPE_WEBHOOK_SECRET: string;
+      // Payment redirect URLs
+      PAYMENT_SUCCESS_URL: string;
+      PAYMENT_CANCEL_URL: string;
     }
   }
 }

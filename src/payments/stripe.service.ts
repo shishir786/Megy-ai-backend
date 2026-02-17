@@ -12,58 +12,28 @@ export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
 
 export class StripeService {
   /**
-   * Get or create Stripe customer for user
-   */
-  static async getOrCreateCustomer(
-    userId: string,
-    email: string,
-    name: string,
-  ): Promise<string> {
-    try {
-      // Check if customer already exists
-      const customers = await stripe.customers.list({
-        email: email,
-        limit: 1,
-      });
-
-      if (customers.data.length > 0) {
-        return customers.data[0].id;
-      }
-
-      // Create new customer
-      const customer = await stripe.customers.create({
-        email: email,
-        name: name,
-        metadata: {
-          userId: userId,
-        },
-      });
-
-      return customer.id;
-    } catch (error) {
-      console.error("Error in getOrCreateCustomer:", error);
-      throw new ApiError(500, "Failed to create Stripe customer");
-    }
-  }
-
-  /**
-   * Create checkout session for monthly subscription
+   * Create checkout session for monthly subscription (one-time payment)
    */
   static async createSubscriptionCheckoutSession(
-    customerId: string,
-    priceId: string,
+    priceInCents: number,
     successUrl: string,
     cancelUrl: string,
     userId: string,
   ): Promise<Stripe.Checkout.Session> {
     try {
       const session = await stripe.checkout.sessions.create({
-        customer: customerId,
-        mode: "subscription",
+        mode: "payment",
         payment_method_types: ["card"],
         line_items: [
           {
-            price: priceId,
+            price_data: {
+              currency: "eur",
+              product_data: {
+                name: "Premium Monthly Subscription",
+                description: "One-time monthly subscription payment",
+              },
+              unit_amount: priceInCents,
+            },
             quantity: 1,
           },
         ],
@@ -86,7 +56,6 @@ export class StripeService {
    * Create checkout session for Energy Card (one-time payment)
    */
   static async createEnergyCardCheckoutSession(
-    customerId: string,
     successUrl: string,
     cancelUrl: string,
     userId: string,
@@ -103,7 +72,6 @@ export class StripeService {
       }
 
       const session = await stripe.checkout.sessions.create({
-        customer: customerId,
         mode: "payment",
         payment_method_types: ["card"],
         line_items: [
@@ -150,34 +118,6 @@ export class StripeService {
     } catch (error) {
       console.error("Webhook signature verification failed:", error);
       throw new ApiError(400, "Invalid webhook signature");
-    }
-  }
-
-  /**
-   * Cancel a subscription
-   */
-  static async cancelSubscription(
-    subscriptionId: string,
-  ): Promise<Stripe.Subscription> {
-    try {
-      return await stripe.subscriptions.cancel(subscriptionId);
-    } catch (error) {
-      console.error("Error canceling subscription:", error);
-      throw new ApiError(500, "Failed to cancel subscription");
-    }
-  }
-
-  /**
-   * Get subscription details
-   */
-  static async getSubscription(
-    subscriptionId: string,
-  ): Promise<Stripe.Subscription> {
-    try {
-      return await stripe.subscriptions.retrieve(subscriptionId);
-    } catch (error) {
-      console.error("Error retrieving subscription:", error);
-      throw new ApiError(500, "Failed to retrieve subscription");
     }
   }
 }

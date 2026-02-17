@@ -1,5 +1,4 @@
 export interface CreateSubscriptionSessionDto {
-  priceId: string;
   successUrl: string;
   cancelUrl: string;
 }

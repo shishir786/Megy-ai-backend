@@ -13,6 +13,8 @@ function escapeHtml(str = ""): string {
     .replace(/'/g, "&#39;");
 }
 
+const Contact_Name = process.env.EMAIL_NAME;
+
 // Email template (English only)
 function formatEmailTemplate({
   name,
@@ -66,7 +68,7 @@ function formatEmailTemplate({
 
             <tr>
               <td style="padding:16px 24px;background:#fbfdff;border-top:1px solid #eef2f7;text-align:center;font-size:12px;color:#6b7280;">
-                <div>DJ to Official — <a href="mailto:${escapeHtml(
+                <div> — ${Contact_Name} <a href="mailto:${escapeHtml(
                   process.env.CONTACT_EMAIL || "",
                 )}" style="color:#4b6cb7;text-decoration:none">${escapeHtml(
                   process.env.CONTACT_EMAIL || "",

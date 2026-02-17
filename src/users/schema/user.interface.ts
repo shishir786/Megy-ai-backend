@@ -15,7 +15,6 @@ export interface IUser extends Document {
   refreshToken?: string;
 
   // Payment & Subscription fields
-  stripeCustomerId?: string;
   subscriptionStatus: "free" | "active" | "canceled";
   isLifetime: boolean;
 

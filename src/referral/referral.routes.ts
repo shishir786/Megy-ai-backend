@@ -1,6 +1,6 @@
 import express from "express";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
-import { PaymentController } from "./payment.controller.js";
+import { PaymentController } from "../payments/payment.controller.js";
 
 const router = express.Router();
 

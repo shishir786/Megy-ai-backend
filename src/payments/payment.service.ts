@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Stripe from "stripe";
 import { User } from "../users/schema/user.model.js";
 import ApiError from "../utility/api-error.js";
+import { SubscriptionService } from "../subscription/subscription.service.js";
 import { EnergyCard } from "./schema/energy-card.model.js";
 import { Referral } from "./schema/referral.model.js";
 import { StripeService } from "./stripe.service.js";
@@ -47,7 +48,6 @@ export class PaymentService {
    */
   static async createSubscriptionSession(
     userId: string,
-    priceId: string,
     successUrl: string,
     cancelUrl: string,
   ) {
@@ -56,21 +56,11 @@ export class PaymentService {
       throw new ApiError(404, "User not found");
     }
 
-    // Get or create Stripe customer
-    let customerId = user.stripeCustomerId;
-    if (!customerId) {
-      customerId = await StripeService.getOrCreateCustomer(
-        userId,
-        user.email,
-        user.fullname,
-      );
-      user.stripeCustomerId = customerId;
-      await user.save();
-    }
+    // Get current subscription price from subscription config
+    const priceInCents = await SubscriptionService.getSubscriptionPrice();
 
     const session = await StripeService.createSubscriptionCheckoutSession(
-      customerId,
-      priceId,
+      priceInCents,
       successUrl,
       cancelUrl,
       userId,
@@ -120,20 +110,7 @@ export class PaymentService {
       }
     }
 
-    // Get or create Stripe customer
-    let customerId = user.stripeCustomerId;
-    if (!customerId) {
-      customerId = await StripeService.getOrCreateCustomer(
-        userId,
-        user.email,
-        user.fullname,
-      );
-      user.stripeCustomerId = customerId;
-      await user.save();
-    }
-
     const session = await StripeService.createEnergyCardCheckoutSession(
-      customerId,
       successUrl,
       cancelUrl,
       userId,
@@ -275,22 +252,6 @@ export class PaymentService {
   }
 
   /**
-   * Handle failed payment
-   */
-  static async handlePaymentFailed(userId: string): Promise<void> {
-    const user = await User.findById(userId);
-    if (!user) {
-      throw new ApiError(404, "User not found");
-    }
-
-    if (!user.isLifetime) {
-      user.subscriptionStatus = "canceled";
-      user.isPremiumMember = false;
-      await user.save();
-    }
-  }
-
-  /**
    * Get user's referral statistics
    */
   static async getReferralStats(userId: string) {
@@ -337,41 +298,6 @@ export class PaymentService {
           );
         } else if (type === "subscription") {
           await this.activateSubscription(userId);
-        }
-        break;
-      }
-
-      case "invoice.paid": {
-        const invoice = event.data.object as Stripe.Invoice;
-        const customerId = invoice.customer as string;
-
-        // Find user by stripeCustomerId
-        const user = await User.findOne({ stripeCustomerId: customerId });
-        if (user) {
-          await this.activateSubscription(user._id.toString());
-        }
-        break;
-      }
-
-      case "invoice.payment_failed": {
-        const invoice = event.data.object as Stripe.Invoice;
-        const customerId = invoice.customer as string;
-
-        // Find user by stripeCustomerId
-        const user = await User.findOne({ stripeCustomerId: customerId });
-        if (user) {
-          await this.handlePaymentFailed(user._id.toString());
-        }
-        break;
-      }
-
-      case "customer.subscription.deleted": {
-        const subscription = event.data.object as Stripe.Subscription;
-        const customerId = subscription.customer as string;
-
-        const user = await User.findOne({ stripeCustomerId: customerId });
-        if (user) {
-          await this.cancelSubscription(user._id.toString());
         }
         break;
       }
