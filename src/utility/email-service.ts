@@ -87,7 +87,7 @@ class EmailService {
     const mailOptions = {
       from: this.getFromField(),
       to: email,
-      subject: "Password Reset OTP - Flexitech",
+      subject: `Password Reset OTP - ${process.env.EMAIL_NAME || ""}`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -165,7 +165,7 @@ class EmailService {
             </div>
             <div class="content">
               <h2>Hello ${userName}!</h2>
-              <p>We received a request to reset your password for your Flexitech account.</p>
+              <p>We received a request to reset your password for your ${process.env.EMAIL_NAME || ""} account.</p>
 
               <div class="otp-box">
                 <p><strong>Your OTP Code:</strong></p>
@@ -187,19 +187,19 @@ class EmailService {
               <p>If you're having trouble, contact our support team.</p>
             </div>
             <div class="footer">
-              <p>This is an automated email from Flexitech</p>
-              <p>© ${new Date().getFullYear()} Flexitech. All rights reserved.</p>
+              <p>This is an automated email from ${process.env.EMAIL_NAME || ""}</p>
+              <p>© ${new Date().getFullYear()} ${process.env.EMAIL_NAME || ""}. All rights reserved.</p>
             </div>
           </div>
         </body>
         </html>
       `,
       text: `
-Password Reset OTP - Flexitech
+Password Reset OTP - ${process.env.EMAIL_NAME || ""}
 
 Hello ${userName}!
 
-We received a request to reset your password for your Flexitech account.
+We received a request to reset your password for your ${process.env.EMAIL_NAME || ""} account.
 
 Your OTP Code: ${otp}
 
@@ -297,7 +297,7 @@ Security Notice:
             </div>
             <div class="content">
               <h2>Hello ${userName}!</h2>
-              <p>Your password has been successfully reset for your Flexitech account.</p>
+              <p>Your password has been successfully reset for your ${process.env.EMAIL_NAME || ""} account.</p>
 
               <div class="success-box">
                 <h3>🎉 All Done!</h3>
@@ -326,7 +326,7 @@ Password Reset Successful - ${process.env.EMAIL_NAME || ""}
 
 Hello ${userName}!
 
-Your password has been successfully reset for your Flexitech account.
+Your password has been successfully reset for your ${process.env.EMAIL_NAME || ""} account.
 
 You can now log in with your new password.
 
