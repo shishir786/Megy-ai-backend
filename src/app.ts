@@ -10,6 +10,7 @@ import blogRoutes from "./blogs/blogs.routes.js";
 import paymentRoutes from "./payments/payment.routes.js";
 import referralRoutes from "./referral/referral.routes.js";
 import subscriptionRoutes from "./subscription/subscription.routes.js";
+import wishlistRoutes from "./wishlist/wishlist.routes.js";
 import { swaggerSpec } from "../docs/swagger/index.js";
 import { globalErrorHandler } from "./utility/global-error-handler.js";
 import legalDocRoutes from "./legal-doc/legal-doc.routes.js";
@@ -98,6 +99,7 @@ app.use(`${prefix}/faqs`, faqRoutes);
 app.use(`${prefix}/payments`, paymentRoutes);
 app.use(`${prefix}/referral`, referralRoutes);
 app.use(`${prefix}/subscription`, subscriptionRoutes);
+app.use(`${prefix}/wishlist`, wishlistRoutes);
 
 // Global error handler - MUST be after all routes
 app.use(globalErrorHandler);
