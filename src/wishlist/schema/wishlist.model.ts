@@ -20,7 +20,6 @@ const wishlistSchema = new Schema<IWishlist>(
 );
 
 // Index for faster queries
-wishlistSchema.index({ email: 1 });
 wishlistSchema.index({ createdAt: -1 });
 
 export const Wishlist = mongoose.model<IWishlist>("Wishlist", wishlistSchema);
