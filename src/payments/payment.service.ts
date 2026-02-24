@@ -6,6 +6,7 @@ import { SubscriptionService } from "../subscription/subscription.service.js";
 import { EnergyCard } from "./schema/energy-card.model.js";
 import { Referral } from "./schema/referral.model.js";
 import { StripeService } from "./stripe.service.js";
+import EmailService from "../utility/email-service.js";
 
 export class PaymentService {
   private static readonly MAX_ENERGY_CARDS = 1000;
@@ -240,6 +241,22 @@ export class PaymentService {
       console.log("[ENERGY CARD] ✅ Committing transaction...");
       await session.commitTransaction();
       console.log("[ENERGY CARD] ✅ Transaction completed successfully");
+
+      // Send confirmation email to user
+      console.log("[ENERGY CARD] Sending purchase confirmation email...");
+      try {
+        await EmailService.sendEnergyCardPurchaseEmail(
+          user.email,
+          user.fullname || "User",
+        );
+        console.log("[ENERGY CARD] ✅ Confirmation email sent successfully");
+      } catch (emailError) {
+        console.error(
+          "[ENERGY CARD] ⚠️ Error sending confirmation email, but payment was processed:",
+          emailError,
+        );
+        // Don't throw here - payment was successful even if email fails
+      }
     } catch (error) {
       console.error(
         "[ENERGY CARD] ❌ Error occurred, rolling back transaction:",

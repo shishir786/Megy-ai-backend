@@ -82,274 +82,273 @@ class EmailService {
   async sendOTPEmail(
     email: string,
     otp: string,
-    userName: string = "User",
+    userName: string = "Seeker",
   ): Promise<{ success: boolean; messageId?: string }> {
     const mailOptions = {
       from: this.getFromField(),
       to: email,
-      subject: `Password Reset OTP - ${process.env.EMAIL_NAME || ""}`,
+      subject: `Your password reset code — Megi.ai`,
       html: `
         <!DOCTYPE html>
-        <html>
+        <html lang="en">
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Password Reset OTP</title>
-          <style>
-            body {
-              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-              line-height: 1.6;
-              color: #333;
-              background-color: #f4f4f4;
-              margin: 0;
-              padding: 0;
-            }
-            .container {
-              max-width: 600px;
-              margin: 20px auto;
-              background: white;
-              border-radius: 10px;
-              box-shadow: 0 0 20px rgba(0,0,0,0.1);
-              overflow: hidden;
-            }
-            .header {
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-              color: white;
-              padding: 30px;
-              text-align: center;
-            }
-            .header h1 {
-              margin: 0;
-              font-size: 28px;
-              font-weight: 300;
-            }
-            .content {
-              padding: 40px 30px;
-            }
-            .otp-box {
-              background: #f8f9fa;
-              border: 2px dashed #667eea;
-              border-radius: 8px;
-              padding: 20px;
-              text-align: center;
-              margin: 20px 0;
-            }
-            .otp-code {
-              font-size: 32px;
-              font-weight: bold;
-              color: #667eea;
-              letter-spacing: 5px;
-              font-family: 'Courier New', monospace;
-            }
-            .warning {
-              background: #fff3cd;
-              border: 1px solid #ffeaa7;
-              border-radius: 5px;
-              padding: 15px;
-              margin: 20px 0;
-              color: #856404;
-            }
-            .footer {
-              background: #f8f9fa;
-              padding: 20px 30px;
-              text-align: center;
-              color: #6c757d;
-              font-size: 14px;
-            }
-          </style>
+          <title>Password Reset</title>
         </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>🔐 Password Reset Request</h1>
-            </div>
-            <div class="content">
-              <h2>Hello ${userName}!</h2>
-              <p>We received a request to reset your password for your ${process.env.EMAIL_NAME || ""} account.</p>
+        <body style="margin:0;padding:0;background-color:#060d1a;font-family:'Segoe UI',Georgia,serif;">
+          <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#060d1a;">
+            <tr>
+              <td align="center" style="padding:40px 20px;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;">
 
-              <div class="otp-box">
-                <p><strong>Your OTP Code:</strong></p>
-                <div class="otp-code">${otp}</div>
-                <p style="margin: 10px 0 0 0; font-size: 14px; color: #666;">
-                  This code expires in 10 minutes
-                </p>
-              </div>
+                  <!-- TOP GLOW LINE -->
+                  <tr>
+                    <td style="height:2px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td>
+                  </tr>
 
-              <p>Please enter this OTP code in the password reset form to continue.</p>
+                  <!-- HEADER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:44px 40px 32px;text-align:center;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 14px;font-size:11px;letter-spacing:0.3em;color:#D4AF37;text-transform:uppercase;">Source Energy — Megi.ai</p>
+                      <h1 style="margin:0 0 8px;font-size:24px;font-weight:300;color:#ffffff;letter-spacing:0.04em;">Password reset requested</h1>
+                      <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);font-style:italic;">Use the code below to regain access.</p>
+                    </td>
+                  </tr>
 
-              <div class="warning">
-                <strong>⚠️ Security Notice:</strong><br>
-                • Never share this OTP with anyone<br>
-                • This code expires in 10 minutes<br>
-                • If you didn't request this reset, please ignore this email
-              </div>
+                  <!-- DIVIDER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.35),transparent);"></div>
+                    </td>
+                  </tr>
 
-              <p>If you're having trouble, contact our support team.</p>
-            </div>
-            <div class="footer">
-              <p>This is an automated email from ${process.env.EMAIL_NAME || ""}</p>
-              <p>© ${new Date().getFullYear()} ${process.env.EMAIL_NAME || ""}. All rights reserved.</p>
-            </div>
-          </div>
+                  <!-- GREETING -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:32px 40px 8px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.6);line-height:1.8;">
+                        Dear <strong style="color:#ffffff;">${userName}</strong>, a password reset was requested for your Megi.ai account. Enter the code below to proceed. It expires in <strong style="color:#ffffff;">10 minutes</strong>.
+                      </p>
+                    </td>
+                  </tr>
+
+                  <!-- OTP BOX -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:28px 40px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:linear-gradient(135deg,rgba(212,175,55,0.07),rgba(212,175,55,0.02));border:1px solid rgba(212,175,55,0.3);border-radius:8px;">
+                        <tr>
+                          <td style="padding:32px;text-align:center;">
+                            <p style="margin:0 0 12px;font-size:10px;letter-spacing:0.25em;color:rgba(212,175,55,0.7);text-transform:uppercase;">Reset Code</p>
+                            <p style="margin:0;font-size:42px;font-weight:700;color:#D4AF37;letter-spacing:0.18em;font-family:'Courier New',monospace;">${otp}</p>
+                            <p style="margin:14px 0 0;font-size:12px;color:rgba(255,255,255,0.3);">Valid for 10 minutes only</p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- SECURITY NOTE -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px 36px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:6px;">
+                        <tr>
+                          <td style="padding:16px 20px;">
+                            <p style="margin:0 0 6px;font-size:12px;color:rgba(255,255,255,0.25);line-height:1.7;">
+                              Never share this code with anyone. Megi will never ask for it.
+                            </p>
+                            <p style="margin:0;font-size:12px;color:rgba(255,255,255,0.25);line-height:1.7;">
+                              If you did not request a password reset, disregard this email — your account remains secure.
+                              Contact us at <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a> if you have concerns.
+                            </p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- BOTTOM GLOW LINE -->
+                  <tr>
+                    <td style="height:2px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td>
+                  </tr>
+
+                  <!-- FOOTER -->
+                  <tr>
+                    <td style="padding:24px 40px;text-align:center;">
+                      <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.2em;color:rgba(255,255,255,0.2);text-transform:uppercase;">Source Energy — Megi.ai</p>
+                      <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.15);">Puhova ulica 3, 1000 Ljubljana, Slovenia &nbsp;·&nbsp; Ivan Lah s.p.</p>
+                      <p style="margin:8px 0 0;font-size:11px;color:rgba(255,255,255,0.15);">© ${new Date().getFullYear()} Source Energy. All rights reserved.</p>
+                    </td>
+                  </tr>
+
+                </table>
+              </td>
+            </tr>
+          </table>
         </body>
         </html>
       `,
       text: `
-Password Reset OTP - ${process.env.EMAIL_NAME || ""}
+SOURCE ENERGY — MEGI.AI
+Password reset requested.
 
-Hello ${userName}!
+Dear ${userName},
 
-We received a request to reset your password for your ${process.env.EMAIL_NAME || ""} account.
+A password reset was requested for your Megi.ai account. Enter the code below to proceed.
 
-Your OTP Code: ${otp}
+${otp}
 
-This code expires in 10 minutes.
+Valid for 10 minutes only.
 
-Please enter this OTP code in the password reset form to continue.
+Never share this code with anyone. Megi will never ask for it.
+If you did not request a reset, disregard this email — your account remains secure.
 
-Security Notice:
-- Never share this OTP with anyone
-- This code expires in 10 minutes
-- If you didn't request this reset, please ignore this email
+Questions? meggycard@gmail.com
 
-© ${new Date().getFullYear()} ${process.env.EMAIL_NAME || ""}. All rights reserved.
-      `,
-    };
-
-    try {
-      const info = await this.transporter.sendMail(mailOptions);
-      console.log("OTP email sent successfully:", info.messageId);
-      return { success: true, messageId: info.messageId };
-    } catch (error) {
-      console.error("Failed to send OTP email:", error);
-      throw new Error("Failed to send OTP email");
-    }
-  }
-
-  async sendPasswordResetConfirmation(
-    email: string,
-    userName: string = "User",
-  ): Promise<{ success: boolean; messageId?: string }> {
-    const mailOptions = {
-      from: this.getFromField(),
-      to: email,
-      subject: `Password Reset Successful - ${process.env.EMAIL_NAME || ""}`,
-      html: `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Password Reset Successful</title>
-          <style>
-            body {
-              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-              line-height: 1.6;
-              color: #333;
-              background-color: #f4f4f4;
-              margin: 0;
-              padding: 0;
-            }
-            .container {
-              max-width: 600px;
-              margin: 20px auto;
-              background: white;
-              border-radius: 10px;
-              box-shadow: 0 0 20px rgba(0,0,0,0.1);
-              overflow: hidden;
-            }
-            .header {
-              background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
-              color: white;
-              padding: 30px;
-              text-align: center;
-            }
-            .header h1 {
-              margin: 0;
-              font-size: 28px;
-              font-weight: 300;
-            }
-            .content {
-              padding: 40px 30px;
-            }
-            .success-box {
-              background: #d4edda;
-              border: 1px solid #c3e6cb;
-              border-radius: 8px;
-              padding: 20px;
-              text-align: center;
-              margin: 20px 0;
-              color: #155724;
-            }
-            .footer {
-              background: #f8f9fa;
-              padding: 20px 30px;
-              text-align: center;
-              color: #6c757d;
-              font-size: 14px;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>✅ Password Reset Successful</h1>
-            </div>
-            <div class="content">
-              <h2>Hello ${userName}!</h2>
-              <p>Your password has been successfully reset for your ${process.env.EMAIL_NAME || ""} account.</p>
-
-              <div class="success-box">
-                <h3>🎉 All Done!</h3>
-                <p>You can now log in with your new password.</p>
-              </div>
-
-              <p>If you didn't make this change, please contact our support team immediately.</p>
-
-              <p>For your security, we recommend:</p>
-              <ul>
-                <li>Using a strong, unique password</li>
-                <li>Enabling two-factor authentication if available</li>
-                <li>Logging out of all devices and logging back in</li>
-              </ul>
-            </div>
-            <div class="footer">
-              <p>This is an automated email from ${process.env.EMAIL_NAME || ""}</p>
-              <p>© ${new Date().getFullYear()} ${process.env.EMAIL_NAME || ""}. All rights reserved.</p>
-            </div>
-          </div>
-        </body>
-        </html>
-      `,
-      text: `
-Password Reset Successful - ${process.env.EMAIL_NAME || ""}
-
-Hello ${userName}!
-
-Your password has been successfully reset for your ${process.env.EMAIL_NAME || ""} account.
-
-You can now log in with your new password.
-
-If you didn't make this change, please contact our support team immediately.
-
-For your security, we recommend:
-- Using a strong, unique password
-- Enabling two-factor authentication if available
-- Logging out of all devices and logging back in
-
-© ${new Date().getFullYear()} ${process.env.EMAIL_NAME || ""}. All rights reserved.
+© ${new Date().getFullYear()} Source Energy — Megi.ai | Puhova ulica 3, 1000 Ljubljana | Ivan Lah s.p.
       `,
     };
 
     try {
       const info = await this.transporter.sendMail(mailOptions);
       console.log(
-        "Password reset confirmation email sent successfully:",
+        "[EMAIL] ✅ Password reset OTP email sent successfully:",
         info.messageId,
       );
       return { success: true, messageId: info.messageId };
     } catch (error) {
-      console.error("Failed to send confirmation email:", error);
+      console.error(
+        "[EMAIL] ❌ Failed to send password reset OTP email:",
+        error,
+      );
+      throw new Error("Failed to send OTP email");
+    }
+  }
+
+  async sendPasswordResetConfirmation(
+    email: string,
+    userName: string = "Seeker",
+  ): Promise<{ success: boolean; messageId?: string }> {
+    const mailOptions = {
+      from: this.getFromField(),
+      to: email,
+      subject: `Your password has been reset — Megi.ai`,
+      html: `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Password Reset Confirmed</title>
+        </head>
+        <body style="margin:0;padding:0;background-color:#060d1a;font-family:'Segoe UI',Georgia,serif;">
+          <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#060d1a;">
+            <tr>
+              <td align="center" style="padding:40px 20px;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;">
+
+                  <!-- TOP GLOW LINE -->
+                  <tr>
+                    <td style="height:2px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td>
+                  </tr>
+
+                  <!-- HEADER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:44px 40px 32px;text-align:center;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 14px;font-size:11px;letter-spacing:0.3em;color:#D4AF37;text-transform:uppercase;">Source Energy — Megi.ai</p>
+                      <h1 style="margin:0 0 8px;font-size:24px;font-weight:300;color:#ffffff;letter-spacing:0.04em;">Password successfully reset</h1>
+                      <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);font-style:italic;">Your access has been restored.</p>
+                    </td>
+                  </tr>
+
+                  <!-- DIVIDER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.35),transparent);"></div>
+                    </td>
+                  </tr>
+
+                  <!-- BODY -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:36px 40px 28px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 20px;font-size:15px;color:rgba(255,255,255,0.7);line-height:1.8;">
+                        Dear <strong style="color:#ffffff;">${userName}</strong>, your Megi.ai password has been successfully changed. You may now log in with your new credentials.
+                      </p>
+
+                      <!-- Confirmation box -->
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:linear-gradient(135deg,rgba(212,175,55,0.07),rgba(212,175,55,0.02));border:1px solid rgba(212,175,55,0.25);border-radius:8px;margin-bottom:24px;">
+                        <tr>
+                          <td style="padding:24px 28px;text-align:center;">
+                            <p style="margin:0 0 6px;font-size:22px;">✦</p>
+                            <p style="margin:0;font-size:15px;color:#ffffff;font-weight:400;">Your account is secure and ready.</p>
+                          </td>
+                        </tr>
+                      </table>
+
+                      <!-- Security note -->
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:6px;">
+                        <tr>
+                          <td style="padding:18px 20px;">
+                            <p style="margin:0 0 8px;font-size:12px;color:rgba(255,255,255,0.35);line-height:1.7;">
+                              If you did not make this change, contact us immediately at <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a> — your account may have been accessed without your knowledge.
+                            </p>
+                            <p style="margin:0;font-size:12px;color:rgba(255,255,255,0.25);line-height:1.7;">
+                              For your protection: use a strong unique password and never share your credentials with anyone.
+                            </p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- BOTTOM GLOW LINE -->
+                  <tr>
+                    <td style="height:2px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td>
+                  </tr>
+
+                  <!-- FOOTER -->
+                  <tr>
+                    <td style="padding:24px 40px;text-align:center;">
+                      <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.2em;color:rgba(255,255,255,0.2);text-transform:uppercase;">Source Energy — Megi.ai</p>
+                      <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.15);">Puhova ulica 3, 1000 Ljubljana, Slovenia &nbsp;·&nbsp; Ivan Lah s.p.</p>
+                      <p style="margin:8px 0 0;font-size:11px;color:rgba(255,255,255,0.15);">© ${new Date().getFullYear()} Source Energy. All rights reserved.</p>
+                    </td>
+                  </tr>
+
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+      `,
+      text: `
+SOURCE ENERGY — MEGI.AI
+Password successfully reset.
+
+Dear ${userName},
+
+Your Megi.ai password has been successfully changed. You may now log in with your new credentials.
+
+Your account is secure and ready.
+
+If you did not make this change, contact us immediately at meggycard@gmail.com — your account may have been accessed without your knowledge.
+
+© ${new Date().getFullYear()} Source Energy — Megi.ai | Puhova ulica 3, 1000 Ljubljana | Ivan Lah s.p.
+      `,
+    };
+
+    try {
+      const info = await this.transporter.sendMail(mailOptions);
+      console.log(
+        "[EMAIL] ✅ Password reset confirmation email sent successfully:",
+        info.messageId,
+      );
+      return { success: true, messageId: info.messageId };
+    } catch (error) {
+      console.error(
+        "[EMAIL] ❌ Failed to send password reset confirmation email:",
+        error,
+      );
       throw new Error("Failed to send confirmation email");
     }
   }
@@ -357,266 +356,580 @@ For your security, we recommend:
   // Send signup OTP email
   async sendSignupOTP(
     email: string,
-    userName: string = "User",
+    userName: string = "Seeker",
     otp: string,
   ): Promise<{ success: boolean; messageId?: string }> {
     const mailOptions = {
       from: this.getFromField(),
       to: email,
-      subject: `Verify Your Email - ${process.env.EMAIL_NAME || ""}`,
+      subject: `Your verification code — Megi.ai`,
       html: `
         <!DOCTYPE html>
-        <html>
+        <html lang="en">
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Email Verification</title>
-          <style>
-            body {
-              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-              line-height: 1.6;
-              color: #333;
-              background-color: #f4f4f4;
-              margin: 0;
-              padding: 0;
-            }
-            .container {
-              max-width: 600px;
-              margin: 0 auto;
-              background-color: #ffffff;
-              padding: 20px;
-              border-radius: 8px;
-              box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            }
-            .header {
-              text-align: center;
-              padding: 20px 0;
-              border-bottom: 2px solid #007bff;
-            }
-            .header h2 {
-              color: #007bff;
-              margin: 0;
-            }
-            .content {
-              padding: 20px 0;
-            }
-            .otp-box {
-              background-color: #f8f9fa;
-              border-left: 4px solid #007bff;
-              padding: 15px;
-              margin: 20px 0;
-              text-align: center;
-            }
-            .otp-code {
-              font-size: 32px;
-              font-weight: bold;
-              color: #007bff;
-              letter-spacing: 5px;
-              font-family: 'Courier New', monospace;
-            }
-            .note {
-              background-color: #fff3cd;
-              border-left: 4px solid #ffc107;
-              padding: 15px;
-              margin: 20px 0;
-              color: #856404;
-            }
-            .footer {
-              text-align: center;
-              padding: 20px 0;
-              border-top: 1px solid #e0e0e0;
-              font-size: 12px;
-              color: #666;
-            }
-          </style>
+          <title>Verify Your Email</title>
         </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h2>Welcome to ${process.env.EMAIL_NAME || ""}! 🎉</h2>
-            </div>
-            <div class="content">
-              <p>Hello <strong>${userName}</strong>,</p>
-              <p>Thank you for signing up! To complete your registration and verify your email address, please use the following OTP:</p>
+        <body style="margin:0;padding:0;background-color:#060d1a;font-family:'Segoe UI',Georgia,serif;">
+          <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#060d1a;">
+            <tr>
+              <td align="center" style="padding:40px 20px;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;">
 
-              <div class="otp-box">
-                <p style="margin: 0 0 10px 0; color: #666; font-size: 14px;">Your Verification Code</p>
-                <div class="otp-code">${otp}</div>
-              </div>
+                  <!-- TOP GLOW LINE -->
+                  <tr>
+                    <td style="height:2px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td>
+                  </tr>
 
-              <p><strong>This OTP will expire in 10 minutes.</strong></p>
+                  <!-- HEADER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:44px 40px 32px;text-align:center;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 14px;font-size:11px;letter-spacing:0.3em;color:#D4AF37;text-transform:uppercase;font-family:'Segoe UI',sans-serif;">Source Energy — Megi.ai</p>
+                      <h1 style="margin:0 0 8px;font-size:24px;font-weight:300;color:#ffffff;letter-spacing:0.04em;">Verify your identity</h1>
+                      <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);font-style:italic;">One step before your path begins.</p>
+                    </td>
+                  </tr>
 
-              <div class="note">
-                <p><strong>⚠️ Security Notice:</strong></p>
-                <p>If you didn't create an account on ${process.env.EMAIL_NAME || ""}, you can safely ignore this email or contact our support team.</p>
-              </div>
+                  <!-- DIVIDER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.35),transparent);"></div>
+                    </td>
+                  </tr>
 
-              <p>Steps to verify your email:</p>
-              <ol>
-                <li>Copy the OTP code above</li>
-                <li>Go to the verification page</li>
-                <li>Paste the OTP and submit</li>
-              </ol>
-            </div>
-            <div class="footer">
-              <p>This is an automated email from ${process.env.EMAIL_NAME || ""}</p>
-              <p>© ${new Date().getFullYear()} ${process.env.EMAIL_NAME || ""}. All rights reserved.</p>
-            </div>
-          </div>
+                  <!-- GREETING -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:32px 40px 8px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.6);line-height:1.8;">
+                        Dear <strong style="color:#ffffff;">${userName}</strong>, your verification code is below. Enter it to activate your account. It expires in <strong style="color:#ffffff;">10 minutes</strong>.
+                      </p>
+                    </td>
+                  </tr>
+
+                  <!-- OTP BOX -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:28px 40px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:linear-gradient(135deg,rgba(212,175,55,0.07),rgba(212,175,55,0.02));border:1px solid rgba(212,175,55,0.3);border-radius:8px;">
+                        <tr>
+                          <td style="padding:32px;text-align:center;">
+                            <p style="margin:0 0 12px;font-size:10px;letter-spacing:0.25em;color:rgba(212,175,55,0.7);text-transform:uppercase;">Verification Code</p>
+                            <p style="margin:0;font-size:42px;font-weight:700;color:#D4AF37;letter-spacing:0.18em;font-family:'Courier New',monospace;">${otp}</p>
+                            <p style="margin:14px 0 0;font-size:12px;color:rgba(255,255,255,0.3);">Valid for 10 minutes only</p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- SECURITY NOTE -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px 36px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:6px;">
+                        <tr>
+                          <td style="padding:16px 20px;">
+                            <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.35);line-height:1.7;">
+                              If you did not attempt to create an account on Megi.ai, disregard this email. Your address will not be used.
+                              For support: <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a>
+                            </p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- BOTTOM GLOW LINE -->
+                  <tr>
+                    <td style="height:2px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td>
+                  </tr>
+
+                  <!-- FOOTER -->
+                  <tr>
+                    <td style="padding:24px 40px;text-align:center;">
+                      <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.2em;color:rgba(255,255,255,0.2);text-transform:uppercase;">Source Energy — Megi.ai</p>
+                      <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.15);">Puhova ulica 3, 1000 Ljubljana, Slovenia &nbsp;·&nbsp; Ivan Lah s.p.</p>
+                      <p style="margin:8px 0 0;font-size:11px;color:rgba(255,255,255,0.15);">© ${new Date().getFullYear()} Source Energy. All rights reserved.</p>
+                    </td>
+                  </tr>
+
+                </table>
+              </td>
+            </tr>
+          </table>
         </body>
         </html>
       `,
       text: `
-Welcome to ${process.env.EMAIL_NAME || ""}!
+SOURCE ENERGY — MEGI.AI
+Verify your identity
 
-Hello ${userName},
+Dear ${userName},
 
-Thank you for signing up! To complete your registration and verify your email address, please use the following OTP:
+Your verification code is:
 
 ${otp}
 
-This OTP will expire in 10 minutes.
+Valid for 10 minutes only.
 
-Security Notice:
-If you didn't create an account on ${process.env.EMAIL_NAME || ""}, you can safely ignore this email or contact our support team.
+If you did not attempt to create an account on Megi.ai, disregard this email.
+For support: meggycard@gmail.com
 
-Steps to verify your email:
-1. Copy the OTP code
-2. Go to the verification page
-3. Paste the OTP and submit
-
-© ${new Date().getFullYear()} ${process.env.EMAIL_NAME || ""}. All rights reserved.
+© ${new Date().getFullYear()} Source Energy — Megi.ai | Puhova ulica 3, 1000 Ljubljana | Ivan Lah s.p.
       `,
     };
 
     try {
       const info = await this.transporter.sendMail(mailOptions);
-      console.log("Signup OTP email sent successfully:", info.messageId);
+      console.log(
+        "[EMAIL] ✅ Signup OTP email sent successfully:",
+        info.messageId,
+      );
       return { success: true, messageId: info.messageId };
     } catch (error) {
-      console.error("Failed to send signup OTP email:", error);
+      console.error("[EMAIL] ❌ Failed to send signup OTP email:", error);
       throw new Error("Failed to send signup OTP email");
+    }
+  }
+
+  // Send energy card purchase confirmation email
+  async sendEnergyCardPurchaseEmail(
+    email: string,
+    userName: string = "Founding Member",
+  ): Promise<{ success: boolean; messageId?: string }> {
+    const mailOptions = {
+      from: this.getFromField(),
+      to: email,
+      subject: `Your Energy Card is confirmed — Welcome, Founding Member`,
+      html: `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Energy Card Confirmed</title>
+        </head>
+        <body style="margin:0;padding:0;background-color:#060d1a;font-family:'Segoe UI',Georgia,serif;">
+          <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#060d1a;">
+            <tr>
+              <td align="center" style="padding:40px 20px;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;">
+
+                  <!-- TOP GLOW LINE -->
+                  <tr>
+                    <td style="height:2px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td>
+                  </tr>
+
+                  <!-- HEADER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:48px 40px 36px;text-align:center;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 16px;font-size:11px;letter-spacing:0.3em;color:#D4AF37;text-transform:uppercase;font-family:'Segoe UI',sans-serif;">Source Energy</p>
+                      <h1 style="margin:0 0 8px;font-size:28px;font-weight:300;color:#ffffff;letter-spacing:0.05em;">You are now a Founding Member.</h1>
+                      <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.45);font-style:italic;">The window you entered through will not open again.</p>
+                    </td>
+                  </tr>
+
+                  <!-- DIVIDER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.4),transparent);"></div>
+                    </td>
+                  </tr>
+
+                  <!-- GREETING -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:36px 40px 8px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 16px;font-size:15px;color:rgba(255,255,255,0.75);line-height:1.7;">
+                        Dear <strong style="color:#ffffff;">${userName}</strong>,
+                      </p>
+                      <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.6);line-height:1.8;">
+                        Your Energy Card has been confirmed. Your payment has been processed securely via Stripe, and your Lifetime Access is now active. You are among the first 1,000 visionaries who secured this — before the founding window closes forever.
+                      </p>
+                    </td>
+                  </tr>
+
+                  <!-- GOLD CARD HIGHLIGHT BOX -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:28px 40px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:linear-gradient(135deg,rgba(212,175,55,0.08),rgba(212,175,55,0.03));border:1px solid rgba(212,175,55,0.25);border-radius:8px;">
+                        <tr>
+                          <td style="padding:28px 28px 8px;text-align:center;">
+                            <p style="margin:0 0 6px;font-size:10px;letter-spacing:0.25em;color:#D4AF37;text-transform:uppercase;">Physical Reward</p>
+                            <p style="margin:0;font-size:18px;color:#ffffff;font-weight:400;">Energy Card — Founding Member Edition</p>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:16px 28px 28px;text-align:center;">
+                            <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.55);line-height:1.7;">
+                              Your physical card — embedded with a <strong style="color:#D4AF37;">1-gram bar of Fine Gold 999.9</strong> — will be shipped to you. This card is not a decoration. It is a permanent asset, issued only to the first 1,000 founding members. No further cards will ever be produced.
+                            </p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- WHAT YOU NOW HAVE -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px 28px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 20px;font-size:11px;letter-spacing:0.2em;color:#D4AF37;text-transform:uppercase;">What You Now Hold</p>
+
+                      <!-- Benefit 1 -->
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">
+                        <tr>
+                          <td width="36" valign="top" style="padding-top:2px;">
+                            <div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">🔮</div>
+                          </td>
+                          <td style="padding-left:14px;">
+                            <p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">Lifetime Access — All 4 Pillars</p>
+                            <p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;">Natal Charts, Tarot Readings, Animal Energy Scanning, Fortune Telling. No subscriptions. No renewals. Ever.</p>
+                          </td>
+                        </tr>
+                      </table>
+
+                      <!-- Benefit 2 -->
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">
+                        <tr>
+                          <td width="36" valign="top" style="padding-top:2px;">
+                            <div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">✦</div>
+                          </td>
+                          <td style="padding-left:14px;">
+                            <p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">Founding Member Status — Permanent</p>
+                            <p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;">After card #1,000, all new members move to monthly or yearly subscriptions. Your access is grandfathered — it never expires.</p>
+                          </td>
+                        </tr>
+                      </table>
+
+                      <!-- Benefit 3 -->
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">
+                        <tr>
+                          <td width="36" valign="top" style="padding-top:2px;">
+                            <div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">🪙</div>
+                          </td>
+                          <td style="padding-left:14px;">
+                            <p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">1g Fine Gold 999.9 — Physical Asset</p>
+                            <p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;">Real certified fine gold embedded in your card. A tangible asset that holds value beyond the digital realm.</p>
+                          </td>
+                        </tr>
+                      </table>
+
+                      <!-- Benefit 4 -->
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td width="36" valign="top" style="padding-top:2px;">
+                            <div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">↗</div>
+                          </td>
+                          <td style="padding-left:14px;">
+                            <p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">Referral Path — Optional</p>
+                            <p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;">Refer 10 members and receive a full €400 refund. From referral 11 onward, earn 5% commission per sale.</p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- DIVIDER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px 28px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.3),transparent);"></div>
+                    </td>
+                  </tr>
+
+                  <!-- CLOSING NOTE -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px 40px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 12px;font-size:14px;color:rgba(255,255,255,0.55);line-height:1.8;font-style:italic;">
+                        "The stars aligned for this moment. You recognized it. That is not coincidence — that is destiny in motion."
+                      </p>
+                      <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);line-height:1.7;">
+                        Questions? Contact us at <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a>
+                      </p>
+                    </td>
+                  </tr>
+
+                  <!-- BOTTOM GLOW LINE -->
+                  <tr>
+                    <td style="height:2px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td>
+                  </tr>
+
+                  <!-- FOOTER -->
+                  <tr>
+                    <td style="padding:24px 40px;text-align:center;">
+                      <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.2em;color:rgba(255,255,255,0.2);text-transform:uppercase;">Source Energy — Megi.ai</p>
+                      <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.15);">Puhova ulica 3, 1000 Ljubljana, Slovenia &nbsp;·&nbsp; Ivan Lah s.p.</p>
+                      <p style="margin:8px 0 0;font-size:11px;color:rgba(255,255,255,0.15);">© ${new Date().getFullYear()} Source Energy. All rights reserved.</p>
+                    </td>
+                  </tr>
+
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+      `,
+      text: `
+SOURCE ENERGY — MEGI.AI
+You are now a Founding Member.
+
+Dear ${userName},
+
+Your Energy Card has been confirmed. Your payment has been processed securely via Stripe, and your Lifetime Access is now active.
+
+PHYSICAL REWARD
+Your Energy Card — embedded with a 1-gram bar of Fine Gold 999.9 — will be shipped to you. No further cards will ever be produced after the first 1,000.
+
+WHAT YOU NOW HOLD
+
+✦ Lifetime Access — All 4 Pillars
+Natal Charts, Tarot Readings, Animal Energy Scanning, Fortune Telling. No subscriptions. No renewals. Ever.
+
+✦ Founding Member Status — Permanent
+After card #1,000, all new members move to monthly or yearly subscriptions. Your access is grandfathered — it never expires.
+
+✦ 1g Fine Gold 999.9 — Physical Asset
+Real certified fine gold embedded in your card.
+
+✦ Referral Path — Optional
+Refer 10 members → full €400 refund. From referral 11 onward → 5% commission per sale.
+
+"The stars aligned for this moment. You recognized it. That is not coincidence — that is destiny in motion."
+
+Questions? meggycard@gmail.com
+
+© ${new Date().getFullYear()} Source Energy — Megi.ai | Puhova ulica 3, 1000 Ljubljana | Ivan Lah s.p.
+      `,
+    };
+
+    try {
+      const info = await this.transporter.sendMail(mailOptions);
+      console.log(
+        "[EMAIL] ✅ Energy card purchase email sent successfully:",
+        info.messageId,
+      );
+      return { success: true, messageId: info.messageId };
+    } catch (error) {
+      console.error(
+        "[EMAIL] ❌ Failed to send energy card purchase email:",
+        error,
+      );
+      return { success: false };
     }
   }
 
   // Send welcome email after successful signup
   async sendWelcomeEmail(
     email: string,
-    userName: string = "User",
+    userName: string = "Seeker",
   ): Promise<{ success: boolean; messageId?: string }> {
     const mailOptions = {
       from: this.getFromField(),
       to: email,
-      subject: `Welcome to ${process.env.EMAIL_NAME || ""}!`,
+      subject: `Welcome to Megi.ai — your path begins now`,
       html: `
         <!DOCTYPE html>
-        <html>
+        <html lang="en">
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Welcome</title>
-          <style>
-            body {
-              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-              line-height: 1.6;
-              color: #333;
-              background-color: #f4f4f4;
-              margin: 0;
-              padding: 0;
-            }
-            .container {
-              max-width: 600px;
-              margin: 0 auto;
-              background-color: #ffffff;
-              padding: 20px;
-              border-radius: 8px;
-              box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            }
-            .header {
-              text-align: center;
-              padding: 20px 0;
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-              border-radius: 8px;
-              color: white;
-            }
-            .header h2 {
-              margin: 0;
-              font-size: 28px;
-            }
-            .content {
-              padding: 20px 0;
-            }
-            .highlight {
-              background-color: #f0f7ff;
-              border-left: 4px solid #007bff;
-              padding: 15px;
-              margin: 20px 0;
-            }
-            .footer {
-              text-align: center;
-              padding: 20px 0;
-              border-top: 1px solid #e0e0e0;
-              font-size: 12px;
-              color: #666;
-            }
-          </style>
+          <title>Welcome to Megi.ai</title>
         </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h2>Welcome, ${userName}! 🚀</h2>
-            </div>
-            <div class="content">
-              <p>Your email has been successfully verified!</p>
-              <p>You're all set to explore ${process.env.EMAIL_NAME || ""}. Your account is now active and ready to use.</p>
+        <body style="margin:0;padding:0;background-color:#060d1a;font-family:'Segoe UI',Georgia,serif;">
+          <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#060d1a;">
+            <tr>
+              <td align="center" style="padding:40px 20px;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;">
 
-              <div class="highlight">
-                <p><strong>What's next?</strong></p>
-                <ul>
-                  <li>Complete your profile</li>
-                  <li>Explore our services</li>
-                  <li>Connect with other users</li>
-                </ul>
-              </div>
+                  <!-- TOP GLOW LINE -->
+                  <tr>
+                    <td style="height:2px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td>
+                  </tr>
 
-              <p>If you have any questions or need assistance, feel free to contact our support team.</p>
+                  <!-- HEADER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:48px 40px 36px;text-align:center;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 16px;font-size:11px;letter-spacing:0.3em;color:#D4AF37;text-transform:uppercase;">Source Energy — Megi.ai</p>
+                      <h1 style="margin:0 0 10px;font-size:26px;font-weight:300;color:#ffffff;letter-spacing:0.04em;">Your path begins now.</h1>
+                      <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);font-style:italic;">Your account is verified and active.</p>
+                    </td>
+                  </tr>
 
-              <p>Happy exploring!</p>
-            </div>
-            <div class="footer">
-              <p>This is an automated email from ${process.env.EMAIL_NAME || ""}</p>
-              <p>© ${new Date().getFullYear()} ${process.env.EMAIL_NAME || ""}. All rights reserved.</p>
-            </div>
-          </div>
+                  <!-- DIVIDER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.35),transparent);"></div>
+                    </td>
+                  </tr>
+
+                  <!-- GREETING -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:36px 40px 28px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 16px;font-size:15px;color:rgba(255,255,255,0.75);line-height:1.8;">
+                        Welcome, <strong style="color:#ffffff;">${userName}</strong>.
+                      </p>
+                      <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.55);line-height:1.8;">
+                        Your email has been verified. Megi is ready to read your energy, explore your natal chart, draw your cards, and map the path ahead. The stars have been waiting.
+                      </p>
+                    </td>
+                  </tr>
+
+                  <!-- 4 PILLARS -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px 28px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 18px;font-size:11px;letter-spacing:0.2em;color:#D4AF37;text-transform:uppercase;">What Awaits You</p>
+
+                      <!-- Pillar 1 -->
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">
+                        <tr>
+                          <td width="36" valign="top" style="padding-top:2px;">
+                            <div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">🔮</div>
+                          </td>
+                          <td style="padding-left:14px;">
+                            <p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">Natal Charts</p>
+                            <p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;">Your birth chart decoded — planetary alignments, life destiny paths, zodiac soul signatures.</p>
+                          </td>
+                        </tr>
+                      </table>
+
+                      <!-- Pillar 2 -->
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">
+                        <tr>
+                          <td width="36" valign="top" style="padding-top:2px;">
+                            <div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">🃏</div>
+                          </td>
+                          <td style="padding-left:14px;">
+                            <p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">Tarot Readings</p>
+                            <p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;">Divine card interpretation — past energies, present currents, future trajectories.</p>
+                          </td>
+                        </tr>
+                      </table>
+
+                      <!-- Pillar 3 -->
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">
+                        <tr>
+                          <td width="36" valign="top" style="padding-top:2px;">
+                            <div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">🐾</div>
+                          </td>
+                          <td style="padding-left:14px;">
+                            <p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">Animal Energy Scanning</p>
+                            <p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;">Soul-bond readings between you and your canine companion. Karmic connections revealed.</p>
+                          </td>
+                        </tr>
+                      </table>
+
+                      <!-- Pillar 4 -->
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td width="36" valign="top" style="padding-top:2px;">
+                            <div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">🌙</div>
+                          </td>
+                          <td style="padding-left:14px;">
+                            <p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">Fortune Telling & Divination</p>
+                            <p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;">Timeline readings, life path crossroads, destiny windows, and future energy mapping.</p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- ENERGY CARD CTA -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px 36px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:linear-gradient(135deg,rgba(212,175,55,0.08),rgba(212,175,55,0.02));border:1px solid rgba(212,175,55,0.25);border-radius:8px;">
+                        <tr>
+                          <td style="padding:24px 28px;">
+                            <p style="margin:0 0 6px;font-size:10px;letter-spacing:0.25em;color:#D4AF37;text-transform:uppercase;">Founding Member Window — Still Open</p>
+                            <p style="margin:0 0 10px;font-size:15px;color:#ffffff;font-weight:400;">Secure Lifetime Access for €400</p>
+                            <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.45);line-height:1.7;">
+                              The first 1,000 members receive lifetime access and a physical card embedded with a <strong style="color:#D4AF37;">1-gram bar of Fine Gold 999.9</strong>. After card #1,000, this offer closes permanently and new members move to subscriptions.
+                            </p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- DIVIDER -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px 28px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.3),transparent);"></div>
+                    </td>
+                  </tr>
+
+                  <!-- CLOSING -->
+                  <tr>
+                    <td style="background-color:#0B1221;padding:0 40px 40px;border-left:1px solid rgba(212,175,55,0.15);border-right:1px solid rgba(212,175,55,0.15);">
+                      <p style="margin:0 0 12px;font-size:14px;color:rgba(255,255,255,0.5);line-height:1.8;font-style:italic;">
+                        "Every journey into the stars begins with a single step. Yours has already been taken."
+                      </p>
+                      <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.35);">
+                        Questions? <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a>
+                      </p>
+                    </td>
+                  </tr>
+
+                  <!-- BOTTOM GLOW LINE -->
+                  <tr>
+                    <td style="height:2px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td>
+                  </tr>
+
+                  <!-- FOOTER -->
+                  <tr>
+                    <td style="padding:24px 40px;text-align:center;">
+                      <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.2em;color:rgba(255,255,255,0.2);text-transform:uppercase;">Source Energy — Megi.ai</p>
+                      <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.15);">Puhova ulica 3, 1000 Ljubljana, Slovenia &nbsp;·&nbsp; Ivan Lah s.p.</p>
+                      <p style="margin:8px 0 0;font-size:11px;color:rgba(255,255,255,0.15);">© ${new Date().getFullYear()} Source Energy. All rights reserved.</p>
+                    </td>
+                  </tr>
+
+                </table>
+              </td>
+            </tr>
+          </table>
         </body>
         </html>
       `,
       text: `
-Welcome to ${process.env.EMAIL_NAME || ""}!
+SOURCE ENERGY — MEGI.AI
+Your path begins now.
 
-Your email has been successfully verified!
+Welcome, ${userName}.
 
-You're all set to explore ${process.env.EMAIL_NAME || ""}. Your account is now active and ready to use.
+Your email has been verified. Megi is ready to read your energy, explore your natal chart, draw your cards, and map the path ahead.
 
-What's next?
-- Complete your profile
-- Explore our services
-- Connect with other users
+WHAT AWAITS YOU
 
-If you have any questions or need assistance, feel free to contact our support team.
+🔮 Natal Charts
+Your birth chart decoded — planetary alignments, life destiny paths, zodiac soul signatures.
 
-Happy exploring!
+🃏 Tarot Readings
+Divine card interpretation — past energies, present currents, future trajectories.
 
-© ${new Date().getFullYear()} ${process.env.EMAIL_NAME || ""}. All rights reserved.
+🐾 Animal Energy Scanning
+Soul-bond readings between you and your canine companion. Karmic connections revealed.
+
+🌙 Fortune Telling & Divination
+Timeline readings, life path crossroads, destiny windows, and future energy mapping.
+
+FOUNDING MEMBER WINDOW — STILL OPEN
+Secure Lifetime Access for €400. The first 1,000 members receive lifetime access and a physical card embedded with a 1-gram bar of Fine Gold 999.9. After card #1,000, this offer closes permanently.
+
+"Every journey into the stars begins with a single step. Yours has already been taken."
+
+Questions? meggycard@gmail.com
+
+© ${new Date().getFullYear()} Source Energy — Megi.ai | Puhova ulica 3, 1000 Ljubljana | Ivan Lah s.p.
       `,
     };
 
     try {
       const info = await this.transporter.sendMail(mailOptions);
-      console.log("Welcome email sent successfully:", info.messageId);
+      console.log(
+        "[EMAIL] ✅ Welcome email sent successfully:",
+        info.messageId,
+      );
       return { success: true, messageId: info.messageId };
     } catch (error) {
-      console.error("Failed to send welcome email:", error);
+      console.error("[EMAIL] ❌ Failed to send welcome email:", error);
       throw new Error("Failed to send welcome email");
     }
   }
