@@ -21,8 +21,6 @@ export class WishlistService {
       email,
     });
 
-    console.log("[WISHLIST] New entry added:", email);
-
     return {
       _id: wishlistEntry._id,
       email: wishlistEntry.email,

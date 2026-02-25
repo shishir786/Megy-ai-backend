@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import ApiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import { WishlistService } from "./wishlist.service.js";
+import EmailService from "../utility/email-service.js";
 
 export class WishlistController {
   /**
@@ -26,6 +27,14 @@ export class WishlistController {
     }
 
     const entry = await WishlistService.addToWishlist(email.toLowerCase());
+
+    // Send welcome email
+    try {
+      await EmailService.sendWishlistWelcomeEmail(email.toLowerCase());
+    } catch (error) {
+      console.error("[WISHLIST] Error sending welcome email:", error);
+      // Don't fail the request if email sending fails, user is still added to wishlist
+    }
 
     return res
       .status(201)

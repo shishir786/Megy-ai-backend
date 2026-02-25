@@ -536,6 +536,83 @@ class EmailService {
       return { success: false };
     }
   }
+
+  // ─── 6. WISHLIST WELCOME ─────────────────────────────────────────────────────
+  async sendWishlistWelcomeEmail(
+    email: string,
+  ): Promise<{ success: boolean; messageId?: string }> {
+    const mailOptions = {
+      from: this.getFromField(),
+      to: email,
+      subject: `You're in — Megi.ai Founding 1,000`,
+      html: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to the Founding 1,000</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f0f0f0;font-family:'Segoe UI',Georgia,serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f0f0f0;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;border-radius:12px;overflow:hidden;box-shadow:0 4px 32px rgba(0,0,0,0.18);">
+          <tr><td style="height:3px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td></tr>
+          <tr>
+            <td style="background-color:#0B1221;padding:48px 40px 36px;text-align:center;">
+              <p style="margin:0 0 16px;font-size:11px;letter-spacing:0.3em;color:#D4AF37;text-transform:uppercase;">Source Energy — Megi.ai</p>
+              <h1 style="margin:0 0 8px;font-size:28px;font-weight:300;color:#ffffff;letter-spacing:0.05em;">You are among the Founding 1,000.</h1>
+              <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.45);font-style:italic;">This window was not open to everyone. You found it.</p>
+            </td>
+          </tr>
+          <tr><td style="background-color:#0B1221;padding:0 40px;"><div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.4),transparent);"></div></td></tr>
+          <tr>
+            <td style="background-color:#0B1221;padding:36px 40px 28px;">
+              <p style="margin:0 0 16px;font-size:15px;color:rgba(255,255,255,0.65);line-height:1.8;">You have joined the priority waitlist for Megi.ai. As a Founding 1,000 member, you will receive access <strong style="color:#ffffff;">24 hours before the general public</strong> — giving you first right to secure your place before the founding window closes forever.</p>
+              <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.55);line-height:1.8;">More details are on their way. Stay aligned.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#0B1221;padding:0 40px 32px;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:linear-gradient(135deg,rgba(212,175,55,0.08),rgba(212,175,55,0.02));border:1px solid rgba(212,175,55,0.25);border-radius:8px;">
+                <tr><td style="padding:28px;">
+                  <p style="margin:0 0 10px;font-size:10px;letter-spacing:0.25em;color:#D4AF37;text-transform:uppercase;">What You Are Securing</p>
+                  <p style="margin:0 0 12px;font-size:15px;color:#ffffff;font-weight:400;">Energy Card — Founding Member Edition</p>
+                  <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.5);line-height:1.7;">Lifetime access to all 4 Megi AI pillars — Natal Charts, Tarot, Animal Energy Scanning, and Divination — for a single one-time investment of <strong style="color:#ffffff;">€400</strong>. Each card is embedded with a <strong style="color:#D4AF37;">1-gram bar of Fine Gold 999.9</strong>. After card #1,000, this offer closes permanently and new members move to subscriptions.</p>
+                </td></tr>
+              </table>
+            </td>
+          </tr>
+          <tr><td style="background-color:#0B1221;padding:0 40px 28px;"><div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.3),transparent);"></div></td></tr>
+          <tr>
+            <td style="background-color:#0B1221;padding:0 40px 36px;">
+              <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);line-height:1.8;">Questions? <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a></p>
+            </td>
+          </tr>
+          <tr><td style="background-color:#0B1221;padding:24px 40px;text-align:center;border-top:1px solid rgba(212,175,55,0.15);">
+            <p style="margin:0 0 4px;font-size:10px;letter-spacing:0.22em;color:rgba(255,255,255,0.25);text-transform:uppercase;">Source Energy — Megi.ai</p>
+            <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.2);">Puhova ulica 3, 1000 Ljubljana, Slovenia &nbsp;·&nbsp; Ivan Lah s.p.</p>
+            <p style="margin:8px 0 0;font-size:11px;color:rgba(255,255,255,0.2);">© ${new Date().getFullYear()} Source Energy. All rights reserved.</p>
+          </td></tr>
+          <tr><td style="height:3px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`,
+      text: `SOURCE ENERGY — MEGI.AI\nYou are among the Founding 1,000.\n\nYou have joined the priority waitlist for Megi.ai. As a Founding 1,000 member, you will receive access 24 hours before the general public.\n\nWHAT YOU ARE SECURING\nEnergy Card — Founding Member Edition\nLifetime access to all 4 Megi AI pillars for €400 (one-time). Each card is embedded with a 1-gram bar of Fine Gold 999.9. After card #1,000, this offer closes permanently.\n\nMore details coming soon. Stay aligned.\n\nQuestions? meggycard@gmail.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai | Puhova ulica 3, 1000 Ljubljana | Ivan Lah s.p.`,
+    };
+
+    try {
+      const info = await this.transporter.sendMail(mailOptions);
+      console.log("[EMAIL] ✅ Wishlist welcome email sent:", info.messageId);
+      return { success: true, messageId: info.messageId };
+    } catch (error) {
+      console.error("[EMAIL] ❌ Wishlist welcome email failed:", error);
+      return { success: false };
+    }
+  }
 }
 
 export default new EmailService();
