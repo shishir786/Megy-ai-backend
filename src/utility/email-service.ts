@@ -137,7 +137,7 @@ class EmailService {
                   <td style="padding:16px 20px;">
                     <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.35);line-height:1.7;">
                       If you did not attempt to create an account on Megi.ai, disregard this email. Your address will not be used.
-                      For support: <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a>
+                      For support: <a href="mailto:ivan@megyai.com" style="color:#D4AF37;text-decoration:none;">ivan@megyai.com</a>
                     </p>
                   </td>
                 </tr>
@@ -156,7 +156,7 @@ class EmailService {
   </table>
 </body>
 </html>`,
-      text: `SOURCE ENERGY — MEGI.AI\nVerify your identity\n\nDear ${userName},\n\nYour verification code: ${otp}\n\nValid for 10 minutes only.\nIf you did not attempt to sign up, disregard this email.\nSupport: meggycard@gmail.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
+      text: `SOURCE ENERGY — MEGI.AI\nVerify your identity\n\nDear ${userName},\n\nYour verification code: ${otp}\n\nValid for 10 minutes only.\nIf you did not attempt to sign up, disregard this email.\nSupport: ivan@megyai.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
     };
 
     try {
@@ -241,7 +241,7 @@ class EmailService {
           <tr>
             <td style="background-color:#0B1221;padding:0 40px 36px;">
               <p style="margin:0 0 12px;font-size:14px;color:rgba(255,255,255,0.5);line-height:1.8;font-style:italic;">"Every journey into the stars begins with a single step. Yours has already been taken."</p>
-              <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.35);">Questions? <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a></p>
+              <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.35);">Questions? <a href="mailto:ivan@megyai.com" style="color:#D4AF37;text-decoration:none;">ivan@megyai.com</a></p>
             </td>
           </tr>
           <tr><td style="background-color:#0B1221;padding:24px 40px;text-align:center;border-top:1px solid rgba(212,175,55,0.15);">
@@ -256,7 +256,7 @@ class EmailService {
   </table>
 </body>
 </html>`,
-      text: `SOURCE ENERGY — MEGI.AI\nYour path begins now.\n\nWelcome, ${userName}.\n\nYour email has been verified. Megi is ready.\n\nFOUNDING WINDOW STILL OPEN\nSecure Lifetime Access for €400. First 1,000 members only. Physical Fine Gold 999.9 card included.\n\nQuestions? meggycard@gmail.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
+      text: `SOURCE ENERGY — MEGI.AI\nYour path begins now.\n\nWelcome, ${userName}.\n\nYour email has been verified. Megi is ready.\n\nFOUNDING WINDOW STILL OPEN\nSecure Lifetime Access for €400. First 1,000 members only. Physical Fine Gold 999.9 card included.\n\nQuestions? ivan@megyai.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
     };
 
     try {
@@ -325,7 +325,7 @@ class EmailService {
               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:6px;">
                 <tr><td style="padding:16px 20px;">
                   <p style="margin:0 0 6px;font-size:12px;color:rgba(255,255,255,0.25);line-height:1.7;">Never share this code with anyone. Megi will never ask for it.</p>
-                  <p style="margin:0;font-size:12px;color:rgba(255,255,255,0.25);line-height:1.7;">If you did not request a reset, disregard this email. Contact: <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a></p>
+                  <p style="margin:0;font-size:12px;color:rgba(255,255,255,0.25);line-height:1.7;">If you did not request a reset, disregard this email. Contact: <a href="mailto:ivan@megyai.com" style="color:#D4AF37;text-decoration:none;">ivan@megyai.com</a></p>
                 </td></tr>
               </table>
             </td>
@@ -342,7 +342,7 @@ class EmailService {
   </table>
 </body>
 </html>`,
-      text: `SOURCE ENERGY — MEGI.AI\nPassword reset requested.\n\nDear ${userName},\n\nYour reset code: ${otp}\n\nValid for 10 minutes only. Never share this code.\nIf you did not request a reset, disregard this email.\nSupport: meggycard@gmail.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
+      text: `SOURCE ENERGY — MEGI.AI\nPassword reset requested.\n\nDear ${userName},\n\nYour reset code: ${otp}\n\nValid for 10 minutes only. Never share this code.\nIf you did not request a reset, disregard this email.\nSupport: ivan@megyai.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
     };
 
     try {
@@ -398,7 +398,7 @@ class EmailService {
               </table>
               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:6px;">
                 <tr><td style="padding:18px 20px;">
-                  <p style="margin:0 0 8px;font-size:12px;color:rgba(255,255,255,0.35);line-height:1.7;">If you did not make this change, contact us immediately at <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a> — your account may have been accessed without your knowledge.</p>
+                  <p style="margin:0 0 8px;font-size:12px;color:rgba(255,255,255,0.35);line-height:1.7;">If you did not make this change, contact us immediately at <a href="mailto:ivan@megyai.com" style="color:#D4AF37;text-decoration:none;">ivan@megyai.com</a> — your account may have been accessed without your knowledge.</p>
                   <p style="margin:0;font-size:12px;color:rgba(255,255,255,0.25);line-height:1.7;">For your protection: use a strong unique password and never share your credentials.</p>
                 </td></tr>
               </table>
@@ -416,7 +416,7 @@ class EmailService {
   </table>
 </body>
 </html>`,
-      text: `SOURCE ENERGY — MEGI.AI\nPassword successfully reset.\n\nDear ${userName},\n\nYour password has been changed. You may now log in.\n\nIf you did not make this change, contact meggycard@gmail.com immediately.\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
+      text: `SOURCE ENERGY — MEGI.AI\nPassword successfully reset.\n\nDear ${userName},\n\nYour password has been changed. You may now log in.\n\nIf you did not make this change, contact ivan@megyai.com immediately.\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
     };
 
     try {
@@ -506,7 +506,7 @@ class EmailService {
           <tr>
             <td style="background-color:#0B1221;padding:0 40px 36px;">
               <p style="margin:0 0 12px;font-size:14px;color:rgba(255,255,255,0.55);line-height:1.8;font-style:italic;">"The stars aligned for this moment. You recognized it. That is not coincidence — that is destiny in motion."</p>
-              <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);">Questions? <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a></p>
+              <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);">Questions? <a href="mailto:ivan@megyai.com" style="color:#D4AF37;text-decoration:none;">ivan@megyai.com</a></p>
             </td>
           </tr>
           <tr><td style="background-color:#0B1221;padding:24px 40px;text-align:center;border-top:1px solid rgba(212,175,55,0.15);">
@@ -521,7 +521,7 @@ class EmailService {
   </table>
 </body>
 </html>`,
-      text: `SOURCE ENERGY — MEGI.AI\nYou are now a Founding Member.\n\nDear ${userName},\n\nYour Energy Card is confirmed. Lifetime Access is now active.\nPhysical card with 1-gram bar of Fine Gold 999.9 will be shipped to you.\n\nReferral: Refer 10 members → full €400 refund. From #11 → 5% commission.\n\n"The stars aligned for this moment. That is not coincidence — that is destiny in motion."\n\nQuestions? meggycard@gmail.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
+      text: `SOURCE ENERGY — MEGI.AI\nYou are now a Founding Member.\n\nDear ${userName},\n\nYour Energy Card is confirmed. Lifetime Access is now active.\nPhysical card with 1-gram bar of Fine Gold 999.9 will be shipped to you.\n\nReferral: Refer 10 members → full €400 refund. From #11 → 5% commission.\n\n"The stars aligned for this moment. That is not coincidence — that is destiny in motion."\n\nQuestions? ivan@megyai.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
     };
 
     try {
@@ -586,7 +586,7 @@ class EmailService {
           <tr><td style="background-color:#0B1221;padding:0 40px 28px;"><div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.3),transparent);"></div></td></tr>
           <tr>
             <td style="background-color:#0B1221;padding:0 40px 36px;">
-              <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);line-height:1.8;">Questions? <a href="mailto:meggycard@gmail.com" style="color:#D4AF37;text-decoration:none;">meggycard@gmail.com</a></p>
+              <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);line-height:1.8;">Questions? <a href="mailto:ivan@megyai.com" style="color:#D4AF37;text-decoration:none;">ivan@megyai.com</a></p>
             </td>
           </tr>
           <tr><td style="background-color:#0B1221;padding:24px 40px;text-align:center;border-top:1px solid rgba(212,175,55,0.15);">
@@ -601,7 +601,7 @@ class EmailService {
   </table>
 </body>
 </html>`,
-      text: `SOURCE ENERGY — MEGI.AI\nYou are among the Founding 1,000.\n\nYou have joined the priority waitlist for Megi.ai. As a Founding 1,000 member, you will receive access 24 hours before the general public.\n\nWHAT YOU ARE SECURING\nEnergy Card — Founding Member Edition\nLifetime access to all 4 Megi AI pillars for €400 (one-time). Each card is embedded with a 1-gram bar of Fine Gold 999.9. After card #1,000, this offer closes permanently.\n\nMore details coming soon. Stay aligned.\n\nQuestions? meggycard@gmail.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai | Puhova ulica 3, 1000 Ljubljana | Ivan Lah s.p.`,
+      text: `SOURCE ENERGY — MEGI.AI\nYou are among the Founding 1,000.\n\nYou have joined the priority waitlist for Megi.ai. As a Founding 1,000 member, you will receive access 24 hours before the general public.\n\nWHAT YOU ARE SECURING\nEnergy Card — Founding Member Edition\nLifetime access to all 4 Megi AI pillars for €400 (one-time). Each card is embedded with a 1-gram bar of Fine Gold 999.9. After card #1,000, this offer closes permanently.\n\nMore details coming soon. Stay aligned.\n\nQuestions? ivan@megyai.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai | Puhova ulica 3, 1000 Ljubljana | Ivan Lah s.p.`,
     };
 
     try {
