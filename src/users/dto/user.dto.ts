@@ -4,4 +4,8 @@ export interface UpdateUserDTO {
   lastName?: string;
   email?: string;
   mobile?: string;
+  gender?: "male" | "female" | "other";
+  dateOfBirth?: Date;
+  timeOfBirth?: string;
+  birthLocation?: string;
 }

@@ -6,8 +6,15 @@ export interface IUser extends Document {
   fullname: string;
   mobile: string;
   password: string;
+  // Optional birth details
+  gender?: "male" | "female" | "other";
+  dateOfBirth?: Date;
+  timeOfBirth?: string;
+  birthLocation?: string;
   avatar: string;
   isPremiumMember: boolean;
+  // Track if user has ever subscribed to any plan or energy card
+  everSubscribed?: boolean;
   role: "user" | "admin";
   isBlocked: boolean;
   isEmailVerified: boolean;

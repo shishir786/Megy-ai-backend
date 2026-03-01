@@ -8,6 +8,7 @@ import { IUser, IUserModel } from "./user.interface.js";
 // User Schema
 const userSchema = new Schema<IUser>(
   {
+    // Optional birth details
     email: {
       type: String,
       required: true,
@@ -23,6 +24,10 @@ const userSchema = new Schema<IUser>(
       trim: true,
     },
     password: { type: String, required: true, minlength: 6 },
+    gender: { type: String, enum: ["male", "female", "other"], default: null },
+    dateOfBirth: { type: Date, default: null },
+    timeOfBirth: { type: String, default: null },
+    birthLocation: { type: String, default: null },
     avatar: { type: String, default: "" },
     isPremiumMember: { type: Boolean, default: false },
     role: {
@@ -52,6 +57,8 @@ const userSchema = new Schema<IUser>(
     referredBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     successfulReferrals: { type: Number, default: 0 },
     totalCommissionEarned: { type: Number, default: 0 },
+    // Track if user has ever subscribed to any plan or energy card
+    everSubscribed: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

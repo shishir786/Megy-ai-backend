@@ -6,13 +6,34 @@ dotenv.config();
 
 const MONGODB_URI = `${process.env.MONGODB_URI}/${process.env.DB_NAME}`;
 
-// Default pricing configuration
-const DEFAULT_PRICING = {
-  subscriptionPriceCents: 10000, // €100
-  energyCardPriceCents: 40000, // €400
-  maxEnergyCards: 1000,
-  referralMilestone: 10,
-};
+// Array of subscription plans
+const DEFAULT_PRICING = [
+  {
+    name: "Standard",
+    priceCents: 1999, // €19.99
+    type: "once",
+    description:
+      "Everything in Standard. Unlimited AI readings. Priority voice AI. Advanced natal analysis.",
+    eligibility:
+      "Only if everSubscribed is false. One-time purchase for first month.",
+  },
+  {
+    name: "Premium",
+    priceCents: 3999, // €39.99
+    type: "monthly",
+    description:
+      "Everything in Standard. Unlimited AI readings. Priority voice AI. Advanced natal analysis.",
+    eligibility: "Only after Standard is purchased.",
+  },
+  {
+    name: "Gold NFC Energy Card",
+    priceCents: 40000, // €400
+    type: "lifetime",
+    description:
+      "Lifetime premium access unlocked via NFC. Highest tier access. NFC-based instant unlock. No monthly subscription.",
+    eligibility: "Lifetime. Can be purchased anytime.",
+  },
+];
 
 async function connectDB(): Promise<void> {
   try {
@@ -27,30 +48,32 @@ async function connectDB(): Promise<void> {
 async function seedPricing(): Promise<void> {
   try {
     // Check if pricing already exists
-    const existingPricing = await SubscriptionPricing.findOne();
+    const existingPricing = await SubscriptionPricing.find();
 
-    if (existingPricing) {
+    if (existingPricing && existingPricing.length > 0) {
       console.log("⚠️  Subscription pricing already exists:");
-      console.log(
-        `   Subscription: €${existingPricing.subscriptionPriceCents / 100}`,
-      );
-      console.log(
-        `   Energy Card: €${existingPricing.energyCardPriceCents / 100}`,
-      );
-      console.log(`   Max Energy Cards: ${existingPricing.maxEnergyCards}`);
-      console.log(`   Referral Milestone: ${existingPricing.referralMilestone}`);
+      existingPricing.forEach((plan) => {
+        console.log(
+          `   ${plan.name}: €${plan.priceCents / 100} (${plan.type})`,
+        );
+        if (plan.description) console.log(`     ${plan.description}`);
+        if (plan.eligibility)
+          console.log(`     Eligibility: ${plan.eligibility}`);
+      });
       console.log("   Skipping seeding...");
       return;
     }
 
     // Create default pricing
-    const pricing = await SubscriptionPricing.create(DEFAULT_PRICING);
+    const pricing = await SubscriptionPricing.insertMany(DEFAULT_PRICING);
 
     console.log("✅ Subscription pricing seeded successfully!");
-    console.log(`   Subscription Price: €${pricing.subscriptionPriceCents / 100}`);
-    console.log(`   Energy Card Price: €${pricing.energyCardPriceCents / 100}`);
-    console.log(`   Max Energy Cards: ${pricing.maxEnergyCards}`);
-    console.log(`   Referral Milestone: ${pricing.referralMilestone}`);
+    pricing.forEach((plan) => {
+      console.log(`   ${plan.name}: €${plan.priceCents / 100} (${plan.type})`);
+      if (plan.description) console.log(`     ${plan.description}`);
+      if (plan.eligibility)
+        console.log(`     Eligibility: ${plan.eligibility}`);
+    });
   } catch (error) {
     console.error("❌ Error seeding pricing:", error);
     throw error;
@@ -69,23 +92,23 @@ async function removePricing(): Promise<void> {
 
 async function listPricing(): Promise<void> {
   try {
-    const pricing = await SubscriptionPricing.findOne();
+    const pricing = await SubscriptionPricing.find();
 
-    if (!pricing) {
+    if (!pricing || pricing.length === 0) {
       console.log("ℹ️  No pricing configuration found in database");
       return;
     }
 
     console.log("\n📊 Current Subscription Pricing:\n");
-    console.log(`   Subscription Price: €${pricing.subscriptionPriceCents / 100}/month`);
-    console.log(`   Energy Card Price: €${pricing.energyCardPriceCents / 100} (one-time)`);
-    console.log(`   Max Energy Cards: ${pricing.maxEnergyCards}`);
-    console.log(`   Referral Milestone: ${pricing.referralMilestone} referrals`);
-    console.log(`   Last Updated: ${pricing.updatedAt}`);
-    if (pricing.updatedBy) {
-      console.log(`   Updated By: ${pricing.updatedBy}`);
-    }
-    console.log();
+    pricing.forEach((plan) => {
+      console.log(`   ${plan.name}: €${plan.priceCents / 100} (${plan.type})`);
+      if (plan.description) console.log(`     ${plan.description}`);
+      if (plan.eligibility)
+        console.log(`     Eligibility: ${plan.eligibility}`);
+      console.log(`     Last Updated: ${plan.updatedAt}`);
+      if (plan.updatedBy) console.log(`     Updated By: ${plan.updatedBy}`);
+      console.log();
+    });
   } catch (error) {
     console.error("❌ Error listing pricing:", error);
     throw error;
@@ -110,9 +133,9 @@ async function main(): Promise<void> {
         break;
       default:
         console.log("Usage:");
-        console.log("  npm run subscription:seed    - Seed default pricing");
-        console.log("  npm run subscription:remove  - Remove pricing");
-        console.log("  npm run subscription:list    - List current pricing");
+        console.log("  pnpm run subscription:seed    - Seed default pricing");
+        console.log("  pnpm run subscription:remove  - Remove pricing");
+        console.log("  pnpm run subscription:list    - List current pricing");
         break;
     }
   } catch (error) {

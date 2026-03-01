@@ -100,6 +100,8 @@ app.use(`${prefix}/payments`, paymentRoutes);
 app.use(`${prefix}/referral`, referralRoutes);
 app.use(`${prefix}/subscription`, subscriptionRoutes);
 app.use(`${prefix}/wishlist`, wishlistRoutes);
+import horoscopeRouter from "./horoscope/index.js";
+app.use(`${prefix}/horoscope`, horoscopeRouter);
 
 // Global error handler - MUST be after all routes
 app.use(globalErrorHandler);

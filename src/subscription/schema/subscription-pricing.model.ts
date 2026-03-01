@@ -3,30 +3,16 @@ import { ISubscriptionPricing } from "./subscription-pricing.interface.js";
 
 const subscriptionPricingSchema = new Schema<ISubscriptionPricing>(
   {
-    subscriptionPriceCents: {
-      type: Number,
-      required: true,
-      default: 10000, // €100
-    },
-    energyCardPriceCents: {
-      type: Number,
-      required: true,
-      default: 40000, // €400
-    },
-    maxEnergyCards: {
-      type: Number,
-      required: true,
-      default: 1000,
-    },
-    referralMilestone: {
-      type: Number,
-      required: true,
-      default: 10,
-    },
-    updatedBy: {
+    name: { type: String, required: true },
+    priceCents: { type: Number, required: true },
+    type: {
       type: String,
-      default: null,
+      enum: ["once", "monthly", "lifetime"],
+      required: true,
     },
+    description: { type: String },
+    eligibility: { type: String },
+    updatedBy: { type: String, default: null },
   },
   { timestamps: true },
 );

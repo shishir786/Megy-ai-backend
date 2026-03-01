@@ -20,13 +20,30 @@ class UserService {
     body: UpdateUserDTO,
     res: Response,
   ): Promise<Response> {
-    const { firstName, lastName, email, mobile } = body;
+    const {
+      firstName,
+      lastName,
+      email,
+      mobile,
+      gender,
+      dateOfBirth,
+      timeOfBirth,
+      birthLocation,
+    } = body;
 
-    if (!(firstName || lastName || email || mobile)) {
-      throw new ApiError(
-        400,
-        "Please provide firstName, lastName, email or mobile",
-      );
+    if (
+      !(
+        firstName ||
+        lastName ||
+        email ||
+        mobile ||
+        gender ||
+        dateOfBirth ||
+        timeOfBirth ||
+        birthLocation
+      )
+    ) {
+      throw new ApiError(400, "Please provide at least one field to update");
     }
 
     // Build update object
@@ -47,6 +64,10 @@ class UserService {
 
     if (email) updateData.email = email;
     if (mobile) updateData.mobile = mobile;
+    if (gender) updateData.gender = gender;
+    if (dateOfBirth) updateData.dateOfBirth = dateOfBirth;
+    if (timeOfBirth) updateData.timeOfBirth = timeOfBirth;
+    if (birthLocation) updateData.birthLocation = birthLocation;
 
     const user = await User.findByIdAndUpdate(
       userId,
