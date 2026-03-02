@@ -53,7 +53,7 @@ export class WishlistController {
    */
   static getAllWishlist = asyncHandler(async (req: Request, res: Response) => {
     const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 50;
+    const limit = parseInt(req.query.limit as string) || 10;
 
     const result = await WishlistService.getAllWishlist(page, limit);
 

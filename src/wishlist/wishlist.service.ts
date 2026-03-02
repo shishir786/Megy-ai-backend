@@ -31,7 +31,7 @@ export class WishlistService {
   /**
    * Get all wishlist entries (Admin only)
    */
-  static async getAllWishlist(page: number = 1, limit: number = 50) {
+  static async getAllWishlist(page: number = 1, limit: number = 10) {
     const skip = (page - 1) * limit;
 
     const [entries, total] = await Promise.all([
