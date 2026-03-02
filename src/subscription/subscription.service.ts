@@ -26,7 +26,8 @@ export class SubscriptionService {
    */
   static async getSubscriptionPrice(): Promise<number> {
     const pricing = await this.getPricing();
-    if (pricing.subscriptionPriceCents == null) throw new ApiError(500, "Missing subscription price");
+    if (pricing.subscriptionPriceCents == null)
+      throw new ApiError(500, "Missing subscription price");
     return pricing.subscriptionPriceCents;
   }
 
@@ -35,7 +36,8 @@ export class SubscriptionService {
    */
   static async getEnergyCardPrice(): Promise<number> {
     const pricing = await this.getPricing();
-    if (pricing.energyCardPriceCents == null) throw new ApiError(500, "Missing energy card price");
+    if (pricing.energyCardPriceCents == null)
+      throw new ApiError(500, "Missing energy card price");
     return pricing.energyCardPriceCents;
   }
 
@@ -65,8 +67,10 @@ export class SubscriptionService {
    */
   static async getAllPricing() {
     const pricing = await this.getPricing();
-    if (pricing.subscriptionPriceCents == null) throw new ApiError(500, "Missing subscription price");
-    if (pricing.energyCardPriceCents == null) throw new ApiError(500, "Missing energy card price");
+    if (pricing.subscriptionPriceCents == null)
+      throw new ApiError(500, "Missing subscription price");
+    if (pricing.energyCardPriceCents == null)
+      throw new ApiError(500, "Missing energy card price");
     return {
       subscriptionPriceEuros: pricing.subscriptionPriceCents / 100,
       subscriptionPriceCents: pricing.subscriptionPriceCents,
