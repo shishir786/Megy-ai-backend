@@ -58,6 +58,11 @@ export class PaymentService {
       throw new ApiError(404, "User not found");
     }
 
+    // Prevent duplicate subscription purchase
+    if (user.subscriptionStatus === "active") {
+      throw new ApiError(400, "You already have an active subscription");
+    }
+
     // Get current subscription price from subscription config
     const priceInCents = await SubscriptionService.getSubscriptionPrice();
     console.log("[SERVICE] Subscription price:", priceInCents, "cents");

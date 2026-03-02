@@ -13,6 +13,11 @@ const subscriptionPricingSchema = new Schema<ISubscriptionPricing>(
     description: { type: String },
     eligibility: { type: String },
     updatedBy: { type: String, default: null },
+    // Added fields for pricing and limits
+    subscriptionPriceCents: { type: Number, default: null },
+    energyCardPriceCents: { type: Number, default: null },
+    maxEnergyCards: { type: Number, default: null },
+    referralMilestone: { type: Number, default: null },
   },
   { timestamps: true },
 );

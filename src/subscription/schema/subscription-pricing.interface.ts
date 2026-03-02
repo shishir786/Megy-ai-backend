@@ -9,4 +9,9 @@ export interface ISubscriptionPricing extends Document {
   updatedBy?: string;
   createdAt: Date;
   updatedAt: Date;
+  // Added fields for pricing and limits
+  subscriptionPriceCents?: number;
+  energyCardPriceCents?: number;
+  maxEnergyCards?: number;
+  referralMilestone?: number;
 }

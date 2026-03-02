@@ -41,10 +41,12 @@ export const generateNatalChart = async (req: Request, res: Response) => {
       },
     );
     res.status(200).json({ natalChart: result });
+    return;
   } catch (error: any) {
     res
       .status(500)
       .json({ error: error.message || "Failed to generate natal chart" });
+    return;
   }
 };
 
@@ -55,8 +57,10 @@ export const getFullChart = async (req: Request, res: Response) => {
     const chart = await horoscopeService.getFullChart(user._id.toString());
     if (!chart) return notGenerated(res);
     res.status(200).json({ natalChart: chart });
+    return;
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+    return;
   }
 };
 
@@ -67,8 +71,10 @@ export const getBirthInfo = async (req: Request, res: Response) => {
     const data = await horoscopeService.getBirthInfo(user._id.toString());
     if (!data) return notGenerated(res);
     res.status(200).json({ birthInfo: data });
+    return;
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+    return;
   }
 };
 
@@ -81,8 +87,10 @@ export const getPlanetaryPositions = async (req: Request, res: Response) => {
     );
     if (!data) return notGenerated(res);
     res.status(200).json({ planetaryPositions: data });
+    return;
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+    return;
   }
 };
 
@@ -93,8 +101,10 @@ export const getHouseCusps = async (req: Request, res: Response) => {
     const data = await horoscopeService.getHouseCusps(user._id.toString());
     if (!data) return notGenerated(res);
     res.status(200).json({ houseCusps: data });
+    return;
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+    return;
   }
 };
 
@@ -107,8 +117,10 @@ export const getElementsAndModalities = async (req: Request, res: Response) => {
     );
     if (!data) return notGenerated(res);
     res.status(200).json(data);
+    return;
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+    return;
   }
 };
 
@@ -119,8 +131,10 @@ export const getMajorAspects = async (req: Request, res: Response) => {
     const data = await horoscopeService.getMajorAspects(user._id.toString());
     if (!data) return notGenerated(res);
     res.status(200).json({ majorAspects: data });
+    return;
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+    return;
   }
 };
 
@@ -131,8 +145,10 @@ export const getLunarNodes = async (req: Request, res: Response) => {
     const data = await horoscopeService.getLunarNodes(user._id.toString());
     if (!data) return notGenerated(res);
     res.status(200).json({ lunarNodes: data });
+    return;
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+    return;
   }
 };
 
@@ -143,7 +159,9 @@ export const getInterpretation = async (req: Request, res: Response) => {
     const data = await horoscopeService.getInterpretation(user._id.toString());
     if (!data) return notGenerated(res);
     res.status(200).json({ interpretation: data });
+    return;
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+    return;
   }
 };
