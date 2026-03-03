@@ -8,6 +8,7 @@ export interface IUser extends Document {
   password: string;
   // Optional birth details
   gender?: "male" | "female" | "other";
+  language: "English" | "German" | "Slovenian";
   dateOfBirth?: Date;
   timeOfBirth?: string;
   birthLocation?: string;

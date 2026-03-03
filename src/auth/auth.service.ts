@@ -95,10 +95,17 @@ class AuthService {
     files: any,
     res: Response,
   ): Promise<Response> {
-    const { firstName, lastName, email, mobile, password } = body;
+    const { firstName, lastName, email, mobile, password, language } = body;
 
-    if (!firstName || !lastName || !email || !mobile || !password) {
-      throw new ApiError(400, "All fields are required");
+    if (
+      !firstName ||
+      !lastName ||
+      !email ||
+      !mobile ||
+      !password ||
+      !language
+    ) {
+      throw new ApiError(400, "All fields are required, including language");
     }
 
     // Concatenate firstName and lastName to create fullname
@@ -135,6 +142,7 @@ class AuthService {
       password,
       avatar: avatarUrl,
       role: "user",
+      language,
     });
 
     const createdUser = await User.findById(newUser._id).select(
@@ -760,9 +768,16 @@ class AuthService {
 
   // User signup with OTP verification
   async userSignup(body: any, files: any, res: Response): Promise<Response> {
-    const { firstName, lastName, email, mobile, password } = body;
+    const { firstName, lastName, email, mobile, password, language } = body;
 
-    if (!firstName || !lastName || !email || !mobile || !password) {
+    if (
+      !firstName ||
+      !lastName ||
+      !email ||
+      !mobile ||
+      !password ||
+      !language
+    ) {
       throw new ApiError(400, "All fields are required");
     }
 
@@ -801,6 +816,7 @@ class AuthService {
       password,
       avatar: avatarUrl,
       role: "user",
+      language,
       isEmailVerified: false,
       emailVerificationExpiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour from now
     });

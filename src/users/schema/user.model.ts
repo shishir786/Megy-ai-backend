@@ -25,6 +25,7 @@ const userSchema = new Schema<IUser>(
     },
     password: { type: String, required: true, minlength: 6 },
     gender: { type: String, enum: ["male", "female", "other"], default: null },
+    language: { type: String, required: true, default: "English" },
     dateOfBirth: { type: Date, default: null },
     timeOfBirth: { type: String, default: null },
     birthLocation: { type: String, default: null },

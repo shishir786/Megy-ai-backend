@@ -5,6 +5,7 @@ export interface RegisterUserDTO {
   email: string;
   mobile: string;
   password: string;
+  language: string;
 }
 
 export interface UserSignupDTO {
@@ -13,6 +14,7 @@ export interface UserSignupDTO {
   email: string;
   mobile: string;
   password: string;
+  language: string;
 }
 
 export interface VerifySignupOTPDTO {
