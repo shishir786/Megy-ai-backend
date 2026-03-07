@@ -16,7 +16,14 @@ export const generateNatalChart = async (req: Request, res: Response) => {
     const user = req.user as IUser;
     if (!user) return res.status(401).json({ error: "Unauthorized" });
 
-    const { fullname, birthLocation, dateOfBirth, gender, timeOfBirth } = user;
+    const {
+      fullname,
+      birthLocation,
+      dateOfBirth,
+      gender,
+      timeOfBirth,
+      language,
+    } = user;
     if (
       !fullname ||
       !birthLocation ||
@@ -38,6 +45,7 @@ export const generateNatalChart = async (req: Request, res: Response) => {
         dateOfBirth: dateOfBirth.toString(),
         gender,
         timeOfBirth,
+        language: language || "English",
       },
     );
     res.status(200).json({ natalChart: result });

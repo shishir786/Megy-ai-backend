@@ -11,6 +11,7 @@ export interface HoroscopeInput {
   dateOfBirth: string;
   gender: string;
   timeOfBirth: string;
+  language: "English" | "German" | "Slovenian";
 }
 
 export class HoroscopeService {
@@ -31,6 +32,8 @@ Gender: ${input.gender}
 Birth Location: ${input.birthLocation}
 Date of Birth: ${input.dateOfBirth}
 Time of Birth: ${input.timeOfBirth}
+
+IMPORTANT: Generate all interpretations, descriptions, and text content in ${input.language}. All text fields including coreSummary, interpretations, strengths, challenges, lifePathAdvice, and influence descriptions must be in ${input.language}.
 
 You MUST return the result as valid JSON only (no markdown, no code fences, no extra text). Use this exact structure:
 {
