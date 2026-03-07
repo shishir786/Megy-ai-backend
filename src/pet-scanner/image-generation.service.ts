@@ -1,0 +1,298 @@
+import {
+  createCanvas,
+  loadImage,
+  Canvas,
+  SKRSContext2D,
+} from "@napi-rs/canvas";
+import path from "path";
+import fs from "fs/promises";
+import QRCode from "qrcode";
+
+interface GenerateShareImageInput {
+  petImagePath: string;
+  petName: string;
+  petType: string;
+  horoscopeText: string;
+  language: "English" | "German" | "Slovenian";
+  userId: string;
+}
+
+export class ImageGenerationService {
+  private readonly CANVAS_WIDTH = 1080;
+  private readonly CANVAS_HEIGHT = 1920;
+
+  // Language-specific translations
+  private translations = {
+    English: {
+      title: "PET'S HOROSCOPE",
+      tryDays: "TRY 5 DAYS! DNI BREZPLAČNE!",
+      website: "www.megy.ai",
+    },
+    German: {
+      title: "HAUSTIER HOROSKOP",
+      tryDays: "5 TAGE KOSTENLOS TESTEN!",
+      website: "www.megy.ai",
+    },
+    Slovenian: {
+      title: "HIŠNI LJUBENEC HOROSKOP",
+      tryDays: "PREIZKUSITE 5 DNI BREZPLAČNO!",
+      website: "www.megy.ai",
+    },
+  };
+
+  async generateShareImage(input: GenerateShareImageInput): Promise<string> {
+    const canvas = createCanvas(this.CANVAS_WIDTH, this.CANVAS_HEIGHT);
+    const ctx = canvas.getContext("2d");
+
+    // Draw background (dark starry background)
+    await this.drawBackground(ctx);
+
+    // Draw title
+    await this.drawTitle(ctx, input.language);
+
+    // Draw pet image in golden circle
+    await this.drawPetInCircle(ctx, input.petImagePath);
+
+    // Draw horoscope text
+    await this.drawHoroscopeText(ctx, input.horoscopeText, input.petName);
+
+    // Draw branding (logo, QR, call-to-action)
+    await this.drawBranding(ctx, input.language);
+
+    // Save image
+    const timestamp = Date.now();
+    const fileName = `share_${input.userId}_${timestamp}.png`;
+    const outputPath = path.join(process.cwd(), "public", "images", fileName);
+
+    const buffer = canvas.toBuffer("image/png");
+    await fs.writeFile(outputPath, buffer);
+
+    return `/images/${fileName}`;
+  }
+
+  private async drawBackground(ctx: SKRSContext2D) {
+    // Create gradient background (dark to darker)
+    const gradient = ctx.createLinearGradient(0, 0, 0, this.CANVAS_HEIGHT);
+    gradient.addColorStop(0, "#0a0a1a");
+    gradient.addColorStop(0.5, "#1a1a2e");
+    gradient.addColorStop(1, "#0a0a1a");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, this.CANVAS_WIDTH, this.CANVAS_HEIGHT);
+
+    // Add stars
+    for (let i = 0; i < 200; i++) {
+      const x = Math.random() * this.CANVAS_WIDTH;
+      const y = Math.random() * this.CANVAS_HEIGHT;
+      const radius = Math.random() * 2;
+      const opacity = Math.random() * 0.8 + 0.2;
+
+      ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  private async drawTitle(
+    ctx: SKRSContext2D,
+    language: "English" | "German" | "Slovenian",
+  ) {
+    const title = this.translations[language].title;
+
+    ctx.fillStyle = "#d4af37"; // Gold color
+    ctx.font = "bold 72px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(title, this.CANVAS_WIDTH / 2, 120);
+  }
+
+  private async drawPetInCircle(ctx: SKRSContext2D, petImagePath: string) {
+    const centerX = this.CANVAS_WIDTH / 2;
+    const centerY = 550;
+    const radius = 300;
+
+    try {
+      // Load pet image
+      const fullPath = path.join(process.cwd(), "public", petImagePath);
+      const petImage = await loadImage(fullPath);
+
+      // Draw golden circle border
+      ctx.strokeStyle = "#d4af37";
+      ctx.lineWidth = 15;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius + 10, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Add glow effect
+      ctx.shadowColor = "#d4af37";
+      ctx.shadowBlur = 30;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius + 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Clip to circle for pet image
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Draw pet image (centered and scaled)
+      const scale = Math.max(
+        (radius * 2) / petImage.width,
+        (radius * 2) / petImage.height,
+      );
+      const scaledWidth = petImage.width * scale;
+      const scaledHeight = petImage.height * scale;
+      const x = centerX - scaledWidth / 2;
+      const y = centerY - scaledHeight / 2;
+
+      ctx.drawImage(petImage, x, y, scaledWidth, scaledHeight);
+      ctx.restore();
+    } catch (error) {
+      console.error("Failed to load pet image:", error);
+      // Draw placeholder circle
+      ctx.fillStyle = "#333";
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  private async drawHoroscopeText(
+    ctx: SKRSContext2D,
+    horoscopeText: string,
+    petName: string,
+  ) {
+    const startY = 950;
+    const maxWidth = 900;
+    const lineHeight = 45;
+
+    // Add quotation marks and format text
+    const formattedText = `"${horoscopeText}"`;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "italic 32px Arial";
+    ctx.textAlign = "center";
+
+    // Word wrap
+    const words = formattedText.split(" ");
+    let line = "";
+    let y = startY;
+
+    for (let i = 0; i < words.length; i++) {
+      const testLine = line + words[i] + " ";
+      const metrics = ctx.measureText(testLine);
+
+      if (metrics.width > maxWidth && i > 0) {
+        ctx.fillText(line, this.CANVAS_WIDTH / 2, y);
+        line = words[i] + " ";
+        y += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line, this.CANVAS_WIDTH / 2, y);
+
+    // Draw pet name below
+    if (petName) {
+      ctx.font = "bold 40px Arial";
+      ctx.fillStyle = "#d4af37";
+      ctx.fillText(`- ${petName}`, this.CANVAS_WIDTH / 2, y + 80);
+    }
+  }
+
+  private async drawBranding(
+    ctx: SKRSContext2D,
+    language: "English" | "German" | "Slovenian",
+  ) {
+    const bottomY = this.CANVAS_HEIGHT - 200;
+
+    // Draw "Megy AI" text
+    ctx.fillStyle = "#d4af37";
+    ctx.font = "bold 60px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("Megy AI", this.CANVAS_WIDTH / 2, bottomY);
+
+    // Draw website
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "32px Arial";
+    ctx.fillText(
+      this.translations[language].website,
+      this.CANVAS_WIDTH / 2,
+      bottomY + 50,
+    );
+
+    // Draw QR code
+    try {
+      const qrCodeDataUrl = await QRCode.toDataURL("https://www.megy.ai", {
+        width: 150,
+        margin: 1,
+        color: {
+          dark: "#000000",
+          light: "#ffffff",
+        },
+      });
+
+      const qrImage = await loadImage(qrCodeDataUrl);
+      const qrSize = 150;
+      const qrX = this.CANVAS_WIDTH - qrSize - 80;
+      const qrY = bottomY - 50;
+
+      // White background for QR
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
+
+      ctx.drawImage(qrImage, qrX, qrY, qrSize, qrSize);
+    } catch (error) {
+      console.error("Failed to generate QR code:", error);
+    }
+
+    // Draw call-to-action button
+    const buttonY = this.CANVAS_HEIGHT - 80;
+    const buttonWidth = 550;
+    const buttonHeight = 60;
+    const buttonX = (this.CANVAS_WIDTH - buttonWidth) / 2;
+    const borderRadius = 30;
+
+    // Button background with rounded corners
+    ctx.fillStyle = "#d4af37";
+    ctx.beginPath();
+    ctx.moveTo(buttonX + borderRadius, buttonY);
+    ctx.lineTo(buttonX + buttonWidth - borderRadius, buttonY);
+    ctx.quadraticCurveTo(
+      buttonX + buttonWidth,
+      buttonY,
+      buttonX + buttonWidth,
+      buttonY + borderRadius,
+    );
+    ctx.lineTo(buttonX + buttonWidth, buttonY + buttonHeight - borderRadius);
+    ctx.quadraticCurveTo(
+      buttonX + buttonWidth,
+      buttonY + buttonHeight,
+      buttonX + buttonWidth - borderRadius,
+      buttonY + buttonHeight,
+    );
+    ctx.lineTo(buttonX + borderRadius, buttonY + buttonHeight);
+    ctx.quadraticCurveTo(
+      buttonX,
+      buttonY + buttonHeight,
+      buttonX,
+      buttonY + buttonHeight - borderRadius,
+    );
+    ctx.lineTo(buttonX, buttonY + borderRadius);
+    ctx.quadraticCurveTo(buttonX, buttonY, buttonX + borderRadius, buttonY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Button text
+    ctx.fillStyle = "#000000";
+    ctx.font = "bold 28px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      this.translations[language].tryDays,
+      this.CANVAS_WIDTH / 2,
+      buttonY + 40,
+    );
+  }
+}

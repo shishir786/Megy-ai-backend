@@ -1,0 +1,181 @@
+import { Request, Response } from "express";
+import { PetScannerService } from "./pet-scanner.service.js";
+import { ImageGenerationService } from "./image-generation.service.js";
+import { IUser } from "../users/schema/user.interface.js";
+
+const petScannerService = new PetScannerService();
+const imageGenerationService = new ImageGenerationService();
+
+// Analyze pet image and generate compatibility report
+export const analyzePet = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as IUser;
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    const { petName } = req.body;
+
+    // Check if file is uploaded
+    if (!req.file) {
+      return res.status(400).json({ error: "No image file provided" });
+    }
+
+    // Convert file to base64
+    const imageBase64 = req.file.buffer.toString("base64");
+
+    // Analyze the pet
+    const analysis = await petScannerService.analyzePet({
+      userId: user._id.toString(),
+      imageBase64,
+      petName,
+      language: user.language || "English",
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        scanId: analysis._id,
+        petType: analysis.petType,
+        petName: analysis.petName,
+        compatibility: analysis.compatibility,
+        petHoroscope: analysis.petHoroscope,
+        petImageUrl: analysis.petImageUrl,
+      },
+    });
+    return;
+  } catch (error: any) {
+    console.error("Pet analysis error:", error);
+    res.status(500).json({
+      error: error.message || "Failed to analyze pet image",
+    });
+    return;
+  }
+};
+
+// Generate shareable image from pet scan
+export const generateShareImage = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as IUser;
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    const { scanId, language = user.language || "English" } = req.body;
+
+    if (!scanId) {
+      return res.status(400).json({ error: "Scan ID is required" });
+    }
+
+    // Get the pet scan
+    const petScan = await petScannerService.getPetScan(
+      scanId,
+      user._id.toString(),
+    );
+
+    if (!petScan) {
+      return res.status(404).json({ error: "Pet scan not found" });
+    }
+
+    // Generate share image
+    const shareImageUrl = await imageGenerationService.generateShareImage({
+      petImagePath: petScan.petImageUrl,
+      petName: petScan.petName || "Your Pet",
+      petType: petScan.petType,
+      horoscopeText:
+        petScan.petHoroscope?.compatibility ||
+        "Your pet brings joy and harmony to your life.",
+      language: language as "English" | "German" | "Slovenian",
+      userId: user._id.toString(),
+    });
+
+    // Update pet scan with share image URL
+    petScan.shareImageUrl = shareImageUrl;
+    await petScan.save();
+
+    res.status(200).json({
+      success: true,
+      shareImageUrl,
+      petScan,
+    });
+    return;
+  } catch (error: any) {
+    console.error("Share image generation error:", error);
+    res.status(500).json({
+      error: error.message || "Failed to generate share image",
+    });
+    return;
+  }
+};
+
+// Get pet scan by ID
+export const getPetScan = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as IUser;
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    const { scanId } = req.params;
+
+    const petScan = await petScannerService.getPetScan(
+      scanId,
+      user._id.toString(),
+    );
+
+    res.status(200).json({
+      success: true,
+      data: petScan,
+    });
+    return;
+  } catch (error: any) {
+    console.error("Get pet scan error:", error);
+    res.status(404).json({
+      error: error.message || "Pet scan not found",
+    });
+    return;
+  }
+};
+
+// Get all pet scans for user
+export const getUserPetScans = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as IUser;
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    const petScans = await petScannerService.getUserPetScans(
+      user._id.toString(),
+    );
+
+    res.status(200).json({
+      success: true,
+      count: petScans.length,
+      data: petScans,
+    });
+    return;
+  } catch (error: any) {
+    console.error("Get user pet scans error:", error);
+    res.status(500).json({
+      error: error.message || "Failed to fetch pet scans",
+    });
+    return;
+  }
+};
+
+// Delete pet scan
+export const deletePetScan = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as IUser;
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    const { scanId } = req.params;
+
+    await petScannerService.deletePetScan(scanId, user._id.toString());
+
+    res.status(200).json({
+      success: true,
+      message: "Pet scan deleted successfully",
+    });
+    return;
+  } catch (error: any) {
+    console.error("Delete pet scan error:", error);
+    res.status(500).json({
+      error: error.message || "Failed to delete pet scan",
+    });
+    return;
+  }
+};

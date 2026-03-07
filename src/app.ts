@@ -16,6 +16,7 @@ import { globalErrorHandler } from "./utility/global-error-handler.js";
 import legalDocRoutes from "./legal-doc/legal-doc.routes.js";
 import faqRoutes from "./faq/faq.routes.js";
 import { setupCors } from "./cors.js";
+import petScannerRouter from "./pet-scanner/index.js";
 import { rateLimit } from "express-rate-limit";
 import { PaymentController } from "./payments/payment.controller.js";
 
@@ -100,6 +101,7 @@ app.use(`${prefix}/payments`, paymentRoutes);
 app.use(`${prefix}/referral`, referralRoutes);
 app.use(`${prefix}/subscription`, subscriptionRoutes);
 app.use(`${prefix}/wishlist`, wishlistRoutes);
+app.use(`${prefix}/pet-scanner`, petScannerRouter);
 import horoscopeRouter from "./horoscope/index.js";
 app.use(`${prefix}/horoscope`, horoscopeRouter);
 
