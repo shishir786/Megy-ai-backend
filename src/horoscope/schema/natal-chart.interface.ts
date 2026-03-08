@@ -70,6 +70,12 @@ export interface INatalChart extends Document {
     lifePathAdvice: string;
   };
 
+  cosmicInsights: Array<{
+    title: string;
+    description: string;
+    timeAgo: string;
+  }>;
+
   createdAt: Date;
   updatedAt: Date;
 }

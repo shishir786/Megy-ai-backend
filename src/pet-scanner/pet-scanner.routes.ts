@@ -15,7 +15,7 @@ const router: Router = Router();
 router.post("/analyze", verifyJWT, upload.single("petImage"), analyzePet);
 
 // Generate shareable image for pet scan
-router.post("/share", verifyJWT, generateShareImage);
+router.post("/share/:scanId", verifyJWT, generateShareImage);
 
 // Get all pet scans for user (must be before :scanId)
 router.get("/", verifyJWT, getUserPetScans);

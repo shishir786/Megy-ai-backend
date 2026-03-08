@@ -109,6 +109,14 @@ const natalChartSchema = new Schema<INatalChart>(
       challenges: [{ type: String }],
       lifePathAdvice: { type: String },
     },
+
+    cosmicInsights: [
+      {
+        title: { type: String },
+        description: { type: String },
+        timeAgo: { type: String },
+      },
+    ],
   },
   { timestamps: true },
 );

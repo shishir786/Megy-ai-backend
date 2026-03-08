@@ -1,9 +1,4 @@
-import {
-  createCanvas,
-  loadImage,
-  Canvas,
-  SKRSContext2D,
-} from "@napi-rs/canvas";
+import { createCanvas, loadImage, SKRSContext2D } from "@napi-rs/canvas";
 import path from "path";
 import fs from "fs/promises";
 import QRCode from "qrcode";

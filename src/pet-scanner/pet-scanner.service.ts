@@ -6,7 +6,7 @@ import path from "path";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_VISION_API_URL =
-  "https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash-exp:generateContent";
+  "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
 
 interface AnalyzePetInput {
   userId: string;
@@ -52,10 +52,12 @@ Based on the pet's appearance, energy, and characteristics visible in the image,
 1. Pet type (dog, cat, etc.)
 2. Estimated zodiac sign that best matches this pet's energy
 3. Compatibility score (0-100) with the user's astrological profile
-4. Compatibility verdict: excellent (80-100), good (60-79), neutral (40-59), or challenging (0-39)
-5. Detailed compatibility description
-6. 3-5 key personality traits of this pet
-7. Specific advice for the user on caring for this pet based on astrological compatibility
+4. Compatibility verdict: MUST be exactly one of these English values: "excellent" (80-100), "good" (60-79), "neutral" (40-59), or "challenging" (0-39)
+5. Detailed compatibility description (use the requested language)
+6. 3-5 key personality traits of this pet (use the requested language)
+7. Specific advice for the user on caring for this pet based on astrological compatibility (use the requested language)
+
+IMPORTANT: The "verdict" field MUST be in English (excellent/good/neutral/challenging), but all text descriptions should be in ${input.language}.
 
 Return ONLY valid JSON (no markdown, no code fences):
 {
@@ -154,9 +156,48 @@ Return ONLY valid JSON (no markdown, no code fences):
     return scan;
   }
 
-  // Get all pet scans for a user
-  async getUserPetScans(userId: string): Promise<any[]> {
-    return await PetScan.find({ userId }).sort({ createdAt: -1 });
+  // Get all pet scans for a user with pagination
+  async getUserPetScans(
+    userId: string,
+    page: number = 1,
+    limit: number = 10,
+  ): Promise<{
+    entries: any[];
+    pagination: {
+      total: number;
+      page: number;
+      limit: number;
+      pages: number;
+      hasNextPage: boolean;
+      hasPreviousPage: boolean;
+      nextPage: number | null;
+      previousPage: number | null;
+    };
+  }> {
+    const skip = (page - 1) * limit;
+
+    const [entries, total] = await Promise.all([
+      PetScan.find({ userId }).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      PetScan.countDocuments({ userId }),
+    ]);
+
+    const pages = Math.ceil(total / limit);
+    const hasNextPage = page < pages;
+    const hasPreviousPage = page > 1;
+
+    return {
+      entries,
+      pagination: {
+        total,
+        page,
+        limit,
+        pages,
+        hasNextPage,
+        hasPreviousPage,
+        nextPage: hasNextPage ? page + 1 : null,
+        previousPage: hasPreviousPage ? page - 1 : null,
+      },
+    };
   }
 
   // Delete pet scan

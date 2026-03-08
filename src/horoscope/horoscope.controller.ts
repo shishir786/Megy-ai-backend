@@ -173,3 +173,17 @@ export const getInterpretation = async (req: Request, res: Response) => {
     return;
   }
 };
+
+// Get cosmic insights section
+export const getCosmicInsights = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as IUser;
+    const data = await horoscopeService.getCosmicInsights(user._id.toString());
+    if (data === null) return notGenerated(res);
+    res.status(200).json({ cosmicInsights: data });
+    return;
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+    return;
+  }
+};

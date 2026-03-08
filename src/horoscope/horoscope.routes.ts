@@ -9,6 +9,7 @@ import {
   getMajorAspects,
   getLunarNodes,
   getInterpretation,
+  getCosmicInsights,
 } from "./horoscope.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
@@ -28,5 +29,6 @@ router.get("/elements-modalities", verifyJWT, getElementsAndModalities);
 router.get("/major-aspects", verifyJWT, getMajorAspects);
 router.get("/lunar-nodes", verifyJWT, getLunarNodes);
 router.get("/interpretation", verifyJWT, getInterpretation);
+router.get("/cosmic-insights", verifyJWT, getCosmicInsights);
 
 export default router;

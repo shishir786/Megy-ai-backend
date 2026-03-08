@@ -93,7 +93,14 @@ You MUST return the result as valid JSON only (no markdown, no code fences, no e
     "strengths": [],
     "challenges": [],
     "lifePathAdvice": ""
-  }
+  },
+  "cosmicInsights": [
+    {
+      "title": "",
+      "description": "",
+      "timeAgo": ""
+    }
+  ]
 }
 `;
 
@@ -213,5 +220,12 @@ You MUST return the result as valid JSON only (no markdown, no code fences, no e
   async getInterpretation(userId: string): Promise<any> {
     const chart = await NatalChart.findOne({ userId }).select("interpretation");
     return chart?.interpretation || null;
+  }
+
+  // Get cosmic insights section
+  async getCosmicInsights(userId: string): Promise<any> {
+    const chart = await NatalChart.findOne({ userId }).select("cosmicInsights");
+    if (!chart) return null;
+    return chart.cosmicInsights || [];
   }
 }

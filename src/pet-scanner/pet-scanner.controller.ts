@@ -2,12 +2,15 @@ import { Request, Response } from "express";
 import { PetScannerService } from "./pet-scanner.service.js";
 import { ImageGenerationService } from "./image-generation.service.js";
 import { IUser } from "../users/schema/user.interface.js";
+import fs from "fs/promises";
 
 const petScannerService = new PetScannerService();
 const imageGenerationService = new ImageGenerationService();
 
 // Analyze pet image and generate compatibility report
 export const analyzePet = async (req: Request, res: Response) => {
+  let tempFilePath: string | undefined;
+
   try {
     const user = req.user as IUser;
     if (!user) return res.status(401).json({ error: "Unauthorized" });
@@ -19,8 +22,19 @@ export const analyzePet = async (req: Request, res: Response) => {
       return res.status(400).json({ error: "No image file provided" });
     }
 
-    // Convert file to base64
-    const imageBase64 = req.file.buffer.toString("base64");
+    tempFilePath = req.file.path;
+
+    // Read file from disk and convert to base64
+    const fileBuffer = await fs.readFile(req.file.path);
+    const imageBase64 = fileBuffer.toString("base64");
+
+    // Clean up temp file after reading
+    try {
+      await fs.unlink(req.file.path);
+      tempFilePath = undefined;
+    } catch (error) {
+      console.error("Failed to delete temp file:", error);
+    }
 
     // Analyze the pet
     const analysis = await petScannerService.analyzePet({
@@ -44,6 +58,16 @@ export const analyzePet = async (req: Request, res: Response) => {
     return;
   } catch (error: any) {
     console.error("Pet analysis error:", error);
+
+    // Clean up temp file if it still exists
+    if (tempFilePath) {
+      try {
+        await fs.unlink(tempFilePath);
+      } catch (cleanupError) {
+        console.error("Failed to cleanup temp file:", cleanupError);
+      }
+    }
+
     res.status(500).json({
       error: error.message || "Failed to analyze pet image",
     });
@@ -57,7 +81,11 @@ export const generateShareImage = async (req: Request, res: Response) => {
     const user = req.user as IUser;
     if (!user) return res.status(401).json({ error: "Unauthorized" });
 
-    const { scanId, language = user.language || "English" } = req.body;
+    const { scanId } = req.params;
+    const language =
+      (req.body?.language as "English" | "German" | "Slovenian") ||
+      user.language ||
+      "English";
 
     if (!scanId) {
       return res.status(400).json({ error: "Scan ID is required" });
@@ -90,9 +118,7 @@ export const generateShareImage = async (req: Request, res: Response) => {
     await petScan.save();
 
     res.status(200).json({
-      success: true,
       shareImageUrl,
-      petScan,
     });
     return;
   } catch (error: any) {
@@ -137,14 +163,23 @@ export const getUserPetScans = async (req: Request, res: Response) => {
     const user = req.user as IUser;
     if (!user) return res.status(401).json({ error: "Unauthorized" });
 
-    const petScans = await petScannerService.getUserPetScans(
+    const page = Math.max(parseInt(req.query.page as string) || 1, 1);
+    const limit = Math.min(
+      Math.max(parseInt(req.query.limit as string) || 10, 1),
+      100,
+    );
+
+    const result = await petScannerService.getUserPetScans(
       user._id.toString(),
+      page,
+      limit,
     );
 
     res.status(200).json({
       success: true,
-      count: petScans.length,
-      data: petScans,
+      count: result.entries.length,
+      data: result.entries,
+      pagination: result.pagination,
     });
     return;
   } catch (error: any) {
