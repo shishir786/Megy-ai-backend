@@ -20,6 +20,7 @@ import petScannerRouter from "./pet-scanner/index.js";
 import { rateLimit } from "express-rate-limit";
 import { PaymentController } from "./payments/payment.controller.js";
 import horoscopeRouter from "./horoscope/index.js";
+import tarotRouter from "./tarot/index.js";
 
 // Helper function to convert time strings to milliseconds
 const parseTimeToMs = (timeStr: string): number => {
@@ -104,6 +105,7 @@ app.use(`${prefix}/subscription`, subscriptionRoutes);
 app.use(`${prefix}/wishlist`, wishlistRoutes);
 app.use(`${prefix}/pet-scanner`, petScannerRouter);
 app.use(`${prefix}/horoscope`, horoscopeRouter);
+app.use(`${prefix}/tarot`, tarotRouter);
 
 // Global error handler - MUST be after all routes
 app.use(globalErrorHandler);
