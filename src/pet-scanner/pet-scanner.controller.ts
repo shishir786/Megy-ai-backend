@@ -107,6 +107,7 @@ export const generateShareImage = async (req: Request, res: Response) => {
       petName: petScan.petName || "Your Pet",
       petType: petScan.petType,
       horoscopeText:
+        petScan.compatibility?.description ||
         petScan.petHoroscope?.compatibility ||
         "Your pet brings joy and harmony to your life.",
       language: language as "English" | "German" | "Slovenian",

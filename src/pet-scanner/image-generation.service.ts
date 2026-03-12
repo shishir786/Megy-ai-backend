@@ -162,9 +162,12 @@ export class ImageGenerationService {
     const startY = 950;
     const maxWidth = 900;
     const lineHeight = 45;
+    const maxLines = 4;
+
+    const summarizedText = this.summarizeHoroscopeText(horoscopeText);
 
     // Add quotation marks and format text
-    const formattedText = `"${horoscopeText}"`;
+    const formattedText = `"${summarizedText}"`;
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "italic 32px Arial";
@@ -174,20 +177,42 @@ export class ImageGenerationService {
     const words = formattedText.split(" ");
     let line = "";
     let y = startY;
+    let lineCount = 0;
 
     for (let i = 0; i < words.length; i++) {
       const testLine = line + words[i] + " ";
       const metrics = ctx.measureText(testLine);
 
       if (metrics.width > maxWidth && i > 0) {
-        ctx.fillText(line, this.CANVAS_WIDTH / 2, y);
+        lineCount++;
+
+        if (lineCount >= maxLines) {
+          const truncatedLine = this.fitTextToWidth(
+            `${line.trim()}…`,
+            maxWidth,
+            ctx,
+          );
+          ctx.fillText(truncatedLine, this.CANVAS_WIDTH / 2, y);
+          line = "";
+          break;
+        }
+
+        ctx.fillText(line.trim(), this.CANVAS_WIDTH / 2, y);
         line = words[i] + " ";
         y += lineHeight;
       } else {
         line = testLine;
       }
     }
-    ctx.fillText(line, this.CANVAS_WIDTH / 2, y);
+
+    if (line.trim()) {
+      lineCount++;
+      const textToRender =
+        lineCount > maxLines
+          ? this.fitTextToWidth(`${line.trim()}…`, maxWidth, ctx)
+          : line.trim();
+      ctx.fillText(textToRender, this.CANVAS_WIDTH / 2, y);
+    }
 
     // Draw pet name below
     if (petName) {
@@ -195,6 +220,75 @@ export class ImageGenerationService {
       ctx.fillStyle = "#d4af37";
       ctx.fillText(`- ${petName}`, this.CANVAS_WIDTH / 2, y + 80);
     }
+  }
+
+  private summarizeHoroscopeText(text: string): string {
+    const normalizedText = text.replace(/\s+/g, " ").trim();
+    if (!normalizedText) return "Your pet brings joy and harmony to your life.";
+
+    const maxChars = 340;
+    const maxWords = 52;
+    const preferredSentenceCount = 2;
+
+    if (
+      normalizedText.length <= maxChars &&
+      normalizedText.split(" ").length <= maxWords
+    ) {
+      return normalizedText;
+    }
+
+    const sentenceSplit = normalizedText.split(/(?<=[.!?])\s+/).filter(Boolean);
+    let summary = "";
+    let selectedSentenceCount = 0;
+
+    for (const sentence of sentenceSplit) {
+      const candidate = summary ? `${summary} ${sentence}` : sentence;
+      const candidateWordCount = candidate.split(" ").length;
+      const isWithinLimits =
+        candidate.length <= maxChars && candidateWordCount <= maxWords;
+
+      if (!isWithinLimits && selectedSentenceCount >= preferredSentenceCount) {
+        break;
+      }
+
+      summary = candidate;
+      selectedSentenceCount++;
+
+      if (selectedSentenceCount >= preferredSentenceCount && !isWithinLimits) {
+        break;
+      }
+    }
+
+    if (!summary) {
+      const words = normalizedText.split(" ").slice(0, maxWords);
+      summary = words.join(" ");
+    }
+
+    return summary.endsWith(".") ||
+      summary.endsWith("!") ||
+      summary.endsWith("?")
+      ? summary
+      : `${summary}…`;
+  }
+
+  private fitTextToWidth(
+    text: string,
+    maxWidth: number,
+    ctx: SKRSContext2D,
+  ): string {
+    if (ctx.measureText(text).width <= maxWidth) {
+      return text;
+    }
+
+    let fittedText = text;
+    while (
+      fittedText.length > 1 &&
+      ctx.measureText(fittedText).width > maxWidth
+    ) {
+      fittedText = fittedText.slice(0, -2).trimEnd() + "…";
+    }
+
+    return fittedText;
   }
 
   private async drawBranding(
