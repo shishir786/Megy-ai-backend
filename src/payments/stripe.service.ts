@@ -10,12 +10,20 @@ export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   typescript: true,
 });
 
+type CheckoutSubscriptionPlan = {
+  id: string;
+  name: string;
+  type: "once" | "monthly";
+  priceCents: number;
+  description: string;
+};
+
 export class StripeService {
   /**
    * Create checkout session for monthly subscription (one-time payment)
    */
   static async createSubscriptionCheckoutSession(
-    priceInCents: number,
+    plan: CheckoutSubscriptionPlan,
     successUrl: string,
     cancelUrl: string,
     userId: string,
@@ -30,10 +38,10 @@ export class StripeService {
             price_data: {
               currency: "eur",
               product_data: {
-                name: "Premium Monthly Subscription",
-                description: "One-time monthly subscription payment",
+                name: plan.name,
+                description: plan.description || "Subscription payment",
               },
-              unit_amount: priceInCents,
+              unit_amount: plan.priceCents,
             },
             quantity: 1,
           },
@@ -43,6 +51,9 @@ export class StripeService {
         metadata: {
           userId: userId,
           type: "subscription",
+          planId: plan.id,
+          planName: plan.name,
+          planType: plan.type,
         },
       });
 

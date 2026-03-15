@@ -49,6 +49,7 @@ export class PaymentService {
    */
   static async createSubscriptionSession(
     userId: string,
+    planId: string,
     successUrl: string,
     cancelUrl: string,
   ) {
@@ -63,12 +64,26 @@ export class PaymentService {
       throw new ApiError(400, "You already have an active subscription");
     }
 
-    // Get current subscription price from subscription config
-    const priceInCents = await SubscriptionService.getSubscriptionPrice();
-    console.log("[SERVICE] Subscription price:", priceInCents, "cents");
+    const selectedPlan =
+      await SubscriptionService.getSubscriptionPlanById(planId);
+
+    if (selectedPlan.type === "once" && user.everSubscribed) {
+      throw new ApiError(
+        400,
+        "This plan is only available for first-time subscribers",
+      );
+    }
+
+    console.log(
+      "[SERVICE] Subscription plan:",
+      selectedPlan.name,
+      "-",
+      selectedPlan.priceCents,
+      "cents",
+    );
 
     const session = await StripeService.createSubscriptionCheckoutSession(
-      priceInCents,
+      selectedPlan,
       successUrl,
       cancelUrl,
       userId,
@@ -287,6 +302,7 @@ export class PaymentService {
 
     user.subscriptionStatus = "active";
     user.isPremiumMember = true;
+    user.everSubscribed = true;
     await user.save();
     console.log("[SUBSCRIPTION] ✅ Subscription activated for:", user.email);
   }

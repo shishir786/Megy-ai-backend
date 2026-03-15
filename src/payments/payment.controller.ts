@@ -5,6 +5,15 @@ import { PaymentService } from "./payment.service.js";
 import { StripeService } from "./stripe.service.js";
 
 export class PaymentController {
+  private static getRedirectUrls() {
+    const successUrl =
+      process.env.PAYMENT_SUCCESS_URL_MOBILE || process.env.PAYMENT_SUCCESS_URL;
+    const cancelUrl =
+      process.env.PAYMENT_CANCEL_URL_MOBILE || process.env.PAYMENT_CANCEL_URL;
+
+    return { successUrl, cancelUrl };
+  }
+
   /**
    * Create subscription checkout session
    * POST /payments/create-subscription-session
@@ -12,17 +21,25 @@ export class PaymentController {
   static createSubscriptionSession = asyncHandler(
     async (req: Request, res: Response) => {
       const userId = req.user?._id?.toString();
+      const { planId } = req.body;
       console.log(
         "[PAYMENT] Subscription session request from userId:",
         userId,
+        "planId:",
+        planId || "none",
       );
 
       if (!userId) {
         return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));
       }
 
-      const successUrl = process.env.PAYMENT_SUCCESS_URL;
-      const cancelUrl = process.env.PAYMENT_CANCEL_URL;
+      if (!planId || typeof planId !== "string") {
+        return res
+          .status(400)
+          .json(new ApiResponse(400, null, "planId is required"));
+      }
+
+      const { successUrl, cancelUrl } = this.getRedirectUrls();
 
       if (!successUrl || !cancelUrl) {
         return res
@@ -32,6 +49,7 @@ export class PaymentController {
 
       const session = await PaymentService.createSubscriptionSession(
         userId,
+        planId,
         successUrl,
         cancelUrl,
       );
@@ -67,8 +85,7 @@ export class PaymentController {
         return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));
       }
 
-      const successUrl = process.env.PAYMENT_SUCCESS_URL;
-      const cancelUrl = process.env.PAYMENT_CANCEL_URL;
+      const { successUrl, cancelUrl } = this.getRedirectUrls();
 
       if (!successUrl || !cancelUrl) {
         return res
