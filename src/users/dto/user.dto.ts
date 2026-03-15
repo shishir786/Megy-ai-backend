@@ -1,7 +1,6 @@
 // User DTOs
 export interface UpdateUserDTO {
-  firstName?: string;
-  lastName?: string;
+  fullname?: string;
   email?: string;
   mobile?: string;
   gender?: "male" | "female" | "other";

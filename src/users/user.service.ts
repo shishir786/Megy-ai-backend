@@ -21,8 +21,7 @@ class UserService {
     res: Response,
   ): Promise<Response> {
     const {
-      firstName,
-      lastName,
+      fullname,
       email,
       mobile,
       gender,
@@ -33,8 +32,7 @@ class UserService {
 
     if (
       !(
-        firstName ||
-        lastName ||
+        fullname ||
         email ||
         mobile ||
         gender ||
@@ -49,19 +47,9 @@ class UserService {
     // Build update object
     const updateData: any = {};
 
-    // If firstName or lastName is provided, update fullname
-    if (firstName || lastName) {
-      const currentUser = await User.findById(userId);
-      if (!currentUser) {
-        throw new ApiError(404, "User not found");
-      }
-      const newFirstName =
-        firstName || currentUser.fullname.split(" ")[0] || "";
-      const newLastName =
-        lastName || currentUser.fullname.split(" ").slice(1).join(" ") || "";
-      updateData.fullname = `${newFirstName} ${newLastName}`.trim();
+    if (fullname) {
+      updateData.fullname = fullname;
     }
-
     if (email) updateData.email = email;
     if (mobile) updateData.mobile = mobile;
     if (gender) updateData.gender = gender;
