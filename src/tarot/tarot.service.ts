@@ -8,6 +8,12 @@ import { CardReadingDTO, FreeDrawResponseDTO } from "./dto/tarot.dto.js";
 import ApiError from "../utility/api-error.js";
 import { User } from "../users/schema/user.model.js";
 
+type SupportedLanguage = "English" | "German" | "Slovenian";
+
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_API_URL =
+  "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
+
 /**
  * Convert card name to image filename
  * Example: "THE FOOL" => "the_fool.png"
@@ -22,6 +28,27 @@ function cardNameToImagePath(cardName: string): string {
 }
 
 export class TarotService {
+  private static normalizeLanguage(language?: string): SupportedLanguage {
+    if (language === "German" || language === "Slovenian") {
+      return language;
+    }
+    return "English";
+  }
+
+  private static isSameUtcDate(first: Date, second: Date): boolean {
+    return (
+      first.getUTCFullYear() === second.getUTCFullYear() &&
+      first.getUTCMonth() === second.getUTCMonth() &&
+      first.getUTCDate() === second.getUTCDate()
+    );
+  }
+
+  private static getNextUtcMidnight(from: Date): Date {
+    const next = new Date(from);
+    next.setUTCHours(24, 0, 0, 0);
+    return next;
+  }
+
   /**
    * Draw a free card for the user (once per day)
    */
@@ -32,6 +59,7 @@ export class TarotService {
       if (!user) {
         throw new ApiError(404, "User not found");
       }
+      const userLanguage = this.normalizeLanguage(user.language);
 
       // Check if user can draw again
       let freeDraw = await FreeDraw.findOne({ userId });
@@ -39,22 +67,50 @@ export class TarotService {
       if (freeDraw) {
         const now = new Date();
         const lastDraw = new Date(freeDraw.lastDrawDate);
-        const nextDrawTime = new Date(lastDraw.getTime() + 24 * 60 * 60 * 1000); // 24 hours
+        const nextDrawTime = this.getNextUtcMidnight(lastDraw);
 
-        if (now < nextDrawTime) {
+        if (this.isSameUtcDate(lastDraw, now)) {
           // Still in cooldown - return existing reading with image path
+          const baseReading: ICardReading = {
+            cardCode: freeDraw.cardCode,
+            cardName: freeDraw.cardName,
+            position: freeDraw.reading.position,
+            personalMessage: freeDraw.reading.personalMessage,
+            energeticInsight: freeDraw.reading.energeticInsight,
+            actionGuidance: freeDraw.reading.actionGuidance,
+            hiddenPattern: freeDraw.reading.hiddenPattern,
+          };
+
+          const cardMeta = await TarotCard.findOne({ code: freeDraw.cardCode })
+            .select("keyThemes")
+            .lean();
+          const keyThemes = cardMeta?.keyThemes || [];
+
+          const localizedReading =
+            userLanguage === "English"
+              ? baseReading
+              : await this.localizeReadingWithAI(
+                  {
+                    code: freeDraw.cardCode,
+                    name: freeDraw.cardName,
+                  },
+                  baseReading,
+                  userLanguage,
+                  keyThemes,
+                );
+
           const imagePath = cardNameToImagePath(freeDraw.cardName);
           return new FreeDrawResponseDTO(
             new CardReadingDTO(
               freeDraw.cardCode,
               freeDraw.cardName,
               imagePath,
-              freeDraw.reading.personalMessage,
-              freeDraw.reading.energeticInsight,
-              freeDraw.reading.actionGuidance,
-              freeDraw.reading.hiddenPattern,
-              [], // themes
-              freeDraw.reading.position,
+              localizedReading.personalMessage,
+              localizedReading.energeticInsight,
+              localizedReading.actionGuidance,
+              localizedReading.hiddenPattern,
+              (localizedReading as any).keyThemes || keyThemes,
+              localizedReading.position,
             ),
             false,
             nextDrawTime,
@@ -70,30 +126,36 @@ export class TarotService {
       }
 
       const card = randomCards[0];
-      const cardReading = this.generateDynamicReading(card);
+      const cardReading = await this.generateDynamicReading(
+        card,
+        undefined,
+        userLanguage,
+      );
 
       // Update or create FreeDraw record
       if (freeDraw) {
+        const now = new Date();
         freeDraw.lastDrawDate = new Date();
         freeDraw.cardCode = card.code;
         freeDraw.cardName = card.name;
         freeDraw.reading = cardReading;
         freeDraw.canDrawAgain = false;
-        freeDraw.nextDrawTime = new Date(
-          new Date().getTime() + 24 * 60 * 60 * 1000,
-        );
+        freeDraw.nextDrawTime = this.getNextUtcMidnight(now);
         await freeDraw.save();
       } else {
+        const now = new Date();
         freeDraw = await FreeDraw.create({
           userId,
-          lastDrawDate: new Date(),
+          lastDrawDate: now,
           cardCode: card.code,
           cardName: card.name,
           reading: cardReading,
           canDrawAgain: false,
-          nextDrawTime: new Date(new Date().getTime() + 24 * 60 * 60 * 1000),
+          nextDrawTime: this.getNextUtcMidnight(now),
         });
       }
+
+      const now = new Date();
 
       const imagePath = cardNameToImagePath(card.name);
       return new FreeDrawResponseDTO(
@@ -105,10 +167,10 @@ export class TarotService {
           cardReading.energeticInsight,
           cardReading.actionGuidance,
           cardReading.hiddenPattern,
-          card.keyThemes,
+          (cardReading as any).keyThemes || card.keyThemes,
         ),
         false,
-        new Date(new Date().getTime() + 24 * 60 * 60 * 1000),
+        this.getNextUtcMidnight(now),
       );
     } catch (error) {
       throw error;
@@ -136,6 +198,7 @@ export class TarotService {
       if (!user.isPremiumMember) {
         throw new ApiError(403, "Premium membership required for this spread");
       }
+      const userLanguage = this.normalizeLanguage(user.language);
 
       // Determine number of cards based on spread type
       const cardCount = this.getCardCountForSpread(spreadType);
@@ -150,10 +213,16 @@ export class TarotService {
       }
 
       // Generate readings for each card
-      const readings: ICardReading[] = randomCards.map((card, index) => {
-        const position = this.getPositionForCard(spreadType, index);
-        return this.generateDynamicReading(card, position);
-      });
+      const readings: ICardReading[] = await Promise.all(
+        randomCards.map(async (card, index) => {
+          const position = this.getPositionForCard(spreadType, index);
+          return await this.generateDynamicReading(
+            card,
+            position,
+            userLanguage,
+          );
+        }),
+      );
 
       // Save reading to database
       const tarotReading = await TarotReading.create({
@@ -175,7 +244,7 @@ export class TarotService {
           energeticInsight: reading.energeticInsight,
           actionGuidance: reading.actionGuidance,
           hiddenPattern: reading.hiddenPattern,
-          keyThemes: card.keyThemes,
+          keyThemes: (reading as any).keyThemes || card.keyThemes,
         };
       });
 
@@ -265,10 +334,11 @@ export class TarotService {
   /**
    * Generate dynamic reading based on card, user, and context
    */
-  private static generateDynamicReading(
+  private static async generateDynamicReading(
     card: any,
     position?: string,
-  ): ICardReading {
+    language: SupportedLanguage = "English",
+  ): Promise<ICardReading> {
     // Get random templates
     const personalMessage = this.adaptReadingToContext(
       card,
@@ -283,7 +353,7 @@ export class TarotService {
     const actionGuidance = this.adaptReadingToContext(card, position, "action");
     const hiddenPattern = this.adaptReadingToContext(card, position, "pattern");
 
-    return {
+    const englishReading: ICardReading = {
       cardCode: card.code,
       cardName: card.name,
       position,
@@ -292,6 +362,119 @@ export class TarotService {
       actionGuidance,
       hiddenPattern,
     };
+
+    if (language === "English") {
+      return englishReading;
+    }
+
+    return await this.localizeReadingWithAI(
+      card,
+      englishReading,
+      language,
+      card.keyThemes || [],
+    );
+  }
+
+  private static async localizeReadingWithAI(
+    card: any,
+    englishReading: ICardReading,
+    language: SupportedLanguage,
+    keyThemes: string[],
+  ): Promise<ICardReading> {
+    if (!GEMINI_API_KEY) {
+      return englishReading;
+    }
+
+    try {
+      const prompt = `You are a tarot reading localization assistant.
+
+Translate and adapt the following tarot reading into ${language}.
+Rules:
+1) Output MUST be valid JSON only.
+2) Keep the same spiritual tone and meaning.
+3) Do not include markdown or code fences.
+4) Keep position and keyThemes translated to ${language} as well.
+5) Keep cardCode and cardName unchanged.
+
+Input JSON:
+${JSON.stringify(
+  {
+    cardCode: card.code,
+    cardName: card.name,
+    position: englishReading.position || "",
+    personalMessage: englishReading.personalMessage,
+    energeticInsight: englishReading.energeticInsight,
+    actionGuidance: englishReading.actionGuidance,
+    hiddenPattern: englishReading.hiddenPattern,
+    keyThemes,
+  },
+  null,
+  2,
+)}
+
+Required output JSON shape:
+{
+  "position": string,
+  "personalMessage": string,
+  "energeticInsight": string,
+  "actionGuidance": string,
+  "hiddenPattern": string,
+  "keyThemes": string[]
+}`;
+
+      const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [{ text: prompt }],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 900,
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        return englishReading;
+      }
+
+      const data: any = await response.json();
+      const rawText =
+        data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim?.() || "";
+      if (!rawText) {
+        return englishReading;
+      }
+
+      const cleanedText = rawText
+        .replace(/^```json\s*/i, "")
+        .replace(/^```\s*/i, "")
+        .replace(/```$/i, "")
+        .trim();
+
+      const localized = JSON.parse(cleanedText);
+
+      return {
+        cardCode: englishReading.cardCode,
+        cardName: englishReading.cardName,
+        position: localized.position || englishReading.position,
+        personalMessage:
+          localized.personalMessage || englishReading.personalMessage,
+        energeticInsight:
+          localized.energeticInsight || englishReading.energeticInsight,
+        actionGuidance:
+          localized.actionGuidance || englishReading.actionGuidance,
+        hiddenPattern: localized.hiddenPattern || englishReading.hiddenPattern,
+        keyThemes: Array.isArray(localized.keyThemes)
+          ? localized.keyThemes
+          : keyThemes,
+      } as ICardReading;
+    } catch {
+      return englishReading;
+    }
   }
 
   /**

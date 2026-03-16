@@ -31,7 +31,7 @@ export const upload = multer({
   fileFilter: function (_req: Request, file: Express.Multer.File, cb) {
     // Accept images and videos
     const allowedTypes =
-      /jpeg|jpg|png|gif|bmp|webp|svg|mp4|avi|mov|wmv|flv|webm|mkv/;
+      /jpeg|jpg|png|gif|bmp|webp|svg|heic|heif|mp4|avi|mov|wmv|flv|webm|mkv/;
     const extname = allowedTypes.test(
       path.extname(file.originalname).toLowerCase(),
     );
@@ -53,7 +53,7 @@ export const videoUpload = multer({
   },
   fileFilter: function (_req: Request, file: Express.Multer.File, cb) {
     // Accept only video files
-    const videoTypes = /mp4|avi|mov|wmv|flv|webm|mkv/;
+    const videoTypes = /mp4|avi|mov|wmv|flv|webm|mkv|m4v|3gp/;
     const extname = videoTypes.test(
       path.extname(file.originalname).toLowerCase(),
     );
