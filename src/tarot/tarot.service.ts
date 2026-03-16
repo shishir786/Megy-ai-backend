@@ -1,3 +1,4 @@
+import axios from "axios";
 import {
   TarotCard,
   TarotReading,
@@ -29,9 +30,16 @@ function cardNameToImagePath(cardName: string): string {
 
 export class TarotService {
   private static normalizeLanguage(language?: string): SupportedLanguage {
-    if (language === "German" || language === "Slovenian") {
-      return language;
+    const normalized = language?.trim().toLowerCase();
+
+    if (normalized === "german") {
+      return "German";
     }
+
+    if (normalized === "slovenian") {
+      return "Slovenian";
+    }
+
     return "English";
   }
 
@@ -90,10 +98,6 @@ export class TarotService {
             userLanguage === "English"
               ? baseReading
               : await this.localizeReadingWithAI(
-                  {
-                    code: freeDraw.cardCode,
-                    name: freeDraw.cardName,
-                  },
                   baseReading,
                   userLanguage,
                   keyThemes,
@@ -215,7 +219,11 @@ export class TarotService {
       // Generate readings for each card
       const readings: ICardReading[] = await Promise.all(
         randomCards.map(async (card, index) => {
-          const position = this.getPositionForCard(spreadType, index);
+          const position = this.getPositionForCard(
+            spreadType,
+            index,
+            userLanguage,
+          );
           return await this.generateDynamicReading(
             card,
             position,
@@ -289,43 +297,134 @@ export class TarotService {
   /**
    * Get position name for each card in a spread
    */
-  private static getPositionForCard(spreadType: string, index: number): string {
+  private static getPositionForCard(
+    spreadType: string,
+    index: number,
+    language: SupportedLanguage = "English",
+  ): string {
+    const positions = {
+      English: {
+        three_card: ["Past Influence", "Present Situation", "Future Outcome"],
+        celtic_cross: [
+          "Core Issue",
+          "Crossing Energy",
+          "Distant Past",
+          "Recent Past",
+          "Best Outcome",
+          "Near Future",
+          "Your Attitude",
+          "External Influences",
+          "Hopes & Fears",
+          "Final Outcome",
+        ],
+        relationship_spread: [
+          "You",
+          "Partner",
+          "The Relationship",
+          "Challenge",
+          "Potential",
+        ],
+        career_path: [
+          "Current Situation",
+          "Challenge",
+          "Opportunity",
+          "Outcome",
+        ],
+      },
+      German: {
+        three_card: [
+          "Vergangener Einfluss",
+          "Aktuelle Situation",
+          "Zukünftiges Ergebnis",
+        ],
+        celtic_cross: [
+          "Kernthema",
+          "Kreuzende Energie",
+          "Ferne Vergangenheit",
+          "Jüngste Vergangenheit",
+          "Bestmögliches Ergebnis",
+          "Nahe Zukunft",
+          "Deine Haltung",
+          "Äußere Einflüsse",
+          "Hoffnungen & Ängste",
+          "Endergebnis",
+        ],
+        relationship_spread: [
+          "Du",
+          "Partner",
+          "Die Beziehung",
+          "Herausforderung",
+          "Potenzial",
+        ],
+        career_path: [
+          "Aktuelle Situation",
+          "Herausforderung",
+          "Chance",
+          "Ergebnis",
+        ],
+      },
+      Slovenian: {
+        three_card: [
+          "Vpliv preteklosti",
+          "Trenutna situacija",
+          "Prihodnji izid",
+        ],
+        celtic_cross: [
+          "Osrednje vprašanje",
+          "Križajoča energija",
+          "Daljna preteklost",
+          "Nedavna preteklost",
+          "Najboljši izid",
+          "Bližnja prihodnost",
+          "Tvoj odnos",
+          "Zunanji vplivi",
+          "Upi in strahovi",
+          "Končni izid",
+        ],
+        relationship_spread: ["Ti", "Partner", "Odnos", "Izziv", "Potencial"],
+        career_path: ["Trenutna situacija", "Izziv", "Priložnost", "Izid"],
+      },
+    } as const;
+
     switch (spreadType) {
       case "three_card":
         return (
-          ["Past Influence", "Present Situation", "Future Outcome"][index] ||
-          `Position ${index + 1}`
+          positions[language].three_card[index] ||
+          this.getPositionFallback(index, language)
         );
 
       case "celtic_cross":
         return (
-          [
-            "Core Issue",
-            "Crossing Energy",
-            "Distant Past",
-            "Recent Past",
-            "Best Outcome",
-            "Near Future",
-            "Your Attitude",
-            "External Influences",
-            "Hopes & Fears",
-            "Final Outcome",
-          ][index] || `Position ${index + 1}`
+          positions[language].celtic_cross[index] ||
+          this.getPositionFallback(index, language)
         );
 
       case "relationship_spread":
         return (
-          ["You", "Partner", "The Relationship", "Challenge", "Potential"][
-            index
-          ] || `Position ${index + 1}`
+          positions[language].relationship_spread[index] ||
+          this.getPositionFallback(index, language)
         );
 
       case "career_path":
         return (
-          ["Current Situation", "Challenge", "Opportunity", "Outcome"][index] ||
-          `Position ${index + 1}`
+          positions[language].career_path[index] ||
+          this.getPositionFallback(index, language)
         );
 
+      default:
+        return this.getPositionFallback(index, language);
+    }
+  }
+
+  private static getPositionFallback(
+    index: number,
+    language: SupportedLanguage,
+  ): string {
+    switch (language) {
+      case "German":
+        return `Position ${index + 1}`;
+      case "Slovenian":
+        return `Položaj ${index + 1}`;
       default:
         return `Position ${index + 1}`;
     }
@@ -339,7 +438,6 @@ export class TarotService {
     position?: string,
     language: SupportedLanguage = "English",
   ): Promise<ICardReading> {
-    // Get random templates
     const personalMessage = this.adaptReadingToContext(
       card,
       position,
@@ -367,114 +465,469 @@ export class TarotService {
       return englishReading;
     }
 
-    return await this.localizeReadingWithAI(
+    const [localizedBaseMessage, localizedCoreMeaning, localizedKeyThemes] =
+      await Promise.all([
+        this.translateTextWithAI(
+          card.foundationalGuidance,
+          language,
+          "tarot foundational guidance",
+        ),
+        this.translateTextWithAI(
+          card.coreMeaning,
+          language,
+          "tarot core meaning",
+        ),
+        this.translateThemesWithAI(card.keyThemes || [], language),
+      ]);
+
+    return this.buildLocalizedReading(
       card,
-      englishReading,
+      position,
+      localizedBaseMessage,
+      localizedCoreMeaning,
+      localizedKeyThemes,
       language,
-      card.keyThemes || [],
     );
   }
 
   private static async localizeReadingWithAI(
-    card: any,
-    englishReading: ICardReading,
+    reading: ICardReading,
     language: SupportedLanguage,
     keyThemes: string[],
   ): Promise<ICardReading> {
+    const localizedPosition = reading.position
+      ? await this.localizePositionLabel(reading.position, language)
+      : undefined;
+
+    const [
+      personalMessage,
+      energeticInsight,
+      actionGuidance,
+      hiddenPattern,
+      localizedThemes,
+    ] = await Promise.all([
+      this.translateTextWithAI(
+        reading.personalMessage,
+        language,
+        "tarot personal message",
+      ),
+      this.translateTextWithAI(
+        reading.energeticInsight,
+        language,
+        "tarot energetic insight",
+      ),
+      this.translateTextWithAI(
+        reading.actionGuidance,
+        language,
+        "tarot action guidance",
+      ),
+      this.translateTextWithAI(
+        reading.hiddenPattern,
+        language,
+        "tarot hidden pattern",
+      ),
+      this.translateThemesWithAI(keyThemes, language),
+    ]);
+
+    return {
+      ...reading,
+      position: localizedPosition,
+      personalMessage,
+      energeticInsight,
+      actionGuidance,
+      hiddenPattern,
+      keyThemes: localizedThemes,
+    } as ICardReading;
+  }
+
+  private static async translateTextWithAI(
+    text: string,
+    language: SupportedLanguage,
+    contextLabel: string,
+  ): Promise<string> {
+    if (!text || language === "English") {
+      return text;
+    }
+
     if (!GEMINI_API_KEY) {
-      return englishReading;
+      console.error("Tarot localization skipped: GEMINI_API_KEY is missing");
+      return text;
     }
 
     try {
-      const prompt = `You are a tarot reading localization assistant.
+      const languageInstruction =
+        language === "German"
+          ? "Übersetze ausschließlich ins Deutsche."
+          : "Prevedi izključno v slovenščino.";
 
-Translate and adapt the following tarot reading into ${language}.
-Rules:
-1) Output MUST be valid JSON only.
-2) Keep the same spiritual tone and meaning.
-3) Do not include markdown or code fences.
-4) Keep position and keyThemes translated to ${language} as well.
-5) Keep cardCode and cardName unchanged.
-
-Input JSON:
-${JSON.stringify(
-  {
-    cardCode: card.code,
-    cardName: card.name,
-    position: englishReading.position || "",
-    personalMessage: englishReading.personalMessage,
-    energeticInsight: englishReading.energeticInsight,
-    actionGuidance: englishReading.actionGuidance,
-    hiddenPattern: englishReading.hiddenPattern,
-    keyThemes,
-  },
-  null,
-  2,
-)}
-
-Required output JSON shape:
-{
-  "position": string,
-  "personalMessage": string,
-  "energeticInsight": string,
-  "actionGuidance": string,
-  "hiddenPattern": string,
-  "keyThemes": string[]
-}`;
-
-      const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const response = await axios.post(
+        `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
+        {
           contents: [
             {
-              parts: [{ text: prompt }],
+              parts: [
+                {
+                  text: `${languageInstruction}\n\nTranslate the following ${contextLabel} for a tarot app. Preserve tone and meaning. Return only the translated text, with no quotes, no markdown, and no extra explanation.\n\nText:\n${text}`,
+                },
+              ],
             },
           ],
           generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 900,
+            temperature: 0.2,
+            maxOutputTokens: 300,
           },
-        }),
-      });
+        },
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      );
 
-      if (!response.ok) {
-        return englishReading;
+      const translated =
+        response.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim?.() ||
+        "";
+
+      if (!translated) {
+        return text;
       }
 
-      const data: any = await response.json();
-      const rawText =
-        data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim?.() || "";
-      if (!rawText) {
-        return englishReading;
-      }
-
-      const cleanedText = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/^```\s*/i, "")
-        .replace(/```$/i, "")
-        .trim();
-
-      const localized = JSON.parse(cleanedText);
-
-      return {
-        cardCode: englishReading.cardCode,
-        cardName: englishReading.cardName,
-        position: localized.position || englishReading.position,
-        personalMessage:
-          localized.personalMessage || englishReading.personalMessage,
-        energeticInsight:
-          localized.energeticInsight || englishReading.energeticInsight,
-        actionGuidance:
-          localized.actionGuidance || englishReading.actionGuidance,
-        hiddenPattern: localized.hiddenPattern || englishReading.hiddenPattern,
-        keyThemes: Array.isArray(localized.keyThemes)
-          ? localized.keyThemes
-          : keyThemes,
-      } as ICardReading;
-    } catch {
-      return englishReading;
+      return translated.replace(/^"|"$/g, "").trim();
+    } catch (error: any) {
+      console.error(
+        "Tarot text translation error:",
+        error?.response?.status,
+        error?.response?.data || error?.message || error,
+      );
+      return text;
     }
+  }
+
+  private static async translateThemesWithAI(
+    themes: string[],
+    language: SupportedLanguage,
+  ): Promise<string[]> {
+    if (language === "English" || !themes.length) {
+      return themes;
+    }
+
+    return await Promise.all(
+      themes.map((theme) =>
+        this.translateTextWithAI(theme, language, "tarot key theme"),
+      ),
+    );
+  }
+
+  private static async localizePositionLabel(
+    position: string,
+    language: SupportedLanguage,
+  ): Promise<string> {
+    if (!position || language === "English") {
+      return position;
+    }
+
+    const knownPositionMap: Record<
+      string,
+      Record<SupportedLanguage, string>
+    > = {
+      "Past Influence": {
+        English: "Past Influence",
+        German: "Vergangener Einfluss",
+        Slovenian: "Vpliv preteklosti",
+      },
+      "Present Situation": {
+        English: "Present Situation",
+        German: "Aktuelle Situation",
+        Slovenian: "Trenutna situacija",
+      },
+      "Future Outcome": {
+        English: "Future Outcome",
+        German: "Zukünftiges Ergebnis",
+        Slovenian: "Prihodnji izid",
+      },
+      "Core Issue": {
+        English: "Core Issue",
+        German: "Kernthema",
+        Slovenian: "Osrednje vprašanje",
+      },
+      "Crossing Energy": {
+        English: "Crossing Energy",
+        German: "Kreuzende Energie",
+        Slovenian: "Križajoča energija",
+      },
+      "Distant Past": {
+        English: "Distant Past",
+        German: "Ferne Vergangenheit",
+        Slovenian: "Daljna preteklost",
+      },
+      "Recent Past": {
+        English: "Recent Past",
+        German: "Jüngste Vergangenheit",
+        Slovenian: "Nedavna preteklost",
+      },
+      "Best Outcome": {
+        English: "Best Outcome",
+        German: "Bestmögliches Ergebnis",
+        Slovenian: "Najboljši izid",
+      },
+      "Near Future": {
+        English: "Near Future",
+        German: "Nahe Zukunft",
+        Slovenian: "Bližnja prihodnost",
+      },
+      "Your Attitude": {
+        English: "Your Attitude",
+        German: "Deine Haltung",
+        Slovenian: "Tvoj odnos",
+      },
+      "External Influences": {
+        English: "External Influences",
+        German: "Äußere Einflüsse",
+        Slovenian: "Zunanji vplivi",
+      },
+      "Hopes & Fears": {
+        English: "Hopes & Fears",
+        German: "Hoffnungen & Ängste",
+        Slovenian: "Upi in strahovi",
+      },
+      "Final Outcome": {
+        English: "Final Outcome",
+        German: "Endergebnis",
+        Slovenian: "Končni izid",
+      },
+      You: {
+        English: "You",
+        German: "Du",
+        Slovenian: "Ti",
+      },
+      Partner: {
+        English: "Partner",
+        German: "Partner",
+        Slovenian: "Partner",
+      },
+      "The Relationship": {
+        English: "The Relationship",
+        German: "Die Beziehung",
+        Slovenian: "Odnos",
+      },
+      Challenge: {
+        English: "Challenge",
+        German: "Herausforderung",
+        Slovenian: "Izziv",
+      },
+      Potential: {
+        English: "Potential",
+        German: "Potenzial",
+        Slovenian: "Potencial",
+      },
+      "Current Situation": {
+        English: "Current Situation",
+        German: "Aktuelle Situation",
+        Slovenian: "Trenutna situacija",
+      },
+      Opportunity: {
+        English: "Opportunity",
+        German: "Chance",
+        Slovenian: "Priložnost",
+      },
+      Outcome: {
+        English: "Outcome",
+        German: "Ergebnis",
+        Slovenian: "Izid",
+      },
+    };
+
+    return (
+      knownPositionMap[position]?.[language] ||
+      (await this.translateTextWithAI(position, language, "tarot position"))
+    );
+  }
+
+  private static buildLocalizedReading(
+    card: any,
+    position: string | undefined,
+    baseMessage: string,
+    coreMeaning: string,
+    keyThemes: string[],
+    language: SupportedLanguage,
+  ): ICardReading {
+    const themeList = this.formatThemeList(keyThemes, language);
+    let personalMessage = "";
+    let energeticInsight = "";
+    let actionGuidance = "";
+    let hiddenPattern = "";
+
+    switch (language) {
+      case "German":
+        personalMessage = this.pickVariant(
+          position
+            ? [
+                `${position}: ${baseMessage} ${coreMeaning} manifestieren sich in diesem Bereich.`,
+                `${position}: ${baseMessage} In diesem Bereich wirkt jetzt besonders ${coreMeaning}.`,
+                `${position}: ${baseMessage} Die Energien von ${coreMeaning} entfalten sich hier deutlich.`,
+              ]
+            : [
+                `${baseMessage} In deiner aktuellen Situation zeigt dies, dass ${coreMeaning} Gestalt annimmt.`,
+                `${baseMessage} Gerade jetzt kündigt sich ${coreMeaning} in deinem Leben an.`,
+                `${baseMessage} Im Moment deutet alles darauf hin, dass ${coreMeaning} an Kraft gewinnt.`,
+              ],
+        );
+        energeticInsight = this.pickVariant([
+          `Das tiefere Muster hier zeigt, dass ${coreMeaning}. Dies ist deine Einladung, diese Wahrheit jetzt zu erkennen.`,
+          `Unter der Oberfläche wirkt ${coreMeaning}. Jetzt ist der Moment, dieses Muster bewusst wahrzunehmen.`,
+          `Energetisch betrachtet weist alles auf ${coreMeaning} hin. Erkenne, was sich dir gerade offenbart.`,
+        ]);
+        actionGuidance = this.pickVariant([
+          `Richte deine nächsten Schritte danach aus, dass ${baseMessage.toLowerCase()}. Diese Energie lädt dich ein, dich auf ${coreMeaning} einzulassen.`,
+          `Handle so, dass ${baseMessage.toLowerCase()}. Lass dich dabei von ${coreMeaning} führen.`,
+          `Für den nächsten Schritt hilft es, wenn du ${baseMessage.toLowerCase()}. Vertraue dabei auf ${coreMeaning}.`,
+        ]);
+        hiddenPattern = this.pickVariant([
+          `Jenseits des Offensichtlichen wirkt ${coreMeaning} als unsichtbare Strömung. Dies anzuerkennen beschleunigt dein Wachstum.`,
+          `Hinter den sichtbaren Ereignissen arbeitet ${coreMeaning} im Verborgenen. Wenn du das erkennst, öffnet sich Entwicklung.`,
+          `Im Hintergrund webt ${coreMeaning} ein stilles Muster. Dieses Bewusstsein bringt dich schneller voran.`,
+        ]);
+        break;
+
+      case "Slovenian":
+        personalMessage = this.pickVariant(
+          position
+            ? [
+                `${position}: ${baseMessage} ${coreMeaning} se kažejo na tem področju.`,
+                `${position}: ${baseMessage} Na tem področju se zdaj močno izražajo ${coreMeaning}.`,
+                `${position}: ${baseMessage} Tukaj se odpira prostor za ${coreMeaning}.`,
+              ]
+            : [
+                `${baseMessage} V tvoji trenutni situaciji to nakazuje, da se ${coreMeaning} oblikujejo.`,
+                `${baseMessage} Prav zdaj se v tvojem življenju prebujajo ${coreMeaning}.`,
+                `${baseMessage} Ta trenutek kaže, da ${coreMeaning} postajajo vse močnejši.`,
+              ],
+        );
+        energeticInsight = this.pickVariant([
+          `Globlji vzorec tukaj kaže, da ${coreMeaning}. To je tvoje povabilo, da zdaj prepoznaš to resnico.`,
+          `Pod površjem delujejo ${coreMeaning}. Zdaj je čas, da jih jasno prepoznaš.`,
+          `Energijsko ozadje razkriva ${coreMeaning}. Dovoli si videti, kaj se v resnici odpira.`,
+        ]);
+        actionGuidance = this.pickVariant([
+          `Svoje naslednje korake uskladi s tem, da ${baseMessage.toLowerCase()}. Ta energija te vabi, da se nasloniš na ${coreMeaning}.`,
+          `Naj te pri naslednjem koraku vodi to, da ${baseMessage.toLowerCase()}. Zaupaj energiji ${coreMeaning}.`,
+          `Deluj tako, da ${baseMessage.toLowerCase()}. Ob tem se opiraj na ${coreMeaning}.`,
+        ]);
+        hiddenPattern = this.pickVariant([
+          `Onkraj očitnega ${coreMeaning} delujejo kot neviden tok. Ko to priznaš, se tvoja rast pospeši.`,
+          `Za vidnimi dogodki tiho delujejo ${coreMeaning}. Ko to prepoznaš, se začne premik.`,
+          `V ozadju se plete nežen vzorec ${coreMeaning}. Zavedanje tega ti pomaga hitreje napredovati.`,
+        ]);
+        break;
+
+      default:
+        personalMessage = this.pickVariant(
+          position
+            ? [
+                `${position}: ${baseMessage} ${coreMeaning.toLowerCase()} is manifesting in this area.`,
+                `${position}: ${baseMessage} This area is currently shaped by ${coreMeaning.toLowerCase()}.`,
+                `${position}: ${baseMessage} The energy of ${coreMeaning.toLowerCase()} is unfolding here now.`,
+              ]
+            : [
+                `${baseMessage} In your current situation, this suggests ${coreMeaning.toLowerCase()} is taking form.`,
+                `${baseMessage} Right now, ${coreMeaning.toLowerCase()} is beginning to take shape in your life.`,
+                `${baseMessage} This moment points toward ${coreMeaning.toLowerCase()} gaining momentum.`,
+              ],
+        );
+        energeticInsight = this.pickVariant([
+          `The deeper pattern here shows that ${coreMeaning.toLowerCase()}. This is your invitation to recognize this truth now.`,
+          `Beneath the surface, the real movement is ${coreMeaning.toLowerCase()}. Let yourself notice what is being revealed.`,
+          `At an energetic level, this points to ${coreMeaning.toLowerCase()}. Recognizing it now changes how you move forward.`,
+        ]);
+        actionGuidance = this.pickVariant([
+          `Align your next steps with ${baseMessage.toLowerCase()}. This energy invites you to lean into ${coreMeaning.toLowerCase()}.`,
+          `Let your next move reflect this truth: ${baseMessage.toLowerCase()}. Trust the momentum of ${coreMeaning.toLowerCase()}.`,
+          `Move in a way that honors the message to ${baseMessage.toLowerCase()}. This supports ${coreMeaning.toLowerCase()} unfolding naturally.`,
+        ]);
+        hiddenPattern = this.pickVariant([
+          `Beyond what meets the eye: ${coreMeaning.toLowerCase()} operates as an invisible current. Acknowledging this accelerates your growth.`,
+          `Behind visible events, ${coreMeaning.toLowerCase()} is quietly steering the process. Seeing this clearly helps you evolve faster.`,
+          `There is an unseen pattern of ${coreMeaning.toLowerCase()} moving underneath everything. Naming it gives you deeper power.`,
+        ]);
+    }
+
+    if (themeList) {
+      energeticInsight = this.maybeAddThemeTail(
+        energeticInsight,
+        themeList,
+        language,
+      );
+      actionGuidance = this.maybeAddThemeTail(
+        actionGuidance,
+        themeList,
+        language,
+      );
+    }
+
+    return {
+      cardCode: card.code,
+      cardName: card.name,
+      position,
+      personalMessage,
+      energeticInsight,
+      actionGuidance,
+      hiddenPattern,
+      keyThemes,
+    } as ICardReading;
+  }
+
+  private static pickVariant(variants: string[]): string {
+    return (
+      variants[Math.floor(Math.random() * variants.length)] || variants[0] || ""
+    );
+  }
+
+  private static formatThemeList(
+    keyThemes: string[],
+    language: SupportedLanguage,
+  ): string {
+    const themes = keyThemes.filter(Boolean).slice(0, 3);
+    if (!themes.length) {
+      return "";
+    }
+
+    if (themes.length === 1) {
+      return themes[0];
+    }
+
+    const conjunction =
+      language === "German"
+        ? " und "
+        : language === "Slovenian"
+          ? " in "
+          : " and ";
+
+    return `${themes.slice(0, -1).join(", ")}${conjunction}${themes[themes.length - 1]}`;
+  }
+
+  private static maybeAddThemeTail(
+    text: string,
+    themeList: string,
+    language: SupportedLanguage,
+  ): string {
+    const tails = {
+      English: [
+        ` Key themes: ${themeList}.`,
+        ` The strongest threads here are ${themeList}.`,
+      ],
+      German: [
+        ` Zentrale Themen dabei sind ${themeList}.`,
+        ` Die stärksten Motive hier sind ${themeList}.`,
+      ],
+      Slovenian: [
+        ` Ključne teme tukaj so ${themeList}.`,
+        ` Najmočnejše niti tukaj so ${themeList}.`,
+      ],
+    } as const;
+
+    if (Math.random() < 0.5) {
+      return text;
+    }
+
+    return `${text}${this.pickVariant([...tails[language]])}`;
   }
 
   /**
@@ -548,12 +1001,45 @@ Required output JSON shape:
    */
   static async getUserReadings(userId: string, limit: number = 10) {
     try {
+      const user = await User.findById(userId).select("language").lean();
+      const userLanguage = this.normalizeLanguage(user?.language);
+
       const readings = await TarotReading.find({ userId })
         .sort({ createdAt: -1 })
         .limit(limit)
         .lean();
 
-      return readings;
+      if (userLanguage === "English") {
+        return readings;
+      }
+
+      return await Promise.all(
+        readings.map(async (reading: any) => {
+          const cardDocs = await TarotCard.find({
+            code: { $in: reading.cards },
+          })
+            .select("code keyThemes")
+            .lean();
+          const cardThemeMap = new Map(
+            cardDocs.map((card: any) => [card.code, card.keyThemes || []]),
+          );
+
+          const localizedReadings = await Promise.all(
+            (reading.readings || []).map((entry: any) =>
+              this.localizeReadingWithAI(
+                entry,
+                userLanguage,
+                cardThemeMap.get(entry.cardCode) || [],
+              ),
+            ),
+          );
+
+          return {
+            ...reading,
+            readings: localizedReadings,
+          };
+        }),
+      );
     } catch (error) {
       throw error;
     }
@@ -564,16 +1050,43 @@ Required output JSON shape:
    */
   static async getReadingById(readingId: string, userId: string) {
     try {
+      const user = await User.findById(userId).select("language").lean();
+      const userLanguage = this.normalizeLanguage(user?.language);
+
       const reading = await TarotReading.findOne({
         _id: readingId,
         userId,
-      });
+      }).lean();
 
       if (!reading) {
         throw new ApiError(404, "Reading not found");
       }
 
-      return reading;
+      if (userLanguage === "English") {
+        return reading;
+      }
+
+      const cardDocs = await TarotCard.find({ code: { $in: reading.cards } })
+        .select("code keyThemes")
+        .lean();
+      const cardThemeMap = new Map(
+        cardDocs.map((card: any) => [card.code, card.keyThemes || []]),
+      );
+
+      const localizedReadings = await Promise.all(
+        (reading.readings || []).map((entry: any) =>
+          this.localizeReadingWithAI(
+            entry,
+            userLanguage,
+            cardThemeMap.get(entry.cardCode) || [],
+          ),
+        ),
+      );
+
+      return {
+        ...reading,
+        readings: localizedReadings,
+      };
     } catch (error) {
       throw error;
     }
