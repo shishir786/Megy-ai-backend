@@ -1,4 +1,4 @@
-import { createCanvas, loadImage, SKRSContext2D } from "@napi-rs/canvas";
+import { createCanvas, loadImage, SKRSContext2D, registerFont } from "@napi-rs/canvas";
 import path from "path";
 import fs from "fs/promises";
 import QRCode from "qrcode";
@@ -15,6 +15,52 @@ interface GenerateShareImageInput {
 export class ImageGenerationService {
   private readonly CANVAS_WIDTH = 1080;
   private readonly CANVAS_HEIGHT = 1920;
+  private fontRegistered = false;
+
+  constructor() {
+    this.initializeFonts();
+  }
+
+  private initializeFonts() {
+    if (this.fontRegistered) return;
+
+    try {
+      // Try to register system fonts
+      const fontPaths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Helvetica.ttc", // macOS
+        "C:\\Windows\\Fonts\\arial.ttf", // Windows
+      ];
+
+      for (const fontPath of fontPaths) {
+        try {
+          if (fs.existsSync ? fs.existsSync(fontPath) : false) {
+            registerFont(fontPath, { family: "Arial", weight: "normal" });
+            console.log("✓ Registered font:", fontPath);
+            this.fontRegistered = true;
+            return;
+          }
+        } catch (error) {
+          console.log(`Font ${fontPath} not found, trying next...`);
+        }
+      }
+
+      // Try bold variant
+      try {
+        registerFont("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", {
+          family: "Arial",
+          weight: "bold",
+        });
+        this.fontRegistered = true;
+        console.log("✓ Fallback fonts registered");
+      } catch (error) {
+        console.warn("Could not register fallback fonts");
+      }
+    } catch (error) {
+      console.warn("Font initialization warning:", error instanceof Error ? error.message : String(error));
+    }
+  }
 
   // Language-specific translations
   private translations = {
@@ -182,11 +228,20 @@ export class ImageGenerationService {
     language: "English" | "German" | "Slovenian",
   ) {
     const title = this.translations[language].title;
+    console.log("Drawing title:", title);
 
     ctx.fillStyle = "#d4af37"; // Gold color
-    ctx.font = "bold 72px Arial";
+    this.setFont(ctx, 72, "bold");
     ctx.textAlign = "center";
-    ctx.fillText(title, this.CANVAS_WIDTH / 2, 120);
+    ctx.textBaseline = "top";
+
+    // Ensure text is visible
+    try {
+      ctx.fillText(title, this.CANVAS_WIDTH / 2, 80);
+      console.log("✓ Title text filled:", title);
+    } catch (error) {
+      console.error("Error filling title text:", error);
+    }
   }
 
   private async drawPetInCircle(ctx: SKRSContext2D, petImagePath: string) {
@@ -291,8 +346,10 @@ export class ImageGenerationService {
     const formattedText = `"${summarizedText}"`;
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "italic 32px Arial";
+    this.setFont(ctx, 32, "normal");
+    ctx.font = "italic 32px monospace"; // Add italic style
     ctx.textAlign = "center";
+    ctx.textBaseline = "top";
 
     // Word wrap
     const words = formattedText.split(" ");
@@ -313,12 +370,22 @@ export class ImageGenerationService {
             maxWidth,
             ctx,
           );
-          ctx.fillText(truncatedLine, this.CANVAS_WIDTH / 2, y);
+          try {
+            ctx.fillText(truncatedLine, this.CANVAS_WIDTH / 2, y);
+            console.log(`Text line ${lineCount}:`, truncatedLine);
+          } catch (error) {
+            console.error(`Error drawing horoscope line ${lineCount}:`, error);
+          }
           line = "";
           break;
         }
 
-        ctx.fillText(line.trim(), this.CANVAS_WIDTH / 2, y);
+        try {
+          ctx.fillText(line.trim(), this.CANVAS_WIDTH / 2, y);
+          console.log(`Text line ${lineCount}:`, line.trim());
+        } catch (error) {
+          console.error(`Error drawing horoscope line ${lineCount}:`, error);
+        }
         line = words[i] + " ";
         y += lineHeight;
       } else {
@@ -332,12 +399,17 @@ export class ImageGenerationService {
         lineCount > maxLines
           ? this.fitTextToWidth(`${line.trim()}…`, maxWidth, ctx)
           : line.trim();
-      ctx.fillText(textToRender, this.CANVAS_WIDTH / 2, y);
+      try {
+        ctx.fillText(textToRender, this.CANVAS_WIDTH / 2, y);
+        console.log(`Text line ${lineCount}:`, textToRender);
+      } catch (error) {
+        console.error(`Error drawing horoscope line ${lineCount}:`, error);
+      }
     }
 
     // Draw pet name below
     if (petName) {
-      ctx.font = "bold 40px Arial";
+      this.setFont(ctx, 40, "bold");
       ctx.fillStyle = "#d4af37";
       ctx.fillText(`- ${petName}`, this.CANVAS_WIDTH / 2, y + 80);
     }
@@ -394,6 +466,18 @@ export class ImageGenerationService {
       : `${summary}…`;
   }
 
+  private setFont(
+    ctx: SKRSContext2D,
+    size: number,
+    weight: "bold" | "normal" = "normal",
+  ) {
+    // Use monospace which is most likely to be available on all systems
+    const fontStyle = weight === "bold" ? `bold ${size}px` : `${size}px`;
+    const fontFamily = "monospace"; // Fallback to system monospace font
+    ctx.font = `${fontStyle} ${fontFamily}`;
+    console.log(`Set font: ${fontStyle} ${fontFamily}`);
+  }
+
   private fitTextToWidth(
     text: string,
     maxWidth: number,
@@ -422,18 +506,29 @@ export class ImageGenerationService {
 
     // Draw "Megy AI" text
     ctx.fillStyle = "#d4af37";
-    ctx.font = "bold 60px Arial";
+    this.setFont(ctx, 60, "bold");
     ctx.textAlign = "center";
-    ctx.fillText("Megy AI", this.CANVAS_WIDTH / 2, bottomY);
+    ctx.textBaseline = "top";
+    try {
+      ctx.fillText("Megy AI", this.CANVAS_WIDTH / 2, bottomY);
+      console.log("✓ Megy AI text drawn");
+    } catch (error) {
+      console.error("Error drawing Megy AI text:", error);
+    }
 
     // Draw website
     ctx.fillStyle = "#ffffff";
-    ctx.font = "32px Arial";
-    ctx.fillText(
-      this.translations[language].website,
-      this.CANVAS_WIDTH / 2,
-      bottomY + 50,
-    );
+    this.setFont(ctx, 32, "normal");
+    try {
+      ctx.fillText(
+        this.translations[language].website,
+        this.CANVAS_WIDTH / 2,
+        bottomY + 50,
+      );
+      console.log("✓ Website text drawn");
+    } catch (error) {
+      console.error("Error drawing website text:", error);
+    }
 
     // Draw QR code
     try {
@@ -510,12 +605,18 @@ export class ImageGenerationService {
 
     // Button text
     ctx.fillStyle = "#000000";
-    ctx.font = "bold 28px Arial";
+    this.setFont(ctx, 28, "bold");
     ctx.textAlign = "center";
-    ctx.fillText(
-      this.translations[language].tryDays,
-      this.CANVAS_WIDTH / 2,
-      buttonY + 40,
-    );
+    ctx.textBaseline = "top";
+    try {
+      ctx.fillText(
+        this.translations[language].tryDays,
+        this.CANVAS_WIDTH / 2,
+        buttonY + 15,
+      );
+      console.log("✓ Button text drawn");
+    } catch (error) {
+      console.error("Error drawing button text:", error);
+    }
   }
 }
