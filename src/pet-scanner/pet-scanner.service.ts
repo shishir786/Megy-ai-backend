@@ -114,6 +114,54 @@ Return ONLY valid JSON (no markdown, no code fences):
 
       const analysisData = JSON.parse(cleanedText);
 
+      // Validate and ensure all required fields are present
+      if (!analysisData.petType) {
+        throw new Error("API response missing petType");
+      }
+      if (
+        !analysisData.compatibility ||
+        !analysisData.compatibility.verdict ||
+        !analysisData.compatibility.description
+      ) {
+        throw new Error("API response missing compatibility data");
+      }
+      if (!analysisData.petHoroscope) {
+        throw new Error("API response missing petHoroscope data");
+      }
+
+      // Ensure petHoroscope has all required fields
+      const petHoroscope = {
+        sunSign: analysisData.petHoroscope.sunSign || "Unknown",
+        traits: analysisData.petHoroscope.traits || [],
+        compatibility:
+          analysisData.petHoroscope.compatibility ||
+          "This pet brings unique energy to your life.",
+        advice:
+          analysisData.petHoroscope.advice ||
+          "Embrace the connection with your pet.",
+      };
+
+      if (
+        !petHoroscope.sunSign ||
+        !petHoroscope.compatibility ||
+        !petHoroscope.advice
+      ) {
+        console.error("Missing required petHoroscope fields:", {
+          received: analysisData.petHoroscope,
+          processed: petHoroscope,
+        });
+        throw new Error(
+          "API response missing required petHoroscope fields: sunSign, compatibility, or advice",
+        );
+      }
+
+      // Save compatibility score must be valid
+      const compatibility = {
+        score: analysisData.compatibility.score || 50,
+        verdict: analysisData.compatibility.verdict,
+        description: analysisData.compatibility.description,
+      };
+
       // Save pet image to public folder
       const imageBuffer = Buffer.from(input.imageBase64, "base64");
       const timestamp = Date.now();
@@ -128,17 +176,23 @@ Return ONLY valid JSON (no markdown, no code fences):
         petImageUrl: `/images/${imageName}`,
         petType: analysisData.petType,
         petName: input.petName,
-        compatibility: analysisData.compatibility,
-        petHoroscope: analysisData.petHoroscope,
+        compatibility,
+        petHoroscope,
         language: input.language,
       });
 
       return petScan;
     } catch (error: any) {
-      console.error(
-        "Gemini Vision API error:",
-        error?.response?.data || error.message,
-      );
+      console.error("Pet analysis error:", {
+        message: error.message,
+        apiResponse: error.response?.data,
+        axiosError: error.isAxiosError,
+      });
+
+      if (error.message.includes("API response missing")) {
+        throw new Error(error.message);
+      }
+
       throw new Error(
         error?.response?.data?.error?.message ||
           error.message ||
