@@ -239,7 +239,6 @@ export class ImageGenerationService {
     horoscopeText: string,
     petName: string,
   ) {
-
     const startY = 950;
     const maxWidth = 900;
     const lineHeight = 45;
