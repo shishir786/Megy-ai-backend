@@ -1,4 +1,4 @@
-import { createCanvas, loadImage, SKRSContext2D, registerFont } from "@napi-rs/canvas";
+import { createCanvas, loadImage, SKRSContext2D } from "@napi-rs/canvas";
 import path from "path";
 import fs from "fs/promises";
 import QRCode from "qrcode";
@@ -15,51 +15,9 @@ interface GenerateShareImageInput {
 export class ImageGenerationService {
   private readonly CANVAS_WIDTH = 1080;
   private readonly CANVAS_HEIGHT = 1920;
-  private fontRegistered = false;
 
   constructor() {
-    this.initializeFonts();
-  }
-
-  private initializeFonts() {
-    if (this.fontRegistered) return;
-
-    try {
-      // Try to register system fonts
-      const fontPaths = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/System/Library/Fonts/Helvetica.ttc", // macOS
-        "C:\\Windows\\Fonts\\arial.ttf", // Windows
-      ];
-
-      for (const fontPath of fontPaths) {
-        try {
-          if (fs.existsSync ? fs.existsSync(fontPath) : false) {
-            registerFont(fontPath, { family: "Arial", weight: "normal" });
-            console.log("✓ Registered font:", fontPath);
-            this.fontRegistered = true;
-            return;
-          }
-        } catch (error) {
-          console.log(`Font ${fontPath} not found, trying next...`);
-        }
-      }
-
-      // Try bold variant
-      try {
-        registerFont("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", {
-          family: "Arial",
-          weight: "bold",
-        });
-        this.fontRegistered = true;
-        console.log("✓ Fallback fonts registered");
-      } catch (error) {
-        console.warn("Could not register fallback fonts");
-      }
-    } catch (error) {
-      console.warn("Font initialization warning:", error instanceof Error ? error.message : String(error));
-    }
+    // Font initialization not needed - using monospace which is always available
   }
 
   // Language-specific translations
