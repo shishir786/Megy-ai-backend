@@ -40,46 +40,24 @@ export class ImageGenerationService {
   };
 
   async generateShareImage(input: GenerateShareImageInput): Promise<string> {
-    console.log("Starting share image generation:", {
-      userId: input.userId,
-      petName: input.petName,
-      petImagePath: input.petImagePath,
-      language: input.language,
-    });
-
     try {
       const canvas = createCanvas(this.CANVAS_WIDTH, this.CANVAS_HEIGHT);
       const ctx = canvas.getContext("2d");
 
-      console.log("✓ Canvas created:", {
-        width: this.CANVAS_WIDTH,
-        height: this.CANVAS_HEIGHT,
-      });
-
       // Draw background (dark starry background)
-      console.log("Drawing background...");
       await this.drawBackground(ctx);
-      console.log("✓ Background drawn");
 
       // Draw title
-      console.log("Drawing title...");
       await this.drawTitle(ctx, input.language);
-      console.log("✓ Title drawn");
 
       // Draw pet image in golden circle
-      console.log("Drawing pet in circle...");
       await this.drawPetInCircle(ctx, input.petImagePath);
-      console.log("✓ Pet in circle drawn");
 
       // Draw horoscope text
-      console.log("Drawing horoscope text...");
       await this.drawHoroscopeText(ctx, input.horoscopeText, input.petName);
-      console.log("✓ Horoscope text drawn");
 
       // Draw branding (logo, QR, call-to-action)
-      console.log("Drawing branding...");
       await this.drawBranding(ctx, input.language);
-      console.log("✓ Branding drawn");
 
       // Save image
       const timestamp = Date.now();
@@ -89,18 +67,11 @@ export class ImageGenerationService {
       try {
         // Ensure the directory exists
         await fs.mkdir(path.dirname(outputPath), { recursive: true });
-        console.log("✓ Output directory ready:", path.dirname(outputPath));
 
         // Convert canvas to PNG buffer
         let buffer: Buffer;
         try {
-          console.log("Converting canvas to buffer...");
           buffer = canvas.toBuffer("image/png");
-          console.log(
-            "✓ Canvas converted to buffer, size:",
-            buffer.length,
-            "bytes",
-          );
         } catch (bufferError) {
           console.error("Canvas toBuffer error:", bufferError);
           throw new Error(
@@ -115,9 +86,7 @@ export class ImageGenerationService {
 
         // Write file with error handling
         try {
-          console.log("Writing file to disk:", outputPath);
           await fs.writeFile(outputPath, buffer);
-          console.log("✓ File written successfully");
         } catch (writeError) {
           console.error("File write error:", {
             path: outputPath,
@@ -129,13 +98,6 @@ export class ImageGenerationService {
           });
           throw writeError;
         }
-
-        console.log(`✓ Share image generated successfully:`, {
-          fileName,
-          size: buffer.length,
-          path: outputPath,
-          url: `/images/${fileName}`,
-        });
 
         return `/images/${fileName}`;
       } catch (error) {
@@ -186,7 +148,6 @@ export class ImageGenerationService {
     language: "English" | "German" | "Slovenian",
   ) {
     const title = this.translations[language].title;
-    console.log("Drawing title:", title);
 
     ctx.fillStyle = "#d4af37"; // Gold color
     this.setFont(ctx, 72, "bold");
@@ -196,7 +157,6 @@ export class ImageGenerationService {
     // Ensure text is visible
     try {
       ctx.fillText(title, this.CANVAS_WIDTH / 2, 80);
-      console.log("✓ Title text filled:", title);
     } catch (error) {
       console.error("Error filling title text:", error);
     }
@@ -208,8 +168,6 @@ export class ImageGenerationService {
     const radius = 300;
 
     try {
-      console.log("Loading pet image from:", petImagePath);
-
       // Load pet image - handle both absolute URLs and local paths
       let imageSource: string;
 
@@ -227,13 +185,7 @@ export class ImageGenerationService {
         imageSource = path.join(process.cwd(), "public", cleanPath);
       }
 
-      console.log("Resolved image source:", imageSource);
-
       const petImage = await loadImage(imageSource);
-      console.log("Pet image loaded successfully:", {
-        width: petImage.width,
-        height: petImage.height,
-      });
 
       // Draw golden circle border
       ctx.strokeStyle = "#d4af37";
@@ -268,7 +220,6 @@ export class ImageGenerationService {
 
       ctx.drawImage(petImage, x, y, scaledWidth, scaledHeight);
       ctx.restore();
-      console.log("✓ Pet image drawn successfully");
     } catch (error) {
       console.error("Failed to load pet image:", {
         path: petImagePath,
@@ -288,10 +239,6 @@ export class ImageGenerationService {
     horoscopeText: string,
     petName: string,
   ) {
-    console.log("Drawing horoscope text:", {
-      textLength: horoscopeText?.length || 0,
-      petName,
-    });
 
     const startY = 950;
     const maxWidth = 900;
@@ -330,7 +277,6 @@ export class ImageGenerationService {
           );
           try {
             ctx.fillText(truncatedLine, this.CANVAS_WIDTH / 2, y);
-            console.log(`Text line ${lineCount}:`, truncatedLine);
           } catch (error) {
             console.error(`Error drawing horoscope line ${lineCount}:`, error);
           }
@@ -340,7 +286,6 @@ export class ImageGenerationService {
 
         try {
           ctx.fillText(line.trim(), this.CANVAS_WIDTH / 2, y);
-          console.log(`Text line ${lineCount}:`, line.trim());
         } catch (error) {
           console.error(`Error drawing horoscope line ${lineCount}:`, error);
         }
@@ -359,7 +304,6 @@ export class ImageGenerationService {
           : line.trim();
       try {
         ctx.fillText(textToRender, this.CANVAS_WIDTH / 2, y);
-        console.log(`Text line ${lineCount}:`, textToRender);
       } catch (error) {
         console.error(`Error drawing horoscope line ${lineCount}:`, error);
       }
@@ -371,8 +315,6 @@ export class ImageGenerationService {
       ctx.fillStyle = "#d4af37";
       ctx.fillText(`- ${petName}`, this.CANVAS_WIDTH / 2, y + 80);
     }
-
-    console.log("✓ Horoscope text rendered:", { lines: lineCount, petName });
   }
 
   private summarizeHoroscopeText(text: string): string {
@@ -433,7 +375,6 @@ export class ImageGenerationService {
     const fontStyle = weight === "bold" ? `bold ${size}px` : `${size}px`;
     const fontFamily = "monospace"; // Fallback to system monospace font
     ctx.font = `${fontStyle} ${fontFamily}`;
-    console.log(`Set font: ${fontStyle} ${fontFamily}`);
   }
 
   private fitTextToWidth(
@@ -469,7 +410,6 @@ export class ImageGenerationService {
     ctx.textBaseline = "top";
     try {
       ctx.fillText("Megy AI", this.CANVAS_WIDTH / 2, bottomY);
-      console.log("✓ Megy AI text drawn");
     } catch (error) {
       console.error("Error drawing Megy AI text:", error);
     }
@@ -483,14 +423,12 @@ export class ImageGenerationService {
         this.CANVAS_WIDTH / 2,
         bottomY + 50,
       );
-      console.log("✓ Website text drawn");
     } catch (error) {
       console.error("Error drawing website text:", error);
     }
 
     // Draw QR code
     try {
-      console.log("Generating QR code...");
       const qrCodeDataUrl = await QRCode.toDataURL("https://www.megy.ai", {
         width: 150,
         margin: 1,
@@ -504,7 +442,6 @@ export class ImageGenerationService {
         throw new Error("QR code generation returned empty data URL");
       }
 
-      console.log("Loading QR code image...");
       const qrImage = await loadImage(qrCodeDataUrl);
       const qrSize = 150;
       const qrX = this.CANVAS_WIDTH - qrSize - 80;
@@ -515,7 +452,6 @@ export class ImageGenerationService {
       ctx.fillRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
 
       ctx.drawImage(qrImage, qrX, qrY, qrSize, qrSize);
-      console.log("✓ QR code drawn successfully");
     } catch (error) {
       console.error("Failed to generate QR code:", {
         error: error instanceof Error ? error.message : String(error),
@@ -572,7 +508,6 @@ export class ImageGenerationService {
         this.CANVAS_WIDTH / 2,
         buttonY + 15,
       );
-      console.log("✓ Button text drawn");
     } catch (error) {
       console.error("Error drawing button text:", error);
     }
