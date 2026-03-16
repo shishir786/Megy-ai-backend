@@ -92,7 +92,11 @@ export class ImageGenerationService {
         try {
           console.log("Converting canvas to buffer...");
           buffer = canvas.toBuffer("image/png");
-          console.log("✓ Canvas converted to buffer, size:", buffer.length, "bytes");
+          console.log(
+            "✓ Canvas converted to buffer, size:",
+            buffer.length,
+            "bytes",
+          );
         } catch (bufferError) {
           console.error("Canvas toBuffer error:", bufferError);
           throw new Error(
@@ -102,9 +106,7 @@ export class ImageGenerationService {
 
         // Verify buffer is not empty
         if (!buffer || buffer.length === 0) {
-          throw new Error(
-            "Canvas buffer is empty - rendering may have failed",
-          );
+          throw new Error("Canvas buffer is empty - rendering may have failed");
         }
 
         // Write file with error handling
@@ -116,7 +118,10 @@ export class ImageGenerationService {
           console.error("File write error:", {
             path: outputPath,
             bufferSize: buffer.length,
-            error: writeError instanceof Error ? writeError.message : String(writeError),
+            error:
+              writeError instanceof Error
+                ? writeError.message
+                : String(writeError),
           });
           throw writeError;
         }
@@ -336,7 +341,7 @@ export class ImageGenerationService {
       ctx.fillStyle = "#d4af37";
       ctx.fillText(`- ${petName}`, this.CANVAS_WIDTH / 2, y + 80);
     }
-    
+
     console.log("✓ Horoscope text rendered:", { lines: lineCount, petName });
   }
 
