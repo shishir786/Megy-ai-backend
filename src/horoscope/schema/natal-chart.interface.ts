@@ -67,6 +67,9 @@ export interface INatalChart extends Document {
     moonInterpretation: string;
     strengths: string[];
     challenges: string[];
+    narrativeFlow: string;
+    futurePrediction: string;
+    actionAdvice: string;
     lifePathAdvice: string;
   };
 

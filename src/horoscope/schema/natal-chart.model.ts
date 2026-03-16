@@ -107,6 +107,9 @@ const natalChartSchema = new Schema<INatalChart>(
       moonInterpretation: { type: String },
       strengths: [{ type: String }],
       challenges: [{ type: String }],
+      narrativeFlow: { type: String },
+      futurePrediction: { type: String },
+      actionAdvice: { type: String },
       lifePathAdvice: { type: String },
     },
 

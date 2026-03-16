@@ -26,6 +26,9 @@ export interface ITarotReading {
     | "relationship_spread"
     | "career_path";
   readings: ICardReading[];
+  spreadNarrative?: string;
+  finalPrediction?: string;
+  finalAdvice?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }

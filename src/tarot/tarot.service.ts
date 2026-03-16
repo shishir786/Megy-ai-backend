@@ -10,6 +10,17 @@ import ApiError from "../utility/api-error.js";
 import { User } from "../users/schema/user.model.js";
 
 type SupportedLanguage = "English" | "German" | "Slovenian";
+type TarotSpreadType =
+  | "three_card"
+  | "celtic_cross"
+  | "relationship_spread"
+  | "career_path";
+
+interface ISpreadSynthesis {
+  spreadNarrative: string;
+  finalPrediction: string;
+  finalAdvice: string;
+}
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_API_URL =
@@ -184,14 +195,7 @@ export class TarotService {
   /**
    * Draw cards for premium spreads
    */
-  static async drawSpread(
-    userId: string,
-    spreadType:
-      | "three_card"
-      | "celtic_cross"
-      | "relationship_spread"
-      | "career_path",
-  ) {
+  static async drawSpread(userId: string, spreadType: TarotSpreadType) {
     try {
       // Check user and premium status
       const user = await User.findById(userId);
@@ -232,12 +236,22 @@ export class TarotService {
         }),
       );
 
+      const spreadSynthesis = await this.generateSpreadSynthesis(
+        randomCards,
+        readings,
+        spreadType,
+        userLanguage,
+      );
+
       // Save reading to database
       const tarotReading = await TarotReading.create({
         userId,
         cards: randomCards.map((c) => c.code),
         spreadType,
         readings,
+        spreadNarrative: spreadSynthesis.spreadNarrative,
+        finalPrediction: spreadSynthesis.finalPrediction,
+        finalAdvice: spreadSynthesis.finalAdvice,
       });
 
       const cardsWithReadings = randomCards.map((card, index) => {
@@ -267,6 +281,9 @@ export class TarotService {
       return {
         _id: tarotReading._id,
         spreadType,
+        spreadNarrative: spreadSynthesis.spreadNarrative,
+        finalPrediction: spreadSynthesis.finalPrediction,
+        finalAdvice: spreadSynthesis.finalAdvice,
         cardImages,
         cards: cardsWithReadings,
         drawnAt: tarotReading.createdAt,
@@ -430,6 +447,221 @@ export class TarotService {
     }
   }
 
+  private static getSpreadLabel(
+    spreadType: TarotSpreadType,
+    language: SupportedLanguage,
+  ): string {
+    const labels = {
+      English: {
+        three_card: "Three-Card Spread",
+        celtic_cross: "Celtic Cross",
+        relationship_spread: "Relationship Spread",
+        career_path: "Career Path Spread",
+      },
+      German: {
+        three_card: "Drei-Karten-Legung",
+        celtic_cross: "Keltisches Kreuz",
+        relationship_spread: "Beziehungslegung",
+        career_path: "Karriereweg-Legung",
+      },
+      Slovenian: {
+        three_card: "Razpored treh kart",
+        celtic_cross: "Keltski križ",
+        relationship_spread: "Ljubezenski razpored",
+        career_path: "Karierni razpored",
+      },
+    } as const;
+
+    return labels[language][spreadType] || spreadType;
+  }
+
+  private static extractModelText(response: any): string {
+    return response?.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim?.();
+  }
+
+  private static parseJsonObject(text: string): any | null {
+    if (!text) {
+      return null;
+    }
+
+    const cleaned = text
+      .replace(/```json\s*/gi, "")
+      .replace(/```\s*/gi, "")
+      .trim();
+
+    const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(jsonMatch[0]);
+    } catch {
+      return null;
+    }
+  }
+
+  private static buildSpreadSynthesisFallback(
+    cards: any[],
+    readings: ICardReading[],
+    spreadType: TarotSpreadType,
+    language: SupportedLanguage,
+  ): ISpreadSynthesis {
+    const topCards = cards
+      .slice(0, 3)
+      .map((card) => card.name)
+      .filter(Boolean);
+    const firstAction = readings[0]?.actionGuidance || "";
+
+    if (language === "German") {
+      return {
+        spreadNarrative: `Diese Legung (${this.getSpreadLabel(spreadType, language)}) zeigt eine verbundene Entwicklung: ${topCards.join(", ")} wirken zusammen und formen einen klaren roten Faden von Vergangenheit über Gegenwart bis zur nächsten Phase.`,
+        finalPrediction:
+          "Wenn du dieser Dynamik bewusst folgst, verdichten sich in den kommenden Wochen Chancen auf Klarheit, Stabilität und einen spürbaren Durchbruch.",
+        finalAdvice:
+          firstAction ||
+          "Richte deine Entscheidungen auf das Wesentliche aus, halte innere Ruhe und handle konsequent in kleinen, klaren Schritten.",
+      };
+    }
+
+    if (language === "Slovenian") {
+      return {
+        spreadNarrative: `Ta razpored (${this.getSpreadLabel(spreadType, language)}) razkriva povezano zgodbo: ${topCards.join(", ")} delujejo skupaj in ustvarjajo jasno zaporedje dogodkov od preteklosti do bližnje prihodnosti.`,
+        finalPrediction:
+          "Če boš sledil_a tej energiji, se v naslednjih tednih odpirajo obdobja večje jasnosti, stabilnosti in konkretnega napredka.",
+        finalAdvice:
+          firstAction ||
+          "Odločitve uskladi s tem, kar je zate res pomembno, ohrani notranji mir in deluj z odločnimi, premišljenimi koraki.",
+      };
+    }
+
+    return {
+      spreadNarrative: `This ${this.getSpreadLabel(spreadType, language)} reveals a connected story: ${topCards.join(", ")} are not isolated signs, but a sequence shaping the flow from past pressure into near-future opportunity.`,
+      finalPrediction:
+        "If you move in alignment with this pattern, the coming weeks are likely to bring clearer direction, stronger momentum, and a tangible breakthrough.",
+      finalAdvice:
+        firstAction ||
+        "Simplify your focus, act with calm consistency, and choose the path that reinforces long-term stability over short-term noise.",
+    };
+  }
+
+  private static async generateSpreadSynthesis(
+    cards: any[],
+    readings: ICardReading[],
+    spreadType: TarotSpreadType,
+    language: SupportedLanguage,
+  ): Promise<ISpreadSynthesis> {
+    if (!cards.length || !readings.length) {
+      return {
+        spreadNarrative: "",
+        finalPrediction: "",
+        finalAdvice: "",
+      };
+    }
+
+    if (!GEMINI_API_KEY) {
+      return this.buildSpreadSynthesisFallback(
+        cards,
+        readings,
+        spreadType,
+        language,
+      );
+    }
+
+    const languageDirective =
+      language === "German"
+        ? "Write in native, professional German."
+        : language === "Slovenian"
+          ? "Write in native, professional Slovenian. Never use literal or broken machine-translation phrasing."
+          : "Write in native, professional English.";
+
+    const spreadData = cards.map((card, index) => ({
+      position:
+        readings[index]?.position || this.getPositionFallback(index, language),
+      cardName: card.name,
+      coreMeaning: card.coreMeaning,
+      keyThemes: card.keyThemes || [],
+      personalMessage: readings[index]?.personalMessage,
+      energeticInsight: readings[index]?.energeticInsight,
+      actionGuidance: readings[index]?.actionGuidance,
+      hiddenPattern: readings[index]?.hiddenPattern,
+    }));
+
+    const prompt = `${languageDirective}
+
+You are an elite tarot storyteller and fortune teller.
+Your task is to synthesize a full spread into one coherent story, not a list of isolated card definitions.
+
+Required style:
+- Mystical, warm, and professional.
+- Sentences must flow naturally and sound like an experienced human reader.
+- Connect cards to each other using cause-and-effect language.
+- Explicitly describe the flow of events (what leads to what).
+- End with a clear "So what?": a concrete prediction and practical guidance.
+
+Hard rules:
+- Do NOT write "Card 1 means..., Card 2 means...".
+- Do NOT use bullet points.
+- Do NOT repeat the same sentence structure.
+- Do NOT mention that you are an AI.
+- Keep each field concise but meaningful.
+
+Return ONLY valid JSON (no markdown, no extra text):
+{
+  "spreadNarrative": "",
+  "finalPrediction": "",
+  "finalAdvice": ""
+}
+
+Context:
+- Spread type: ${this.getSpreadLabel(spreadType, language)}
+- Language: ${language}
+- Cards and current interpretations: ${JSON.stringify(spreadData)}
+`;
+
+    try {
+      const response = await axios.post(
+        `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
+        {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.8,
+            maxOutputTokens: 700,
+          },
+        },
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+
+      const rawText = this.extractModelText(response) || "";
+      const parsed = this.parseJsonObject(rawText);
+
+      const spreadNarrative =
+        parsed?.spreadNarrative?.toString?.().trim?.() || "";
+      const finalPrediction =
+        parsed?.finalPrediction?.toString?.().trim?.() || "";
+      const finalAdvice = parsed?.finalAdvice?.toString?.().trim?.() || "";
+
+      if (spreadNarrative && finalPrediction && finalAdvice) {
+        return { spreadNarrative, finalPrediction, finalAdvice };
+      }
+    } catch (error: any) {
+      console.error(
+        "Tarot spread synthesis error:",
+        error?.response?.status,
+        error?.response?.data || error?.message || error,
+      );
+    }
+
+    return this.buildSpreadSynthesisFallback(
+      cards,
+      readings,
+      spreadType,
+      language,
+    );
+  }
+
   /**
    * Generate dynamic reading based on card, user, and context
    */
@@ -557,8 +789,8 @@ export class TarotService {
     try {
       const languageInstruction =
         language === "German"
-          ? "Übersetze ausschließlich ins Deutsche."
-          : "Prevedi izključno v slovenščino.";
+          ? "Schreibe ausschließlich auf Deutsch in natürlicher, professioneller Sprache."
+          : "Piši izključno v slovenščini v naravnem, profesionalnem in tekočem jeziku.";
 
       const response = await axios.post(
         `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
@@ -567,13 +799,13 @@ export class TarotService {
             {
               parts: [
                 {
-                  text: `${languageInstruction}\n\nTranslate the following ${contextLabel} for a tarot app. Preserve tone and meaning. Return only the translated text, with no quotes, no markdown, and no extra explanation.\n\nText:\n${text}`,
+                  text: `${languageInstruction}\n\nLocalize the following ${contextLabel} for a premium tarot app.\nRequirements:\n- Preserve the exact meaning and mystical tone.\n- Rewrite naturally like a skilled native copywriter, not literal machine translation.\n- Keep grammar elegant and fluent.\n- Output one polished paragraph or sentence only.\n- No quotes, no markdown, no explanations.\n\nText:\n${text}`,
                 },
               ],
             },
           ],
           generationConfig: {
-            temperature: 0.2,
+            temperature: 0.55,
             maxOutputTokens: 300,
           },
         },
@@ -791,30 +1023,30 @@ export class TarotService {
         personalMessage = this.pickVariant(
           position
             ? [
-                `${position}: ${baseMessage} ${coreMeaning} se kažejo na tem področju.`,
-                `${position}: ${baseMessage} Na tem področju se zdaj močno izražajo ${coreMeaning}.`,
-                `${position}: ${baseMessage} Tukaj se odpira prostor za ${coreMeaning}.`,
+                `${position}: ${baseMessage} V tej sferi se zdaj jasno odpira tema »${coreMeaning}«.`,
+                `${position}: ${baseMessage} Ta položaj osvetljuje energijo »${coreMeaning}« in njen vpliv nate.`,
+                `${position}: ${baseMessage} Tukaj se najmočneje pokaže sporočilo »${coreMeaning}«.`,
               ]
             : [
-                `${baseMessage} V tvoji trenutni situaciji to nakazuje, da se ${coreMeaning} oblikujejo.`,
-                `${baseMessage} Prav zdaj se v tvojem življenju prebujajo ${coreMeaning}.`,
-                `${baseMessage} Ta trenutek kaže, da ${coreMeaning} postajajo vse močnejši.`,
+                `${baseMessage} V tvoji trenutni situaciji se kot osrednja nit kaže »${coreMeaning}«.`,
+                `${baseMessage} Prav zdaj v tvoje življenje vstopa energija »${coreMeaning}« z večjo močjo.`,
+                `${baseMessage} Ta trenutek potrjuje, da se proces »${coreMeaning}« jasno razvija.`,
               ],
         );
         energeticInsight = this.pickVariant([
-          `Globlji vzorec tukaj kaže, da ${coreMeaning}. To je tvoje povabilo, da zdaj prepoznaš to resnico.`,
-          `Pod površjem delujejo ${coreMeaning}. Zdaj je čas, da jih jasno prepoznaš.`,
-          `Energijsko ozadje razkriva ${coreMeaning}. Dovoli si videti, kaj se v resnici odpira.`,
+          `Globlji vzorec tukaj razkriva energijo »${coreMeaning}«. To je povabilo, da prepoznaš, kaj je resnično pripravljeno na premik.`,
+          `Pod površjem deluje tema »${coreMeaning}«, ki usmerja dogodke bolj, kot je videti na prvi pogled.`,
+          `Energijsko ozadje kaže na »${coreMeaning}«; ko to jasno prepoznaš, dobiš več notranje jasnosti in moči.`,
         ]);
         actionGuidance = this.pickVariant([
-          `Svoje naslednje korake uskladi s tem, da ${baseMessage.toLowerCase()}. Ta energija te vabi, da se nasloniš na ${coreMeaning}.`,
-          `Naj te pri naslednjem koraku vodi to, da ${baseMessage.toLowerCase()}. Zaupaj energiji ${coreMeaning}.`,
-          `Deluj tako, da ${baseMessage.toLowerCase()}. Ob tem se opiraj na ${coreMeaning}.`,
+          `Naslednji korak uskladi s sporočilom karte: ${baseMessage.toLowerCase()} Pri odločitvah se opiraj na energijo »${coreMeaning}«.`,
+          `Deluj mirno in odločno: ${baseMessage.toLowerCase()} Naj te pri tem vodi tema »${coreMeaning}«.`,
+          `Za najboljši napredek ostani zvest_a sporočilu »${coreMeaning}« in ga pretvori v konkreten, vsakodneven korak.`,
         ]);
         hiddenPattern = this.pickVariant([
-          `Onkraj očitnega ${coreMeaning} delujejo kot neviden tok. Ko to priznaš, se tvoja rast pospeši.`,
-          `Za vidnimi dogodki tiho delujejo ${coreMeaning}. Ko to prepoznaš, se začne premik.`,
-          `V ozadju se plete nežen vzorec ${coreMeaning}. Zavedanje tega ti pomaga hitreje napredovati.`,
+          `Onkraj očitnega deluje neviden tok »${coreMeaning}«; ko ga ozavestiš, se odpre hitrejši napredek.`,
+          `Za vidnimi dogodki se tiho plete vzorec »${coreMeaning}«, ki povezuje tvoje odločitve z dolgoročnim izidom.`,
+          `V ozadju se gradi subtilna dinamika »${coreMeaning}«; zavedanje tega ti pomaga delovati bolj modro in pravočasno.`,
         ]);
         break;
 
@@ -1034,9 +1266,37 @@ export class TarotService {
             ),
           );
 
+          const [spreadNarrative, finalPrediction, finalAdvice] =
+            await Promise.all([
+              reading.spreadNarrative
+                ? this.translateTextWithAI(
+                    reading.spreadNarrative,
+                    userLanguage,
+                    "tarot spread narrative",
+                  )
+                : reading.spreadNarrative,
+              reading.finalPrediction
+                ? this.translateTextWithAI(
+                    reading.finalPrediction,
+                    userLanguage,
+                    "tarot final prediction",
+                  )
+                : reading.finalPrediction,
+              reading.finalAdvice
+                ? this.translateTextWithAI(
+                    reading.finalAdvice,
+                    userLanguage,
+                    "tarot final advice",
+                  )
+                : reading.finalAdvice,
+            ]);
+
           return {
             ...reading,
             readings: localizedReadings,
+            spreadNarrative,
+            finalPrediction,
+            finalAdvice,
           };
         }),
       );
@@ -1083,9 +1343,38 @@ export class TarotService {
         ),
       );
 
+      const [spreadNarrative, finalPrediction, finalAdvice] = await Promise.all(
+        [
+          reading.spreadNarrative
+            ? this.translateTextWithAI(
+                reading.spreadNarrative,
+                userLanguage,
+                "tarot spread narrative",
+              )
+            : reading.spreadNarrative,
+          reading.finalPrediction
+            ? this.translateTextWithAI(
+                reading.finalPrediction,
+                userLanguage,
+                "tarot final prediction",
+              )
+            : reading.finalPrediction,
+          reading.finalAdvice
+            ? this.translateTextWithAI(
+                reading.finalAdvice,
+                userLanguage,
+                "tarot final advice",
+              )
+            : reading.finalAdvice,
+        ],
+      );
+
       return {
         ...reading,
         readings: localizedReadings,
+        spreadNarrative,
+        finalPrediction,
+        finalAdvice,
       };
     } catch (error) {
       throw error;

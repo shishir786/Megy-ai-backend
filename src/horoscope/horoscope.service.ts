@@ -23,8 +23,29 @@ export class HoroscopeService {
     // Check if already generated
     const existing = await NatalChart.findOne({ userId });
     if (existing) {
+      const currentInterpretation = existing.toObject()?.interpretation || {};
+      const normalized = this.normalizeInterpretationFields(
+        existing.toObject(),
+      );
+      const normalizedInterpretation = normalized.interpretation || {};
+
+      if (
+        JSON.stringify(currentInterpretation) !==
+        JSON.stringify(normalizedInterpretation)
+      ) {
+        existing.set("interpretation", normalizedInterpretation);
+        await existing.save();
+      }
+
       return existing;
     }
+
+    const languageStyleInstruction =
+      input.language === "German"
+        ? "Write all narrative text in native, polished, professional German. Never use literal machine-translation phrasing."
+        : input.language === "Slovenian"
+          ? "Write all narrative text in native, polished, professional Slovenian. Sentences must flow naturally and sound like an expert astrologer, never like a machine translation."
+          : "Write all narrative text in native, polished, professional English.";
 
     const prompt = `Generate a detailed natal chart and horoscope for the following user:
 Name: ${input.fullname}
@@ -34,6 +55,14 @@ Date of Birth: ${input.dateOfBirth}
 Time of Birth: ${input.timeOfBirth}
 
 IMPORTANT: Generate all interpretations, descriptions, and text content in ${input.language}. All text fields including coreSummary, interpretations, strengths, challenges, lifePathAdvice, and influence descriptions must be in ${input.language}.
+${languageStyleInstruction}
+
+Narrative quality requirements:
+- Do not produce isolated definitions.
+- Build connected interpretation: explain how placements interact and what sequence of events they create.
+- Use synthesis language (e.g., "because X combines with Y, Z is likely to unfold").
+- End with a clear "So what?": one concrete future prediction and one practical advice statement.
+- Keep tone mystical, warm, and professional.
 
 You MUST return the result as valid JSON only (no markdown, no code fences, no extra text). Use this exact structure:
 {
@@ -92,6 +121,9 @@ You MUST return the result as valid JSON only (no markdown, no code fences, no e
     "moonInterpretation": "",
     "strengths": [],
     "challenges": [],
+    "narrativeFlow": "",
+    "futurePrediction": "",
+    "actionAdvice": "",
     "lifePathAdvice": ""
   },
   "cosmicInsights": [
@@ -139,6 +171,8 @@ You MUST return the result as valid JSON only (no markdown, no code fences, no e
         throw new Error("Failed to parse Gemini response as JSON");
       }
 
+      chartData = this.normalizeInterpretationFields(chartData);
+
       // Save to DB
       const natalChart = await NatalChart.create({
         userId,
@@ -158,6 +192,50 @@ You MUST return the result as valid JSON only (no markdown, no code fences, no e
           "Gemini API call failed",
       );
     }
+  }
+
+  private normalizeInterpretationFields(chartData: any): any {
+    chartData = chartData || {};
+    chartData.interpretation = chartData.interpretation || {};
+
+    chartData.interpretation.coreSummary =
+      chartData.interpretation.coreSummary || "";
+    chartData.interpretation.ascendantInterpretation =
+      chartData.interpretation.ascendantInterpretation || "";
+    chartData.interpretation.sunInterpretation =
+      chartData.interpretation.sunInterpretation || "";
+    chartData.interpretation.moonInterpretation =
+      chartData.interpretation.moonInterpretation || "";
+    chartData.interpretation.strengths = Array.isArray(
+      chartData.interpretation.strengths,
+    )
+      ? chartData.interpretation.strengths
+      : [];
+    chartData.interpretation.challenges = Array.isArray(
+      chartData.interpretation.challenges,
+    )
+      ? chartData.interpretation.challenges
+      : [];
+
+    chartData.interpretation.narrativeFlow =
+      chartData.interpretation.narrativeFlow ||
+      chartData.interpretation.coreSummary ||
+      "";
+    chartData.interpretation.futurePrediction =
+      chartData.interpretation.futurePrediction ||
+      chartData.interpretation.lifePathAdvice ||
+      "";
+    chartData.interpretation.actionAdvice =
+      chartData.interpretation.actionAdvice ||
+      chartData.interpretation.lifePathAdvice ||
+      "";
+    chartData.interpretation.lifePathAdvice =
+      chartData.interpretation.lifePathAdvice ||
+      chartData.interpretation.actionAdvice ||
+      chartData.interpretation.futurePrediction ||
+      "";
+
+    return chartData;
   }
 
   // Get full natal chart from DB
