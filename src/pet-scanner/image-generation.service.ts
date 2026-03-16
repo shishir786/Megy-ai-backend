@@ -59,10 +59,20 @@ export class ImageGenerationService {
     const fileName = `share_${input.userId}_${timestamp}.png`;
     const outputPath = path.join(process.cwd(), "public", "images", fileName);
 
-    const buffer = canvas.toBuffer("image/png");
-    await fs.writeFile(outputPath, buffer);
-
-    return `/images/${fileName}`;
+    try {
+      const buffer = canvas.toBuffer("image/png");
+      await fs.writeFile(outputPath, buffer);
+      console.log(`✓ Share image generated: ${fileName}`);
+      return `/images/${fileName}`;
+    } catch (error) {
+      console.error("Failed to write share image to disk:", {
+        path: outputPath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw new Error(
+        `Failed to save generated image: ${error instanceof Error ? error.message : "Unknown error"}`,
+      );
+    }
   }
 
   private async drawBackground(ctx: SKRSContext2D) {
@@ -107,9 +117,24 @@ export class ImageGenerationService {
     const radius = 300;
 
     try {
-      // Load pet image
-      const fullPath = path.join(process.cwd(), "public", petImagePath);
-      const petImage = await loadImage(fullPath);
+      // Load pet image - handle both absolute URLs and local paths
+      let imageSource: string;
+
+      if (
+        petImagePath.startsWith("http://") ||
+        petImagePath.startsWith("https://")
+      ) {
+        // URL image - use directly
+        imageSource = petImagePath;
+      } else {
+        // Local path - remove leading slash and construct full path
+        const cleanPath = petImagePath.startsWith("/")
+          ? petImagePath.slice(1)
+          : petImagePath;
+        imageSource = path.join(process.cwd(), "public", cleanPath);
+      }
+
+      const petImage = await loadImage(imageSource);
 
       // Draw golden circle border
       ctx.strokeStyle = "#d4af37";
@@ -145,7 +170,10 @@ export class ImageGenerationService {
       ctx.drawImage(petImage, x, y, scaledWidth, scaledHeight);
       ctx.restore();
     } catch (error) {
-      console.error("Failed to load pet image:", error);
+      console.error("Failed to load pet image:", {
+        path: petImagePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
       // Draw placeholder circle
       ctx.fillStyle = "#333";
       ctx.beginPath();

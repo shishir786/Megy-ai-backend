@@ -101,6 +101,22 @@ export const generateShareImage = async (req: Request, res: Response) => {
       return res.status(404).json({ error: "Pet scan not found" });
     }
 
+    if (!petScan.petImageUrl) {
+      console.warn("Pet scan missing petImageUrl:", {
+        scanId,
+        userId: user._id,
+      });
+      return res
+        .status(400)
+        .json({ error: "Pet image URL not found in scan data" });
+    }
+
+    console.log("Generating share image for:", {
+      scanId,
+      petImageUrl: petScan.petImageUrl,
+      language,
+    });
+
     // Generate share image
     const shareImageUrl = await imageGenerationService.generateShareImage({
       petImagePath: petScan.petImageUrl,
@@ -117,6 +133,8 @@ export const generateShareImage = async (req: Request, res: Response) => {
     // Update pet scan with share image URL
     petScan.shareImageUrl = shareImageUrl;
     await petScan.save();
+
+    console.log("✓ Share image generated successfully:", shareImageUrl);
 
     res.status(200).json({
       shareImageUrl,
