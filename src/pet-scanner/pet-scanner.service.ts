@@ -16,6 +16,55 @@ interface AnalyzePetInput {
 }
 
 export class PetScannerService {
+  private normalizeParagraph(text: string): string {
+    const cleaned = (text || "")
+      .replace(/\bCard\s*\d+\b\s*[:\-]?/gi, "")
+      .replace(/\bKarta\s*\d+\b\s*[:\-]?/gi, "")
+      .replace(/\bKarte\s*\d+\b\s*[:\-]?/gi, "")
+      .replace(/(^|\n)\s*[-*•]\s+/g, "$1")
+      .replace(/(^|\n)\s*\d+[\.)]\s+/g, "$1")
+      .replace(/\n+/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+
+    if (!cleaned) {
+      return "";
+    }
+
+    return /[.!?…]$/.test(cleaned) ? cleaned : `${cleaned}.`;
+  }
+
+  private clampCompatibilityScore(score: any): number {
+    const value = Number(score);
+    if (!Number.isFinite(value)) {
+      return 50;
+    }
+    return Math.max(0, Math.min(100, Math.round(value)));
+  }
+
+  private normalizeVerdict(
+    verdict: any,
+    score: number,
+  ): "excellent" | "good" | "neutral" | "challenging" {
+    const normalized = String(verdict || "")
+      .trim()
+      .toLowerCase();
+
+    if (
+      normalized === "excellent" ||
+      normalized === "good" ||
+      normalized === "neutral" ||
+      normalized === "challenging"
+    ) {
+      return normalized;
+    }
+
+    if (score >= 80) return "excellent";
+    if (score >= 60) return "good";
+    if (score >= 40) return "neutral";
+    return "challenging";
+  }
+
   // Analyze pet compatibility with user's horoscope
   async analyzePet(input: AnalyzePetInput): Promise<any> {
     // Get user's natal chart
@@ -37,10 +86,10 @@ User's Astrological Profile:
 
     const languageInstruction =
       input.language === "German"
-        ? "Antworten Sie auf Deutsch."
+        ? "Antworten Sie auf Deutsch in natürlicher, professioneller Sprache."
         : input.language === "Slovenian"
-          ? "Odgovorite v slovenščini."
-          : "Respond in English.";
+          ? "Odgovorite v slovenščini v naravnem, profesionalnem in tekočem jeziku."
+          : "Respond in polished, professional English.";
 
     const prompt = `${languageInstruction}
 
@@ -48,14 +97,21 @@ Analyze this pet image and provide astrological compatibility analysis with the 
 
 ${userContext}
 
+System storytelling requirements:
+- Write like a real spiritual reader, not a checklist generator.
+- Use cohesive narrative synthesis: connect the pet's energy, the user's chart, current emotional dynamic, and near-future trajectory.
+- The interpretation must be engaging and read as one fluid story.
+- No bullet points, no numbered lists, and no headers in any narrative text fields.
+- All narrative fields must be complete sentences with no cut-offs.
+
 Based on the pet's appearance, energy, and characteristics visible in the image, provide:
-1. Pet type (dog, cat, etc.)
-2. Estimated zodiac sign that best matches this pet's energy
-3. Compatibility score (0-100) with the user's astrological profile
-4. Compatibility verdict: MUST be exactly one of these English values: "excellent" (80-100), "good" (60-79), "neutral" (40-59), or "challenging" (0-39)
-5. Detailed compatibility description (use the requested language)
-6. 3-5 key personality traits of this pet (use the requested language)
-7. Specific advice for the user on caring for this pet based on astrological compatibility (use the requested language)
+- Pet type (dog, cat, etc.)
+- Estimated zodiac sign that best matches this pet's energy
+- Compatibility score (0-100) with the user's astrological profile
+- Compatibility verdict: MUST be exactly one of these English values: "excellent" (80-100), "good" (60-79), "neutral" (40-59), or "challenging" (0-39)
+- Detailed compatibility story in one cohesive paragraph (use the requested language)
+- 3-5 key personality traits of this pet (use the requested language)
+- Specific advice in one cohesive paragraph (use the requested language)
 
 IMPORTANT: The "verdict" field MUST be in English (excellent/good/neutral/challenging), but all text descriptions should be in ${input.language}.
 
@@ -92,6 +148,10 @@ Return ONLY valid JSON (no markdown, no code fences):
               ],
             },
           ],
+          generationConfig: {
+            temperature: 0.75,
+            maxOutputTokens: 1000,
+          },
         },
         {
           headers: { "Content-Type": "application/json" },
@@ -132,13 +192,18 @@ Return ONLY valid JSON (no markdown, no code fences):
       // Ensure petHoroscope has all required fields
       const petHoroscope = {
         sunSign: analysisData.petHoroscope.sunSign || "Unknown",
-        traits: analysisData.petHoroscope.traits || [],
-        compatibility:
+        traits: Array.isArray(analysisData.petHoroscope.traits)
+          ? analysisData.petHoroscope.traits
+          : [],
+        compatibility: this.normalizeParagraph(
           analysisData.petHoroscope.compatibility ||
-          "This pet brings unique energy to your life.",
-        advice:
+            analysisData.compatibility.description ||
+            "This pet brings unique energy to your life.",
+        ),
+        advice: this.normalizeParagraph(
           analysisData.petHoroscope.advice ||
-          "Embrace the connection with your pet.",
+            "Embrace the connection with your pet.",
+        ),
       };
 
       if (
@@ -156,10 +221,20 @@ Return ONLY valid JSON (no markdown, no code fences):
       }
 
       // Save compatibility score must be valid
+      const clampedScore = this.clampCompatibilityScore(
+        analysisData.compatibility.score,
+      );
       const compatibility = {
-        score: analysisData.compatibility.score || 50,
-        verdict: analysisData.compatibility.verdict,
-        description: analysisData.compatibility.description,
+        score: clampedScore,
+        verdict: this.normalizeVerdict(
+          analysisData.compatibility.verdict,
+          clampedScore,
+        ),
+        description: this.normalizeParagraph(
+          analysisData.compatibility.description ||
+            petHoroscope.compatibility ||
+            petHoroscope.advice,
+        ),
       };
 
       // Save pet image to public folder

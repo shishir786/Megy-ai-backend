@@ -20,6 +20,7 @@ interface ISpreadSynthesis {
   spreadNarrative: string;
   finalPrediction: string;
   finalAdvice: string;
+  unifiedInterpretation: string;
 }
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -252,6 +253,7 @@ export class TarotService {
         spreadNarrative: spreadSynthesis.spreadNarrative,
         finalPrediction: spreadSynthesis.finalPrediction,
         finalAdvice: spreadSynthesis.finalAdvice,
+        unifiedInterpretation: spreadSynthesis.unifiedInterpretation,
       });
 
       const cardsWithReadings = randomCards.map((card, index) => {
@@ -280,12 +282,12 @@ export class TarotService {
 
       return {
         _id: tarotReading._id,
+        cardImages,
         spreadType,
         spreadNarrative: spreadSynthesis.spreadNarrative,
         finalPrediction: spreadSynthesis.finalPrediction,
         finalAdvice: spreadSynthesis.finalAdvice,
-        cardImages,
-        cards: cardsWithReadings,
+        unifiedInterpretation: spreadSynthesis.unifiedInterpretation,
         drawnAt: tarotReading.createdAt,
       };
     } catch (error) {
@@ -501,9 +503,62 @@ export class TarotService {
     }
   }
 
+  private static ensureSentenceBoundary(text: string): string {
+    const trimmed = (text || "").trim();
+    if (!trimmed) {
+      return "";
+    }
+
+    if (/[.!?…]$/.test(trimmed)) {
+      return trimmed;
+    }
+
+    return `${trimmed}.`;
+  }
+
+  private static removeListPatterns(text: string): string {
+    if (!text) {
+      return "";
+    }
+
+    return text
+      .replace(/\bCard\s*\d+\b\s*[:\-]?/gi, "")
+      .replace(/\bKarta\s*\d+\b\s*[:\-]?/gi, "")
+      .replace(/\bKarte\s*\d+\b\s*[:\-]?/gi, "")
+      .replace(/\bKartica\s*\d+\b\s*[:\-]?/gi, "")
+      .replace(/(^|\n)\s*[-*•]\s+/g, "$1")
+      .replace(/(^|\n)\s*\d+[\.)]\s+/g, "$1")
+      .replace(/\n+/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
+  private static normalizeUnifiedNarrative(text: string): string {
+    const noList = this.removeListPatterns(text);
+    const noHeaders = noList
+      .replace(/\b(Introduction|Summary|Advice|Prediction)\s*:\s*/gi, "")
+      .replace(/\b(Uvod|Povzetek|Nasvet|Napoved)\s*:\s*/gi, "")
+      .replace(/\b(Einleitung|Zusammenfassung|Rat|Vorhersage)\s*:\s*/gi, "");
+    const singleParagraph = noHeaders.replace(/\s*\n\s*/g, " ").trim();
+    return this.ensureSentenceBoundary(singleParagraph);
+  }
+
+  private static composeUnifiedInterpretation(
+    spreadNarrative: string,
+    finalPrediction: string,
+    finalAdvice: string,
+  ): string {
+    return this.normalizeUnifiedNarrative(
+      [spreadNarrative, finalPrediction, finalAdvice]
+        .map((value) => this.ensureSentenceBoundary(value))
+        .filter(Boolean)
+        .join(" "),
+    );
+  }
+
   private static buildSpreadSynthesisFallback(
     cards: any[],
-    readings: ICardReading[],
+    _readings: ICardReading[],
     spreadType: TarotSpreadType,
     language: SupportedLanguage,
   ): ISpreadSynthesis {
@@ -511,7 +566,6 @@ export class TarotService {
       .slice(0, 3)
       .map((card) => card.name)
       .filter(Boolean);
-    const firstAction = readings[0]?.actionGuidance || "";
 
     if (language === "German") {
       return {
@@ -519,8 +573,12 @@ export class TarotService {
         finalPrediction:
           "Wenn du dieser Dynamik bewusst folgst, verdichten sich in den kommenden Wochen Chancen auf Klarheit, Stabilität und einen spürbaren Durchbruch.",
         finalAdvice:
-          firstAction ||
           "Richte deine Entscheidungen auf das Wesentliche aus, halte innere Ruhe und handle konsequent in kleinen, klaren Schritten.",
+        unifiedInterpretation: this.composeUnifiedInterpretation(
+          `Diese Legung (${this.getSpreadLabel(spreadType, language)}) zeigt eine verbundene Entwicklung: ${topCards.join(", ")} wirken zusammen und formen einen klaren roten Faden von Vergangenheit über Gegenwart bis zur nächsten Phase.`,
+          "Wenn du dieser Dynamik bewusst folgst, verdichten sich in den kommenden Wochen Chancen auf Klarheit, Stabilität und einen spürbaren Durchbruch.",
+          "Richte deine Entscheidungen auf das Wesentliche aus, halte innere Ruhe und handle konsequent in kleinen, klaren Schritten.",
+        ),
       };
     }
 
@@ -530,8 +588,12 @@ export class TarotService {
         finalPrediction:
           "Če boš sledil_a tej energiji, se v naslednjih tednih odpirajo obdobja večje jasnosti, stabilnosti in konkretnega napredka.",
         finalAdvice:
-          firstAction ||
           "Odločitve uskladi s tem, kar je zate res pomembno, ohrani notranji mir in deluj z odločnimi, premišljenimi koraki.",
+        unifiedInterpretation: this.composeUnifiedInterpretation(
+          `Ta razpored (${this.getSpreadLabel(spreadType, language)}) razkriva povezano zgodbo: ${topCards.join(", ")} delujejo skupaj in ustvarjajo jasno zaporedje dogodkov od preteklosti do bližnje prihodnosti.`,
+          "Če boš sledil_a tej energiji, se v naslednjih tednih odpirajo obdobja večje jasnosti, stabilnosti in konkretnega napredka.",
+          "Odločitve uskladi s tem, kar je zate res pomembno, ohrani notranji mir in deluj z odločnimi, premišljenimi koraki.",
+        ),
       };
     }
 
@@ -540,8 +602,12 @@ export class TarotService {
       finalPrediction:
         "If you move in alignment with this pattern, the coming weeks are likely to bring clearer direction, stronger momentum, and a tangible breakthrough.",
       finalAdvice:
-        firstAction ||
         "Simplify your focus, act with calm consistency, and choose the path that reinforces long-term stability over short-term noise.",
+      unifiedInterpretation: this.composeUnifiedInterpretation(
+        `This ${this.getSpreadLabel(spreadType, language)} reveals a connected story: ${topCards.join(", ")} are not isolated signs, but a sequence shaping the flow from past pressure into near-future opportunity.`,
+        "If you move in alignment with this pattern, the coming weeks are likely to bring clearer direction, stronger momentum, and a tangible breakthrough.",
+        "Simplify your focus, act with calm consistency, and choose the path that reinforces long-term stability over short-term noise.",
+      ),
     };
   }
 
@@ -556,6 +622,7 @@ export class TarotService {
         spreadNarrative: "",
         finalPrediction: "",
         finalAdvice: "",
+        unifiedInterpretation: "",
       };
     }
 
@@ -579,39 +646,38 @@ export class TarotService {
       position:
         readings[index]?.position || this.getPositionFallback(index, language),
       cardName: card.name,
-      coreMeaning: card.coreMeaning,
-      keyThemes: card.keyThemes || [],
-      personalMessage: readings[index]?.personalMessage,
-      energeticInsight: readings[index]?.energeticInsight,
-      actionGuidance: readings[index]?.actionGuidance,
-      hiddenPattern: readings[index]?.hiddenPattern,
     }));
+
+    const tarotSystemPrompt = `1. Unified Narrative: The AI must NOT describe cards individually. It is strictly forbidden to use headers like 'Card 1' or 'Card 2'.
+2. Storytelling Synthesis: The AI must take all the cards that were opened and weave them into a single, continuous, and fluid story. The meaning of one card must flow into the next.
+3. Professional Slovenian: The tone must be mystical, spiritual, and professional. Ensure sentences are natural and not machine-translated.
+4. No Cut-offs: Adjust the 'Max Tokens' (response length) so the text never ends in the middle of a sentence.
+5. Pet Scan: Apply the same storytelling logic here—analyze the animal's energy in one cohesive paragraph.`;
 
     const prompt = `${languageDirective}
 
-You are an elite tarot storyteller and fortune teller.
-Your task is to synthesize a full spread into one coherent story, not a list of isolated card definitions.
+SYSTEM PROMPT FOR TAROT SECTION:
+${tarotSystemPrompt}
 
-Required style:
-- Mystical, warm, and professional.
-- Sentences must flow naturally and sound like an experienced human reader.
-- Connect cards to each other using cause-and-effect language.
-- Explicitly describe the flow of events (what leads to what).
-- End with a clear "So what?": a concrete prediction and practical guidance.
+No bullet points, no numbers, and no headers in the generated reading text. Write like a human prophet in one continuous, engaging paragraph that shows the big picture.
 
-Hard rules:
-- Do NOT write "Card 1 means..., Card 2 means...".
-- Do NOT use bullet points.
-- Do NOT repeat the same sentence structure.
-- Do NOT mention that you are an AI.
-- Keep each field concise but meaningful.
+You are an elite tarot storyteller and fortune teller. Synthesize the entire spread into one compelling prophecy that keeps the user emotionally engaged and eager to return daily.
 
 Return ONLY valid JSON (no markdown, no extra text):
 {
   "spreadNarrative": "",
   "finalPrediction": "",
-  "finalAdvice": ""
+  "finalAdvice": "",
+  "unifiedInterpretation": ""
 }
+
+Field rules:
+- spreadNarrative: connected synthesis of all cards.
+- finalPrediction: clear forecast sentence(s).
+- finalAdvice: practical spiritual guidance sentence(s).
+- unifiedInterpretation: one single flowing paragraph that merges spreadNarrative + prediction + advice.
+- Every field must contain complete, polished sentences.
+- Do not include labels like "Card 1", "Card 2", "Karta 1", "Karte 1".
 
 Context:
 - Spread type: ${this.getSpreadLabel(spreadType, language)}
@@ -626,7 +692,7 @@ Context:
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             temperature: 0.8,
-            maxOutputTokens: 700,
+            maxOutputTokens: 1200,
           },
         },
         {
@@ -638,13 +704,33 @@ Context:
       const parsed = this.parseJsonObject(rawText);
 
       const spreadNarrative =
-        parsed?.spreadNarrative?.toString?.().trim?.() || "";
+        this.normalizeUnifiedNarrative(
+          parsed?.spreadNarrative?.toString?.().trim?.() || "",
+        ) || "";
       const finalPrediction =
-        parsed?.finalPrediction?.toString?.().trim?.() || "";
-      const finalAdvice = parsed?.finalAdvice?.toString?.().trim?.() || "";
+        this.normalizeUnifiedNarrative(
+          parsed?.finalPrediction?.toString?.().trim?.() || "",
+        ) || "";
+      const finalAdvice =
+        this.normalizeUnifiedNarrative(
+          parsed?.finalAdvice?.toString?.().trim?.() || "",
+        ) || "";
+      const unifiedInterpretation = this.normalizeUnifiedNarrative(
+        parsed?.unifiedInterpretation?.toString?.().trim?.() ||
+          this.composeUnifiedInterpretation(
+            spreadNarrative,
+            finalPrediction,
+            finalAdvice,
+          ),
+      );
 
       if (spreadNarrative && finalPrediction && finalAdvice) {
-        return { spreadNarrative, finalPrediction, finalAdvice };
+        return {
+          spreadNarrative,
+          finalPrediction,
+          finalAdvice,
+          unifiedInterpretation,
+        };
       }
     } catch (error: any) {
       console.error(
@@ -697,29 +783,7 @@ Context:
       return englishReading;
     }
 
-    const [localizedBaseMessage, localizedCoreMeaning, localizedKeyThemes] =
-      await Promise.all([
-        this.translateTextWithAI(
-          card.foundationalGuidance,
-          language,
-          "tarot foundational guidance",
-        ),
-        this.translateTextWithAI(
-          card.coreMeaning,
-          language,
-          "tarot core meaning",
-        ),
-        this.translateThemesWithAI(card.keyThemes || [], language),
-      ]);
-
-    return this.buildLocalizedReading(
-      card,
-      position,
-      localizedBaseMessage,
-      localizedCoreMeaning,
-      localizedKeyThemes,
-      language,
-    );
+    return this.localizeReadingWithAI(englishReading, language, []);
   }
 
   private static async localizeReadingWithAI(
@@ -973,7 +1037,7 @@ Context:
     );
   }
 
-  private static buildLocalizedReading(
+  static buildLocalizedReading(
     card: any,
     position: string | undefined,
     baseMessage: string,
@@ -1170,33 +1234,33 @@ Context:
     position?: string,
     readingType: string = "personal",
   ): string {
-    const baseMessage = card.foundationalGuidance;
-    const coreMeaning = card.coreMeaning;
+    const cardName = card?.name || "this card";
+    const energy = `the archetypal energy of ${cardName}`;
 
     let adapted = "";
 
     switch (readingType) {
       case "personal":
-        adapted = `${baseMessage} In your current situation, this suggests ${coreMeaning.toLowerCase()} is taking form.`;
+        adapted = `In your current situation, ${energy} is becoming active and shaping the emotional tone of this phase.`;
         if (position) {
-          adapted = `${position}: ${baseMessage} ${coreMeaning.toLowerCase()} is manifesting in this area.`;
+          adapted = `${position}: ${energy} is manifesting clearly in this area of your life.`;
         }
         break;
 
       case "insight":
-        adapted = `The deeper pattern here shows that ${coreMeaning.toLowerCase()}. This is your invitation to recognize this truth now.`;
+        adapted = `At a deeper level, ${energy} reveals what is driving events beneath the surface and invites conscious awareness.`;
         break;
 
       case "action":
-        adapted = `Align your next steps with ${baseMessage.toLowerCase()}. This energy invites you to lean into ${coreMeaning.toLowerCase()}.`;
+        adapted = `Align your next steps with ${energy}, choosing clear and grounded action over impulsive reactions.`;
         break;
 
       case "pattern":
-        adapted = `Beyond what meets the eye: ${coreMeaning.toLowerCase()} operates as an invisible current. Acknowledging this accelerates your growth.`;
+        adapted = `Beyond what meets the eye, ${energy} operates as an invisible current; naming it clearly accelerates your growth.`;
         break;
 
       default:
-        adapted = baseMessage;
+        adapted = `The message of ${cardName} is active in your current cycle.`;
     }
 
     return adapted;
@@ -1242,7 +1306,21 @@ Context:
         .lean();
 
       if (userLanguage === "English") {
-        return readings;
+        return (readings || []).map((reading: any) => {
+          const unifiedInterpretation = this.normalizeUnifiedNarrative(
+            reading.unifiedInterpretation ||
+              this.composeUnifiedInterpretation(
+                reading.spreadNarrative || "",
+                reading.finalPrediction || "",
+                reading.finalAdvice || "",
+              ),
+          );
+
+          return {
+            ...reading,
+            unifiedInterpretation,
+          };
+        });
       }
 
       return await Promise.all(
@@ -1266,7 +1344,7 @@ Context:
             ),
           );
 
-          const [spreadNarrative, finalPrediction, finalAdvice] =
+          const [spreadNarrative, finalPrediction, finalAdvice, unifiedRaw] =
             await Promise.all([
               reading.spreadNarrative
                 ? this.translateTextWithAI(
@@ -1289,7 +1367,23 @@ Context:
                     "tarot final advice",
                   )
                 : reading.finalAdvice,
+              reading.unifiedInterpretation
+                ? this.translateTextWithAI(
+                    reading.unifiedInterpretation,
+                    userLanguage,
+                    "tarot unified interpretation",
+                  )
+                : reading.unifiedInterpretation,
             ]);
+
+          const unifiedInterpretation = this.normalizeUnifiedNarrative(
+            unifiedRaw ||
+              this.composeUnifiedInterpretation(
+                spreadNarrative || "",
+                finalPrediction || "",
+                finalAdvice || "",
+              ),
+          );
 
           return {
             ...reading,
@@ -1297,6 +1391,7 @@ Context:
             spreadNarrative,
             finalPrediction,
             finalAdvice,
+            unifiedInterpretation,
           };
         }),
       );
@@ -1323,7 +1418,19 @@ Context:
       }
 
       if (userLanguage === "English") {
-        return reading;
+        const unifiedInterpretation = this.normalizeUnifiedNarrative(
+          (reading as any).unifiedInterpretation ||
+            this.composeUnifiedInterpretation(
+              (reading as any).spreadNarrative || "",
+              (reading as any).finalPrediction || "",
+              (reading as any).finalAdvice || "",
+            ),
+        );
+
+        return {
+          ...reading,
+          unifiedInterpretation,
+        };
       }
 
       const cardDocs = await TarotCard.find({ code: { $in: reading.cards } })
@@ -1343,8 +1450,8 @@ Context:
         ),
       );
 
-      const [spreadNarrative, finalPrediction, finalAdvice] = await Promise.all(
-        [
+      const [spreadNarrative, finalPrediction, finalAdvice, unifiedRaw] =
+        await Promise.all([
           reading.spreadNarrative
             ? this.translateTextWithAI(
                 reading.spreadNarrative,
@@ -1366,7 +1473,22 @@ Context:
                 "tarot final advice",
               )
             : reading.finalAdvice,
-        ],
+          reading.unifiedInterpretation
+            ? this.translateTextWithAI(
+                reading.unifiedInterpretation,
+                userLanguage,
+                "tarot unified interpretation",
+              )
+            : reading.unifiedInterpretation,
+        ]);
+
+      const unifiedInterpretation = this.normalizeUnifiedNarrative(
+        unifiedRaw ||
+          this.composeUnifiedInterpretation(
+            spreadNarrative || "",
+            finalPrediction || "",
+            finalAdvice || "",
+          ),
       );
 
       return {
@@ -1375,6 +1497,7 @@ Context:
         spreadNarrative,
         finalPrediction,
         finalAdvice,
+        unifiedInterpretation,
       };
     } catch (error) {
       throw error;

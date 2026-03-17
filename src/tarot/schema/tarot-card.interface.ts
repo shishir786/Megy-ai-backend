@@ -29,6 +29,7 @@ export interface ITarotReading {
   spreadNarrative?: string;
   finalPrediction?: string;
   finalAdvice?: string;
+  unifiedInterpretation?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }

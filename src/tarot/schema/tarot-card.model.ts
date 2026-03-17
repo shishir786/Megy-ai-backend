@@ -58,6 +58,7 @@ const tarotReadingSchema = new Schema<ITarotReading>(
     spreadNarrative: { type: String, default: null },
     finalPrediction: { type: String, default: null },
     finalAdvice: { type: String, default: null },
+    unifiedInterpretation: { type: String, default: null },
   },
   { timestamps: true },
 );
