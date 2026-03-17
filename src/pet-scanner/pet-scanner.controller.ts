@@ -111,12 +111,6 @@ export const generateShareImage = async (req: Request, res: Response) => {
         .json({ error: "Pet image URL not found in scan data" });
     }
 
-    console.log("Generating share image for:", {
-      scanId,
-      petImageUrl: petScan.petImageUrl,
-      language,
-    });
-
     // Generate share image
     const shareImageUrl = await imageGenerationService.generateShareImage({
       petImagePath: petScan.petImageUrl,

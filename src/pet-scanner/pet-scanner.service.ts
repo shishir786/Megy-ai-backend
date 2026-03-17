@@ -16,6 +16,177 @@ interface AnalyzePetInput {
 }
 
 export class PetScannerService {
+  private async requestGeminiPetAnalysis(
+    prompt: string,
+    imageBase64: string,
+    temperature: number,
+  ): Promise<string> {
+    const response = await axios.post(
+      `${GEMINI_VISION_API_URL}?key=${GEMINI_API_KEY}`,
+      {
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              {
+                inline_data: {
+                  mime_type: "image/jpeg",
+                  data: imageBase64,
+                },
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature,
+          maxOutputTokens: 1000,
+        },
+      },
+      {
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+
+    return response.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+  }
+
+  private async repairMalformedJsonWithAI(
+    malformedText: string,
+  ): Promise<string> {
+    const repairPrompt = `You are a strict JSON repair engine.
+
+Your task: convert the malformed content into ONE valid JSON object.
+Return ONLY JSON with this exact shape and keys:
+{
+  "petType": "",
+  "petHoroscope": {
+    "sunSign": "",
+    "traits": [""],
+    "compatibility": "",
+    "advice": ""
+  },
+  "compatibility": {
+    "score": 0,
+    "verdict": "excellent|good|neutral|challenging",
+    "description": ""
+  }
+}
+
+Rules:
+- Keep original meaning as much as possible.
+- Ensure valid escaping and closed strings.
+- No markdown, no comments, no explanations.
+
+Malformed content:
+${malformedText}`;
+
+    const response = await axios.post(
+      `${GEMINI_VISION_API_URL}?key=${GEMINI_API_KEY}`,
+      {
+        contents: [{ parts: [{ text: repairPrompt }] }],
+        generationConfig: {
+          temperature: 0,
+          maxOutputTokens: 900,
+        },
+      },
+      {
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+
+    return response.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+  }
+
+  private extractFirstBalancedJsonObject(text: string): string | null {
+    const source = text || "";
+    const start = source.indexOf("{");
+    if (start === -1) return null;
+
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+
+    for (let index = start; index < source.length; index++) {
+      const char = source[index];
+
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+          continue;
+        }
+        if (char === "\\") {
+          escaped = true;
+          continue;
+        }
+        if (char === '"') {
+          inString = false;
+        }
+        continue;
+      }
+
+      if (char === '"') {
+        inString = true;
+        continue;
+      }
+
+      if (char === "{") {
+        depth += 1;
+      } else if (char === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          return source.slice(start, index + 1);
+        }
+      }
+    }
+
+    return null;
+  }
+
+  private parseGeminiJsonResponse(rawText: string): any {
+    const strippedText = (rawText || "")
+      .replace(/```json\s*/gi, "")
+      .replace(/```\s*/gi, "")
+      .replace(/^\uFEFF/, "")
+      .trim();
+
+    const parseAttempts: string[] = [];
+
+    if (strippedText) {
+      parseAttempts.push(strippedText);
+    }
+
+    const greedyMatch = strippedText.match(/\{[\s\S]*\}/);
+    if (greedyMatch?.[0]) {
+      parseAttempts.push(greedyMatch[0].trim());
+    }
+
+    const firstBrace = strippedText.indexOf("{");
+    const lastBrace = strippedText.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      parseAttempts.push(strippedText.slice(firstBrace, lastBrace + 1).trim());
+    }
+
+    const balancedObject = this.extractFirstBalancedJsonObject(strippedText);
+    if (balancedObject) {
+      parseAttempts.push(balancedObject.trim());
+    }
+
+    const uniqueAttempts = [...new Set(parseAttempts)];
+    let lastError: Error | null = null;
+
+    for (const candidate of uniqueAttempts) {
+      try {
+        return JSON.parse(candidate);
+      } catch (error: any) {
+        lastError = error;
+      }
+    }
+
+    throw new Error(
+      `Invalid JSON returned by AI${lastError?.message ? `: ${lastError.message}` : ""}`,
+    );
+  }
+
   private normalizeParagraph(text: string): string {
     const cleaned = (text || "")
       .replace(/\bCard\s*\d+\b\s*[:\-]?/gi, "")
@@ -63,6 +234,48 @@ export class PetScannerService {
     if (score >= 60) return "good";
     if (score >= 40) return "neutral";
     return "challenging";
+  }
+
+  private buildDeterministicFallbackAnalysis(
+    language: AnalyzePetInput["language"],
+  ) {
+    const defaults = {
+      English: {
+        compatibility:
+          "Your pet's energy is gentle but sensitive, and this bond grows stronger through consistent emotional presence.",
+        advice:
+          "Create a calm routine, respond with patience, and reinforce trust through daily affection and clear boundaries.",
+      },
+      German: {
+        compatibility:
+          "Die Energie Ihres Tieres ist feinfühlig und zugleich stabil; diese Verbindung vertieft sich durch verlässliche emotionale Präsenz.",
+        advice:
+          "Schaffen Sie einen ruhigen Alltag, reagieren Sie geduldig und stärken Sie das Vertrauen durch tägliche Zuwendung und klare Grenzen.",
+      },
+      Slovenian: {
+        compatibility:
+          "Energija vašega ljubljenčka je nežna, a občutljiva, ta vez pa se krepi skozi dosledno čustveno prisotnost.",
+        advice:
+          "Vzpostavite mirno rutino, odzivajte se potrpežljivo in gradite zaupanje z vsakodnevno toplino ter jasnimi mejami.",
+      },
+    } as const;
+
+    const base = defaults[language] || defaults.English;
+
+    return {
+      petType: "pet",
+      petHoroscope: {
+        sunSign: "Unknown",
+        traits: [],
+        compatibility: base.compatibility,
+        advice: base.advice,
+      },
+      compatibility: {
+        score: 50,
+        verdict: "neutral" as const,
+        description: base.compatibility,
+      },
+    };
   }
 
   // Analyze pet compatibility with user's horoscope
@@ -132,93 +345,108 @@ Return ONLY valid JSON (no markdown, no code fences):
 }`;
 
     try {
-      const response = await axios.post(
-        `${GEMINI_VISION_API_URL}?key=${GEMINI_API_KEY}`,
-        {
-          contents: [
-            {
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: "image/jpeg",
-                    data: input.imageBase64,
-                  },
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.75,
-            maxOutputTokens: 1000,
-          },
-        },
-        {
-          headers: { "Content-Type": "application/json" },
-        },
+      const strictJsonPrompt = `${prompt}
+
+CRITICAL JSON COMPLIANCE RULES:
+- Output exactly one JSON object and nothing else.
+- Ensure every string is properly closed and escaped.
+- Do not include any unescaped double quotes inside string values.
+- Avoid markdown, code fences, comments, and trailing commas.
+- Keep all required fields present even if values are approximate.`;
+
+      const parseAttempts = [
+        { promptText: prompt, temperature: 0.75 },
+        { promptText: strictJsonPrompt, temperature: 0.2 },
+      ];
+
+      let analysisData: any = null;
+      let lastParseError: Error | null = null;
+      const rawOutputs: string[] = [];
+      let recoveredAfterRetry = false;
+
+      for (let index = 0; index < parseAttempts.length; index++) {
+        const attempt = parseAttempts[index];
+        const rawText = await this.requestGeminiPetAnalysis(
+          attempt.promptText,
+          input.imageBase64,
+          attempt.temperature,
+        );
+        rawOutputs.push(rawText);
+
+        try {
+          analysisData = this.parseGeminiJsonResponse(rawText);
+          if (index > 0) {
+            recoveredAfterRetry = true;
+          }
+          break;
+        } catch (parseError: any) {
+          lastParseError = parseError;
+        }
+      }
+
+      if (analysisData && recoveredAfterRetry) {
+        console.info("Pet analysis recovered after JSON retry", {
+          previousError: lastParseError?.message,
+        });
+      }
+
+      if (!analysisData) {
+        for (let index = rawOutputs.length - 1; index >= 0; index--) {
+          const rawOutput = rawOutputs[index];
+          if (!rawOutput?.trim()) {
+            continue;
+          }
+
+          try {
+            const repaired = await this.repairMalformedJsonWithAI(rawOutput);
+            analysisData = this.parseGeminiJsonResponse(repaired);
+            console.info("Pet analysis recovered via JSON repair");
+            break;
+          } catch (repairError: any) {
+            lastParseError = repairError;
+          }
+        }
+      }
+
+      if (!analysisData) {
+        console.warn("Pet analysis falling back to deterministic response", {
+          reason: lastParseError?.message,
+        });
+        analysisData = this.buildDeterministicFallbackAnalysis(input.language);
+      }
+
+      analysisData = analysisData || {};
+      analysisData.petHoroscope = analysisData.petHoroscope || {};
+      analysisData.compatibility = analysisData.compatibility || {};
+
+      const fallbackAnalysis = this.buildDeterministicFallbackAnalysis(
+        input.language,
       );
 
-      const rawText =
-        response.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-
-      // Clean up response
-      let cleanedText = rawText
-        .replace(/```json\s*/gi, "")
-        .replace(/```\s*/gi, "")
-        .trim();
-
-      const jsonMatch = cleanedText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        cleanedText = jsonMatch[0];
-      }
-
-      const analysisData = JSON.parse(cleanedText);
-
-      // Validate and ensure all required fields are present
-      if (!analysisData.petType) {
-        throw new Error("API response missing petType");
-      }
-      if (
-        !analysisData.compatibility ||
-        !analysisData.compatibility.verdict ||
-        !analysisData.compatibility.description
-      ) {
-        throw new Error("API response missing compatibility data");
-      }
-      if (!analysisData.petHoroscope) {
-        throw new Error("API response missing petHoroscope data");
-      }
+      const resolvedPetType =
+        analysisData.petType || fallbackAnalysis.petType || "pet";
 
       // Ensure petHoroscope has all required fields
       const petHoroscope = {
-        sunSign: analysisData.petHoroscope.sunSign || "Unknown",
+        sunSign:
+          analysisData.petHoroscope.sunSign ||
+          fallbackAnalysis.petHoroscope.sunSign ||
+          "Unknown",
         traits: Array.isArray(analysisData.petHoroscope.traits)
           ? analysisData.petHoroscope.traits
           : [],
         compatibility: this.normalizeParagraph(
           analysisData.petHoroscope.compatibility ||
             analysisData.compatibility.description ||
+            fallbackAnalysis.petHoroscope.compatibility ||
             "This pet brings unique energy to your life.",
         ),
         advice: this.normalizeParagraph(
           analysisData.petHoroscope.advice ||
+            fallbackAnalysis.petHoroscope.advice ||
             "Embrace the connection with your pet.",
         ),
       };
-
-      if (
-        !petHoroscope.sunSign ||
-        !petHoroscope.compatibility ||
-        !petHoroscope.advice
-      ) {
-        console.error("Missing required petHoroscope fields:", {
-          received: analysisData.petHoroscope,
-          processed: petHoroscope,
-        });
-        throw new Error(
-          "API response missing required petHoroscope fields: sunSign, compatibility, or advice",
-        );
-      }
 
       // Save compatibility score must be valid
       const clampedScore = this.clampCompatibilityScore(
@@ -233,7 +461,8 @@ Return ONLY valid JSON (no markdown, no code fences):
         description: this.normalizeParagraph(
           analysisData.compatibility.description ||
             petHoroscope.compatibility ||
-            petHoroscope.advice,
+            petHoroscope.advice ||
+            fallbackAnalysis.compatibility.description,
         ),
       };
 
@@ -249,7 +478,7 @@ Return ONLY valid JSON (no markdown, no code fences):
       const petScan = await PetScan.create({
         userId: input.userId,
         petImageUrl: `/images/${imageName}`,
-        petType: analysisData.petType,
+        petType: resolvedPetType,
         petName: input.petName,
         compatibility,
         petHoroscope,
