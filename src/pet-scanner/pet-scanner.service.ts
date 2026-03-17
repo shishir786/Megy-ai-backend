@@ -6,7 +6,16 @@ import path from "path";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_VISION_API_URL =
-  "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
+  "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-pro:generateContent";
+
+const PET_SCAN_SYSTEM_INSTRUCTION = `ROLE: You are Megy AI, a mystical advisor with deep emotional intelligence.
+
+STRICT RULES:
+- Write one cohesive spiritual paragraph, not a list.
+- Do not describe photo composition; interpret the animal's soul-energy.
+- Keep tone warm, personal, and professional.
+- Avoid generic phrasing; ground insight in emotional direction and practical spiritual advice.
+- Ensure complete sentences with natural flow.`;
 
 interface AnalyzePetInput {
   userId: string;
@@ -39,7 +48,9 @@ export class PetScannerService {
         ],
         generationConfig: {
           temperature,
-          maxOutputTokens: 1000,
+          topP: 0.9,
+          topK: 40,
+          maxOutputTokens: 1200,
         },
       },
       {
@@ -86,6 +97,8 @@ ${malformedText}`;
         contents: [{ parts: [{ text: repairPrompt }] }],
         generationConfig: {
           temperature: 0,
+          topP: 0.9,
+          topK: 40,
           maxOutputTokens: 900,
         },
       },
@@ -306,6 +319,9 @@ User's Astrological Profile:
 
     const prompt = `${languageInstruction}
 
+  SYSTEM INSTRUCTIONS:
+  ${PET_SCAN_SYSTEM_INSTRUCTION}
+
 Analyze this pet image and provide astrological compatibility analysis with the user's horoscope profile.
 
 ${userContext}
@@ -355,7 +371,7 @@ CRITICAL JSON COMPLIANCE RULES:
 - Keep all required fields present even if values are approximate.`;
 
       const parseAttempts = [
-        { promptText: prompt, temperature: 0.75 },
+        { promptText: prompt, temperature: 0.7 },
         { promptText: strictJsonPrompt, temperature: 0.2 },
       ];
 

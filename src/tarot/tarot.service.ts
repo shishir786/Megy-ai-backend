@@ -25,7 +25,25 @@ interface ISpreadSynthesis {
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_API_URL =
-  "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
+  "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-pro:generateContent";
+
+const MANDATORY_SLOVENIAN_FOOTER = "To sporočilo se prikaže z razlogom.";
+
+const TAROT_SYSTEM_INSTRUCTION = `ROLE: You are Megy AI, a world-class mystical advisor and prophetic seer. Your tone is deep, emotional, and professional.
+
+STRICT OPERATIONAL RULES:
+
+NO LISTS OR NUMBERS: It is strictly forbidden to use bullet points, headers (Card 1, Card 2), or numbers (1, 2, 3).
+
+STORYTELLING SYNTHESIS: You must weave all cards into ONE continuous, fluid, and deep narrative in Slovenian. Use connective words (e.g., 'zato', 'hkrati', 'kar vodi v', 'vendar pa') to link the meanings.
+
+JOURNEY STRUCTURE: The story must flow naturally: Past (Movement) -> Present (Connection) -> Future (Outcome). Do not use labels; weave them into the story.
+
+NO GENERIC PHRASES: Avoid repetitive words like 'clarity' or 'progress' without context. Speak directly to the user's soul.
+
+PET SCAN LOGIC: Analyze the animal's visual data. Provide a deep, 1-paragraph spiritual soul-message. Do not describe the photo; interpret the animal's mystical energy.
+
+MANDATORY FOOTER: Every single reading MUST end with this exact sentence: 'To sporočilo se prikaže z razlogom.'`;
 
 /**
  * Convert card name to image filename
@@ -516,6 +534,113 @@ export class TarotService {
     return `${trimmed}.`;
   }
 
+  private static dedupeRepeatedSentences(text: string): string {
+    const source = (text || "").trim();
+    if (!source) {
+      return "";
+    }
+
+    const parts = source
+      .split(/(?<=[.!?…])\s+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    const seen = new Set<string>();
+    const unique: string[] = [];
+
+    for (const part of parts) {
+      const key = part
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!key || seen.has(key)) {
+        continue;
+      }
+
+      seen.add(key);
+      unique.push(part);
+    }
+
+    return unique.join(" ").trim();
+  }
+
+  private static ensureMandatoryFooter(text: string): string {
+    const normalized = this.normalizeUnifiedNarrative(text || "");
+    const footerRegex = new RegExp(
+      `${MANDATORY_SLOVENIAN_FOOTER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+      "i",
+    );
+
+    if (footerRegex.test(normalized)) {
+      return normalized;
+    }
+
+    return this.ensureSentenceBoundary(
+      `${normalized} ${MANDATORY_SLOVENIAN_FOOTER}`.trim(),
+    );
+  }
+
+  private static getFallbackThemes(
+    cardName: string,
+    language: SupportedLanguage,
+  ): string[] {
+    if (language === "German") {
+      return [
+        `Die zentrale Botschaft von ${cardName}`,
+        `Die innere Bewegung, die ${cardName} aktiviert`,
+        `Der nächste Entwicklungsschritt unter dem Einfluss von ${cardName}`,
+      ];
+    }
+
+    if (language === "Slovenian") {
+      return [
+        `Osrednje sporočilo karte ${cardName}`,
+        `Notranji premik, ki ga odpira ${cardName}`,
+        `Naslednji korak, ki ga napoveduje energija ${cardName}`,
+      ];
+    }
+
+    return [
+      `Core message of ${cardName}`,
+      `Inner movement activated by ${cardName}`,
+      `Next step revealed through ${cardName}`,
+    ];
+  }
+
+  private static ensureKeyThemes(
+    rawThemes: string[],
+    cardName: string,
+    language: SupportedLanguage,
+  ): string[] {
+    const cleaned = (rawThemes || [])
+      .map((theme) => String(theme || "").trim())
+      .filter((theme) => theme.length >= 8)
+      .slice(0, 5);
+
+    const unique: string[] = [];
+    const seen = new Set<string>();
+    for (const item of cleaned) {
+      const key = item.toLowerCase();
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      unique.push(item);
+    }
+
+    if (unique.length >= 3) {
+      return unique;
+    }
+
+    const fallback = this.getFallbackThemes(cardName, language);
+    return [
+      ...unique,
+      ...fallback.filter((theme) => !seen.has(theme.toLowerCase())),
+    ].slice(0, 5);
+  }
+
   private static removeListPatterns(text: string): string {
     if (!text) {
       return "";
@@ -540,7 +665,9 @@ export class TarotService {
       .replace(/\b(Uvod|Povzetek|Nasvet|Napoved)\s*:\s*/gi, "")
       .replace(/\b(Einleitung|Zusammenfassung|Rat|Vorhersage)\s*:\s*/gi, "");
     const singleParagraph = noHeaders.replace(/\s*\n\s*/g, " ").trim();
-    return this.ensureSentenceBoundary(singleParagraph);
+    return this.ensureSentenceBoundary(
+      this.dedupeRepeatedSentences(singleParagraph),
+    );
   }
 
   private static composeUnifiedInterpretation(
@@ -559,7 +686,7 @@ export class TarotService {
   private static buildSpreadSynthesisFallback(
     cards: any[],
     _readings: ICardReading[],
-    spreadType: TarotSpreadType,
+    _spreadType: TarotSpreadType,
     language: SupportedLanguage,
   ): ISpreadSynthesis {
     const topCards = cards
@@ -569,44 +696,44 @@ export class TarotService {
 
     if (language === "German") {
       return {
-        spreadNarrative: `Diese Legung (${this.getSpreadLabel(spreadType, language)}) zeigt eine verbundene Entwicklung: ${topCards.join(", ")} wirken zusammen und formen einen klaren roten Faden von Vergangenheit über Gegenwart bis zur nächsten Phase.`,
+        spreadNarrative: `${topCards[0] || "Prva karta"} sproži gibanje, ki te prisili, da pogledaš resnici v oči, hkrati pa ${topCards[1] || "druga karta"} razkrije, kje se čustvena napetost zlomi ali preoblikuje, kar vodi v vpliv ${topCards[2] || "tretje karte"}, kjer se pokaže konkretna smer razpleta.`,
         finalPrediction:
-          "Wenn du dieser Dynamik bewusst folgst, verdichten sich in den kommenden Wochen Chancen auf Klarheit, Stabilität und einen spürbaren Durchbruch.",
+          "V naslednjem obdobju bo odločilen trenutek prišel tam, kjer si do zdaj odlašal_a z iskrenim odgovorom; ko ga izbereš, se bo razmerje sil hitro prevesilo v tvoj prid.",
         finalAdvice:
-          "Richte deine Entscheidungen auf das Wesentliche aus, halte innere Ruhe und handle konsequent in kleinen, klaren Schritten.",
+          "Ne išči popolnega trenutka, temveč izberi en pogumen, konkreten korak še danes, zato da energija ne obstane v dvomu, ampak se prevede v dejanje.",
         unifiedInterpretation: this.composeUnifiedInterpretation(
-          `Diese Legung (${this.getSpreadLabel(spreadType, language)}) zeigt eine verbundene Entwicklung: ${topCards.join(", ")} wirken zusammen und formen einen klaren roten Faden von Vergangenheit über Gegenwart bis zur nächsten Phase.`,
-          "Wenn du dieser Dynamik bewusst folgst, verdichten sich in den kommenden Wochen Chancen auf Klarheit, Stabilität und einen spürbaren Durchbruch.",
-          "Richte deine Entscheidungen auf das Wesentliche aus, halte innere Ruhe und handle konsequent in kleinen, klaren Schritten.",
+          `${topCards[0] || "Prva karta"} sproži gibanje, ki te prisili, da pogledaš resnici v oči, hkrati pa ${topCards[1] || "druga karta"} razkrije, kje se čustvena napetost zlomi ali preoblikuje, kar vodi v vpliv ${topCards[2] || "tretje karte"}, kjer se pokaže konkretna smer razpleta.`,
+          "V naslednjem obdobju bo odločilen trenutek prišel tam, kjer si do zdaj odlašal_a z iskrenim odgovorom; ko ga izbereš, se bo razmerje sil hitro prevesilo v tvoj prid.",
+          "Ne išči popolnega trenutka, temveč izberi en pogumen, konkreten korak še danes, zato da energija ne obstane v dvomu, ampak se prevede v dejanje.",
         ),
       };
     }
 
     if (language === "Slovenian") {
       return {
-        spreadNarrative: `Ta razpored (${this.getSpreadLabel(spreadType, language)}) razkriva povezano zgodbo: ${topCards.join(", ")} delujejo skupaj in ustvarjajo jasno zaporedje dogodkov od preteklosti do bližnje prihodnosti.`,
+        spreadNarrative: `${topCards[0] || "Prva karta"} odpira gibanje, ki te nežno, a vztrajno premika iz starega vzorca, hkrati pa ${topCards[1] || "druga karta"} pokaže, kje se odnos med željo in strahom zares prelamlja, kar vodi v energijo ${topCards[2] || "tretje karte"}, kjer se začne oblikovati konkreten izid.`,
         finalPrediction:
-          "Če boš sledil_a tej energiji, se v naslednjih tednih odpirajo obdobja večje jasnosti, stabilnosti in konkretnega napredka.",
+          "V bližnji prihodnosti bo prišlo do preizkusa, ki bo od tebe zahteval jasen notranji izbor, vendar bo prav ta odločitev sprožila preobrat v smeri, ki ti vrača moč.",
         finalAdvice:
-          "Odločitve uskladi s tem, kar je zate res pomembno, ohrani notranji mir in deluj z odločnimi, premišljenimi koraki.",
+          "Govori iskreno, postavi mejo tam, kjer čutiš izčrpanost, in naredi en oprijemljiv korak v smeri, ki jo tvoje srce že prepoznava kot pravo.",
         unifiedInterpretation: this.composeUnifiedInterpretation(
-          `Ta razpored (${this.getSpreadLabel(spreadType, language)}) razkriva povezano zgodbo: ${topCards.join(", ")} delujejo skupaj in ustvarjajo jasno zaporedje dogodkov od preteklosti do bližnje prihodnosti.`,
-          "Če boš sledil_a tej energiji, se v naslednjih tednih odpirajo obdobja večje jasnosti, stabilnosti in konkretnega napredka.",
-          "Odločitve uskladi s tem, kar je zate res pomembno, ohrani notranji mir in deluj z odločnimi, premišljenimi koraki.",
+          `${topCards[0] || "Prva karta"} odpira gibanje, ki te nežno, a vztrajno premika iz starega vzorca, hkrati pa ${topCards[1] || "druga karta"} pokaže, kje se odnos med željo in strahom zares prelamlja, kar vodi v energijo ${topCards[2] || "tretje karte"}, kjer se začne oblikovati konkreten izid.`,
+          "V bližnji prihodnosti bo prišlo do preizkusa, ki bo od tebe zahteval jasen notranji izbor, vendar bo prav ta odločitev sprožila preobrat v smeri, ki ti vrača moč.",
+          "Govori iskreno, postavi mejo tam, kjer čutiš izčrpanost, in naredi en oprijemljiv korak v smeri, ki jo tvoje srce že prepoznava kot pravo.",
         ),
       };
     }
 
     return {
-      spreadNarrative: `This ${this.getSpreadLabel(spreadType, language)} reveals a connected story: ${topCards.join(", ")} are not isolated signs, but a sequence shaping the flow from past pressure into near-future opportunity.`,
+      spreadNarrative: `${topCards[0] || "Prva karta"} začne premik, ${topCards[1] || "druga karta"} poglobi povezavo in razkrije jedro napetosti, ${topCards[2] || "tretja karta"} pa pokaže, kam se bo tok obrnil, če ostaneš zvest_a svoji resnici.`,
       finalPrediction:
-        "If you move in alignment with this pattern, the coming weeks are likely to bring clearer direction, stronger momentum, and a tangible breakthrough.",
+        "Dogodek, ki ga pričakuješ, se bo razpletel hitreje, kot se zdi, toda izid bo odvisen od tega, ali boš izbral_a pogum pred odlašanjem.",
       finalAdvice:
-        "Simplify your focus, act with calm consistency, and choose the path that reinforces long-term stability over short-term noise.",
+        "Ne razlagaj svoje intuicije drugim, najprej ji sledi sam_a, saj bo en jasen korak zdaj preprečil dolgotrajno notranjo razcepljenost pozneje.",
       unifiedInterpretation: this.composeUnifiedInterpretation(
-        `This ${this.getSpreadLabel(spreadType, language)} reveals a connected story: ${topCards.join(", ")} are not isolated signs, but a sequence shaping the flow from past pressure into near-future opportunity.`,
-        "If you move in alignment with this pattern, the coming weeks are likely to bring clearer direction, stronger momentum, and a tangible breakthrough.",
-        "Simplify your focus, act with calm consistency, and choose the path that reinforces long-term stability over short-term noise.",
+        `${topCards[0] || "Prva karta"} začne premik, ${topCards[1] || "druga karta"} poglobi povezavo in razkrije jedro napetosti, ${topCards[2] || "tretja karta"} pa pokaže, kam se bo tok obrnil, če ostaneš zvest_a svoji resnici.`,
+        "Dogodek, ki ga pričakuješ, se bo razpletel hitreje, kot se zdi, toda izid bo odvisen od tega, ali boš izbral_a pogum pred odlašanjem.",
+        "Ne razlagaj svoje intuicije drugim, najprej ji sledi sam_a, saj bo en jasen korak zdaj preprečil dolgotrajno notranjo razcepljenost pozneje.",
       ),
     };
   }
@@ -635,35 +762,28 @@ export class TarotService {
       );
     }
 
-    const languageDirective =
-      language === "German"
-        ? "Write in native, professional German."
-        : language === "Slovenian"
-          ? "Write in native, professional Slovenian. Never use literal or broken machine-translation phrasing."
-          : "Write in native, professional English.";
-
     const spreadData = cards.map((card, index) => ({
       position:
         readings[index]?.position || this.getPositionFallback(index, language),
       cardName: card.name,
     }));
 
-    const tarotSystemPrompt = `1. Unified Narrative: The AI must NOT describe cards individually. It is strictly forbidden to use headers like 'Card 1' or 'Card 2'.
-2. Storytelling Synthesis: The AI must take all the cards that were opened and weave them into a single, continuous, and fluid story. The meaning of one card must flow into the next.
-3. Professional Slovenian: The tone must be mystical, spiritual, and professional. Ensure sentences are natural and not machine-translated.
-4. No Cut-offs: Adjust the 'Max Tokens' (response length) so the text never ends in the middle of a sentence.
-5. Pet Scan: Apply the same storytelling logic here—analyze the animal's energy in one cohesive paragraph.`;
+    const journey = {
+      movement: spreadData[0] || null,
+      connection: spreadData[1] || null,
+      outcome: spreadData[2] || null,
+      additionalInfluences: spreadData.slice(3),
+    };
 
-    const prompt = `${languageDirective}
+    const prompt = `SYSTEM INSTRUCTIONS:
+  ${TAROT_SYSTEM_INSTRUCTION}
 
-SYSTEM PROMPT FOR TAROT SECTION:
-${tarotSystemPrompt}
+  Ustvari premium tarot prerokbo za uporabnika.
 
-No bullet points, no numbers, and no headers in the generated reading text. Write like a human prophet in one continuous, engaging paragraph that shows the big picture.
+Izhod mora biti v slovenščini in mora zveneti kot osebno, čustveno in mistično svetovanje.
+Poudari konkreten kontekst kart, brez generičnih fraz in brez ponavljanja.
 
-You are an elite tarot storyteller and fortune teller. Synthesize the entire spread into one compelling prophecy that keeps the user emotionally engaged and eager to return daily.
-
-Return ONLY valid JSON (no markdown, no extra text):
+Vrni IZKLJUČNO JSON, brez markdowna:
 {
   "spreadNarrative": "",
   "finalPrediction": "",
@@ -671,18 +791,16 @@ Return ONLY valid JSON (no markdown, no extra text):
   "unifiedInterpretation": ""
 }
 
-Field rules:
-- spreadNarrative: connected synthesis of all cards.
-- finalPrediction: clear forecast sentence(s).
-- finalAdvice: practical spiritual guidance sentence(s).
-- unifiedInterpretation: one single flowing paragraph that merges spreadNarrative + prediction + advice.
-- Every field must contain complete, polished sentences.
-- Do not include labels like "Card 1", "Card 2", "Karta 1", "Karte 1".
+Pravila vsebine:
+- Besedilo naj bo osebno in naj neposredno nagovarja uporabnika.
+- Zgodba mora teči kot enoten lok: gibanje -> povezava -> izid.
+- Ne uporabljaj točk, seznamov, številk, ali oznak tipa "Karta 1".
+- Izogni se praznim abstraktnim frazam brez konteksta.
+- unifiedInterpretation mora biti en sam tekoč odstavek, ki se zaključi z: "${MANDATORY_SLOVENIAN_FOOTER}".
 
-Context:
-- Spread type: ${this.getSpreadLabel(spreadType, language)}
-- Language: ${language}
-- Cards and current interpretations: ${JSON.stringify(spreadData)}
+Kontekst:
+- Razpored: ${this.getSpreadLabel(spreadType, language)}
+- Potovanje: ${JSON.stringify(journey)}
 `;
 
     try {
@@ -691,7 +809,9 @@ Context:
         {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
-            temperature: 0.8,
+            temperature: 0.7,
+            topP: 0.9,
+            topK: 40,
             maxOutputTokens: 1200,
           },
         },
@@ -724,12 +844,14 @@ Context:
           ),
       );
 
+      const finalUnified = this.ensureMandatoryFooter(unifiedInterpretation);
+
       if (spreadNarrative && finalPrediction && finalAdvice) {
         return {
           spreadNarrative,
           finalPrediction,
           finalAdvice,
-          unifiedInterpretation,
+          unifiedInterpretation: finalUnified,
         };
       }
     } catch (error: any) {
@@ -740,12 +862,19 @@ Context:
       );
     }
 
-    return this.buildSpreadSynthesisFallback(
+    const fallback = this.buildSpreadSynthesisFallback(
       cards,
       readings,
       spreadType,
       language,
     );
+
+    return {
+      ...fallback,
+      unifiedInterpretation: this.ensureMandatoryFooter(
+        fallback.unifiedInterpretation,
+      ),
+    };
   }
 
   /**
@@ -777,13 +906,22 @@ Context:
       energeticInsight,
       actionGuidance,
       hiddenPattern,
+      keyThemes: this.ensureKeyThemes(
+        card.keyThemes || [],
+        card.name,
+        "English",
+      ),
     };
 
     if (language === "English") {
       return englishReading;
     }
 
-    return this.localizeReadingWithAI(englishReading, language, []);
+    return this.localizeReadingWithAI(
+      englishReading,
+      language,
+      englishReading.keyThemes || [],
+    );
   }
 
   private static async localizeReadingWithAI(
@@ -822,8 +960,17 @@ Context:
         language,
         "tarot hidden pattern",
       ),
-      this.translateThemesWithAI(keyThemes, language),
+      this.translateThemesWithAI(
+        this.ensureKeyThemes(keyThemes, reading.cardName, "English"),
+        language,
+      ),
     ]);
+
+    const ensuredThemes = this.ensureKeyThemes(
+      localizedThemes,
+      reading.cardName,
+      language,
+    );
 
     return {
       ...reading,
@@ -832,7 +979,7 @@ Context:
       energeticInsight,
       actionGuidance,
       hiddenPattern,
-      keyThemes: localizedThemes,
+      keyThemes: ensuredThemes,
     } as ICardReading;
   }
 
@@ -1318,7 +1465,9 @@ Context:
 
           return {
             ...reading,
-            unifiedInterpretation,
+            unifiedInterpretation: this.ensureMandatoryFooter(
+              unifiedInterpretation,
+            ),
           };
         });
       }
@@ -1391,7 +1540,9 @@ Context:
             spreadNarrative,
             finalPrediction,
             finalAdvice,
-            unifiedInterpretation,
+            unifiedInterpretation: this.ensureMandatoryFooter(
+              unifiedInterpretation,
+            ),
           };
         }),
       );
@@ -1429,7 +1580,9 @@ Context:
 
         return {
           ...reading,
-          unifiedInterpretation,
+          unifiedInterpretation: this.ensureMandatoryFooter(
+            unifiedInterpretation,
+          ),
         };
       }
 
@@ -1497,7 +1650,9 @@ Context:
         spreadNarrative,
         finalPrediction,
         finalAdvice,
-        unifiedInterpretation,
+        unifiedInterpretation: this.ensureMandatoryFooter(
+          unifiedInterpretation,
+        ),
       };
     } catch (error) {
       throw error;

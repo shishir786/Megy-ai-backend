@@ -42,6 +42,7 @@ export interface ICardReading {
   energeticInsight: string;
   actionGuidance: string;
   hiddenPattern: string;
+  keyThemes?: string[];
 }
 
 export interface IFreeDraw {
