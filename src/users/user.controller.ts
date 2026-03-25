@@ -42,7 +42,7 @@ export const getBlockedUsers = asyncHandler(
 );
 
 export const getUserById = asyncHandler(async (req: Request, res: Response) => {
-  return await userService.getUserById(req.params.id, res);
+  return await userService.getUserById(String(req.params.id), res);
 });
 
 export const searchUsers = asyncHandler(async (req: Request, res: Response) => {
@@ -51,7 +51,7 @@ export const searchUsers = asyncHandler(async (req: Request, res: Response) => {
 
 export const deleteUserById = asyncHandler(
   async (req: Request, res: Response) => {
-    return await userService.deleteUserById(req.params.id, res);
+    return await userService.deleteUserById(String(req.params.id), res);
   },
 );
 
@@ -74,9 +74,9 @@ export const getUserGrowth = asyncHandler(
 );
 
 export const blockUser = asyncHandler(async (req: Request, res: Response) => {
-  return await userService.blockUser(req.params.id, res);
+  return await userService.blockUser(String(req.params.id), res);
 });
 
 export const unblockUser = asyncHandler(async (req: Request, res: Response) => {
-  return await userService.unblockUser(req.params.id, res);
+  return await userService.unblockUser(String(req.params.id), res);
 });

@@ -6,13 +6,13 @@ const updateLegalDocument = asyncHandler(
   async (req: Request, res: Response) => {
     const { type } = req.params;
     const { content } = req.body;
-    return await legalDocService.updateLegalDocument(type, content, res);
+    return await legalDocService.updateLegalDocument(String(type), content, res);
   },
 );
 
 const getLegalDocument = asyncHandler(async (req: Request, res: Response) => {
   const { type } = req.params;
-  return await legalDocService.getLegalDocument(type, res);
+  return await legalDocService.getLegalDocument(String(type), res);
 });
 
 const getAllLegalDocuments = asyncHandler(

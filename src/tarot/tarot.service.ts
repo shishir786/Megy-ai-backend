@@ -23,10 +23,413 @@ interface ISpreadSynthesis {
   unifiedInterpretation: string;
 }
 
+/**
+ * Translation dictionary for all 78 tarot cards
+ * Maps English card names to German and Slovenian translations
+ */
+const TAROT_CARD_TRANSLATIONS: Record<string, Record<SupportedLanguage, string>> = {
+  "THE FOOL": {
+    English: "THE FOOL",
+    German: "Der Narr",
+    Slovenian: "Norec",
+  },
+  "THE MAGICIAN": {
+    English: "THE MAGICIAN",
+    German: "Der Magier",
+    Slovenian: "Čarovnik",
+  },
+  "THE HIGH PRIESTESS": {
+    English: "THE HIGH PRIESTESS",
+    German: "Die Hohepriesterin",
+    Slovenian: "Visoka duhovnica",
+  },
+  "THE EMPRESS": {
+    English: "THE EMPRESS",
+    German: "Die Kaiserin",
+    Slovenian: "Cesarica",
+  },
+  "THE EMPEROR": {
+    English: "THE EMPEROR",
+    German: "Der Kaiser",
+    Slovenian: "Cesar",
+  },
+  "THE HIEROPHANT": {
+    English: "THE HIEROPHANT",
+    German: "Der Hierophant",
+    Slovenian: "Hierofant",
+  },
+  "THE LOVERS": {
+    English: "THE LOVERS",
+    German: "Die Liebenden",
+    Slovenian: "Ljubimci",
+  },
+  "THE CHARIOT": {
+    English: "THE CHARIOT",
+    German: "Der Wagen",
+    Slovenian: "Voznjik",
+  },
+  STRENGTH: {
+    English: "STRENGTH",
+    German: "Die Kraft",
+    Slovenian: "Moč",
+  },
+  "THE HERMIT": {
+    English: "THE HERMIT",
+    German: "Der Eremit",
+    Slovenian: "Puščavnik",
+  },
+  "WHEEL OF FORTUNE": {
+    English: "WHEEL OF FORTUNE",
+    German: "Das Schicksalsrad",
+    Slovenian: "Kolo usode",
+  },
+  JUSTICE: {
+    English: "JUSTICE",
+    German: "Die Gerechtigkeit",
+    Slovenian: "Pravičnost",
+  },
+  "THE HANGED MAN": {
+    English: "THE HANGED MAN",
+    German: "Der Gehängte",
+    Slovenian: "Obešenec",
+  },
+  DEATH: {
+    English: "DEATH",
+    German: "Der Tod",
+    Slovenian: "Smrt",
+  },
+  TEMPERANCE: {
+    English: "TEMPERANCE",
+    German: "Die Mäßigkeit",
+    Slovenian: "Umirjenost",
+  },
+  "THE DEVIL": {
+    English: "THE DEVIL",
+    German: "Der Teufel",
+    Slovenian: "Hudič",
+  },
+  "THE TOWER": {
+    English: "THE TOWER",
+    German: "Der Turm",
+    Slovenian: "Stolp",
+  },
+  "THE STAR": {
+    English: "THE STAR",
+    German: "Der Stern",
+    Slovenian: "Zvezda",
+  },
+  "THE MOON": {
+    English: "THE MOON",
+    German: "Der Mond",
+    Slovenian: "Luna",
+  },
+  "THE SUN": {
+    English: "THE SUN",
+    German: "Die Sonne",
+    Slovenian: "Sonce",
+  },
+  JUDGEMENT: {
+    English: "JUDGEMENT",
+    German: "Das Gericht",
+    Slovenian: "Sojenje",
+  },
+  "THE WORLD": {
+    English: "THE WORLD",
+    German: "Die Welt",
+    Slovenian: "Svet",
+  },
+  // WANDS
+  "ACE OF WANDS": {
+    English: "ACE OF WANDS",
+    German: "Ass der Stäbe",
+    Slovenian: "As palic",
+  },
+  "2 OF WANDS": {
+    English: "2 OF WANDS",
+    German: "Zwei der Stäbe",
+    Slovenian: "Dve palici",
+  },
+  "3 OF WANDS": {
+    English: "3 OF WANDS",
+    German: "Drei der Stäbe",
+    Slovenian: "Tri palice",
+  },
+  "4 OF WANDS": {
+    English: "4 OF WANDS",
+    German: "Vier der Stäbe",
+    Slovenian: "Štiri palice",
+  },
+  "5 OF WANDS": {
+    English: "5 OF WANDS",
+    German: "Fünf der Stäbe",
+    Slovenian: "Pet palistic",
+  },
+  "6 OF WANDS": {
+    English: "6 OF WANDS",
+    German: "Sechs der Stäbe",
+    Slovenian: "Šest palistic",
+  },
+  "7 OF WANDS": {
+    English: "7 OF WANDS",
+    German: "Sieben der Stäbe",
+    Slovenian: "Sedem palistic",
+  },
+  "8 OF WANDS": {
+    English: "8 OF WANDS",
+    German: "Acht der Stäbe",
+    Slovenian: "Osem palistic",
+  },
+  "9 OF WANDS": {
+    English: "9 OF WANDS",
+    German: "Neun der Stäbe",
+    Slovenian: "Devet palistic",
+  },
+  "10 OF WANDS": {
+    English: "10 OF WANDS",
+    German: "Zehn der Stäbe",
+    Slovenian: "Deset palistic",
+  },
+  "PAGE OF WANDS": {
+    English: "PAGE OF WANDS",
+    German: "Pagen der Stäbe",
+    Slovenian: "Novinec palistic",
+  },
+  "KNIGHT OF WANDS": {
+    English: "KNIGHT OF WANDS",
+    German: "Ritter der Stäbe",
+    Slovenian: "Vitez palistic",
+  },
+  "QUEEN OF WANDS": {
+    English: "QUEEN OF WANDS",
+    German: "Königin der Stäbe",
+    Slovenian: "Kraljica palistic",
+  },
+  "KING OF WANDS": {
+    English: "KING OF WANDS",
+    German: "König der Stäbe",
+    Slovenian: "Kralj palistic",
+  },
+  // CUPS
+  "ACE OF CUPS": {
+    English: "ACE OF CUPS",
+    German: "Ass der Kelche",
+    Slovenian: "As čaš",
+  },
+  "2 OF CUPS": {
+    English: "2 OF CUPS",
+    German: "Zwei der Kelche",
+    Slovenian: "Dve čaši",
+  },
+  "3 OF CUPS": {
+    English: "3 OF CUPS",
+    German: "Drei der Kelche",
+    Slovenian: "Tri čaše",
+  },
+  "4 OF CUPS": {
+    English: "4 OF CUPS",
+    German: "Vier der Kelche",
+    Slovenian: "Štiri čaše",
+  },
+  "5 OF CUPS": {
+    English: "5 OF CUPS",
+    German: "Fünf der Kelche",
+    Slovenian: "Pet čaš",
+  },
+  "6 OF CUPS": {
+    English: "6 OF CUPS",
+    German: "Sechs der Kelche",
+    Slovenian: "Šest čaš",
+  },
+  "7 OF CUPS": {
+    English: "7 OF CUPS",
+    German: "Sieben der Kelche",
+    Slovenian: "Sedem čaš",
+  },
+  "8 OF CUPS": {
+    English: "8 OF CUPS",
+    German: "Acht der Kelche",
+    Slovenian: "Osem čaš",
+  },
+  "9 OF CUPS": {
+    English: "9 OF CUPS",
+    German: "Neun der Kelche",
+    Slovenian: "Devet čaš",
+  },
+  "10 OF CUPS": {
+    English: "10 OF CUPS",
+    German: "Zehn der Kelche",
+    Slovenian: "Deset čaš",
+  },
+  "PAGE OF CUPS": {
+    English: "PAGE OF CUPS",
+    German: "Pagen der Kelche",
+    Slovenian: "Novinec čaš",
+  },
+  "KNIGHT OF CUPS": {
+    English: "KNIGHT OF CUPS",
+    German: "Ritter der Kelche",
+    Slovenian: "Vitez čaš",
+  },
+  "QUEEN OF CUPS": {
+    English: "QUEEN OF CUPS",
+    German: "Königin der Kelche",
+    Slovenian: "Kraljica čaš",
+  },
+  "KING OF CUPS": {
+    English: "KING OF CUPS",
+    German: "König der Kelche",
+    Slovenian: "Kralj čaš",
+  },
+  // SWORDS
+  "ACE OF SWORDS": {
+    English: "ACE OF SWORDS",
+    German: "Ass der Schwerter",
+    Slovenian: "As mečev",
+  },
+  "2 OF SWORDS": {
+    English: "2 OF SWORDS",
+    German: "Zwei der Schwerter",
+    Slovenian: "Dva meča",
+  },
+  "3 OF SWORDS": {
+    English: "3 OF SWORDS",
+    German: "Drei der Schwerter",
+    Slovenian: "Tri meči",
+  },
+  "4 OF SWORDS": {
+    English: "4 OF SWORDS",
+    German: "Vier der Schwerter",
+    Slovenian: "Štiri meči",
+  },
+  "5 OF SWORDS": {
+    English: "5 OF SWORDS",
+    German: "Fünf der Schwerter",
+    Slovenian: "Pet meček",
+  },
+  "6 OF SWORDS": {
+    English: "6 OF SWORDS",
+    German: "Sechs der Schwerter",
+    Slovenian: "Šest meček",
+  },
+  "7 OF SWORDS": {
+    English: "7 OF SWORDS",
+    German: "Sieben der Schwerter",
+    Slovenian: "Sedem meček",
+  },
+  "8 OF SWORDS": {
+    English: "8 OF SWORDS",
+    German: "Acht der Schwerter",
+    Slovenian: "Osem meček",
+  },
+  "9 OF SWORDS": {
+    English: "9 OF SWORDS",
+    German: "Neun der Schwerter",
+    Slovenian: "Devet meček",
+  },
+  "10 OF SWORDS": {
+    English: "10 OF SWORDS",
+    German: "Zehn der Schwerter",
+    Slovenian: "Deset meček",
+  },
+  "PAGE OF SWORDS": {
+    English: "PAGE OF SWORDS",
+    German: "Pagen der Schwerter",
+    Slovenian: "Novinec meček",
+  },
+  "KNIGHT OF SWORDS": {
+    English: "KNIGHT OF SWORDS",
+    German: "Ritter der Schwerter",
+    Slovenian: "Vitez meček",
+  },
+  "QUEEN OF SWORDS": {
+    English: "QUEEN OF SWORDS",
+    German: "Königin der Schwerter",
+    Slovenian: "Kraljica meček",
+  },
+  "KING OF SWORDS": {
+    English: "KING OF SWORDS",
+    German: "König der Schwerter",
+    Slovenian: "Kralj meček",
+  },
+  // PENTACLES
+  "ACE OF PENTACLES": {
+    English: "ACE OF PENTACLES",
+    German: "Ass der Münzen",
+    Slovenian: "As kovancev",
+  },
+  "2 OF PENTACLES": {
+    English: "2 OF PENTACLES",
+    German: "Zwei der Münzen",
+    Slovenian: "Dva kovanca",
+  },
+  "3 OF PENTACLES": {
+    English: "3 OF PENTACLES",
+    German: "Drei der Münzen",
+    Slovenian: "Tri kovanci",
+  },
+  "4 OF PENTACLES": {
+    English: "4 OF PENTACLES",
+    German: "Vier der Münzen",
+    Slovenian: "Štiri kovanci",
+  },
+  "5 OF PENTACLES": {
+    English: "5 OF PENTACLES",
+    German: "Fünf der Münzen",
+    Slovenian: "Pet kovancev",
+  },
+  "6 OF PENTACLES": {
+    English: "6 OF PENTACLES",
+    German: "Sechs der Münzen",
+    Slovenian: "Šest kovancev",
+  },
+  "7 OF PENTACLES": {
+    English: "7 OF PENTACLES",
+    German: "Sieben der Münzen",
+    Slovenian: "Sedem kovancev",
+  },
+  "8 OF PENTACLES": {
+    English: "8 OF PENTACLES",
+    German: "Acht der Münzen",
+    Slovenian: "Osem kovancev",
+  },
+  "9 OF PENTACLES": {
+    English: "9 OF PENTACLES",
+    German: "Neun der Münzen",
+    Slovenian: "Devet kovancev",
+  },
+  "10 OF PENTACLES": {
+    English: "10 OF PENTACLES",
+    German: "Zehn der Münzen",
+    Slovenian: "Deset kovancev",
+  },
+  "PAGE OF PENTACLES": {
+    English: "PAGE OF PENTACLES",
+    German: "Pagen der Münzen",
+    Slovenian: "Novinec kovancev",
+  },
+  "KNIGHT OF PENTACLES": {
+    English: "KNIGHT OF PENTACLES",
+    German: "Ritter der Münzen",
+    Slovenian: "Vitez kovancev",
+  },
+  "QUEEN OF PENTACLES": {
+    English: "QUEEN OF PENTACLES",
+    German: "Königin der Münzen",
+    Slovenian: "Kraljica kovancev",
+  },
+  "KING OF PENTACLES": {
+    English: "KING OF PENTACLES",
+    German: "König der Münzen",
+    Slovenian: "Kralj kovancev",
+  },
+};
+
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_API_URL =
   "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-pro:generateContent";
 
+const MANDATORY_ENGLISH_FOOTER = "This message appears for a reason.";
+const MANDATORY_GERMAN_FOOTER = "Diese Botschaft erscheint mit Absicht.";
 const MANDATORY_SLOVENIAN_FOOTER = "To sporočilo se prikaže z razlogom.";
 
 const TAROT_SYSTEM_INSTRUCTION = `ROLE: You are Megy AI, a world-class mystical advisor and prophetic seer. Your tone is deep, emotional, and professional.
@@ -71,6 +474,24 @@ export class TarotService {
     }
 
     return "English";
+  }
+
+  /**
+   * Translate a tarot card name to the user's language
+   * @param englishCardName The English card name (e.g., "THE FOOL")
+   * @param language The target language (English, German, or Slovenian)
+   * @returns The translated card name or the English name as fallback
+   */
+  private static translateCardName(
+    englishCardName: string,
+    language: SupportedLanguage,
+  ): string {
+    const translations = TAROT_CARD_TRANSLATIONS[englishCardName];
+    if (translations && translations[language]) {
+      return translations[language];
+    }
+    // Fallback to English if translation not found
+    return englishCardName;
   }
 
   private static isSameUtcDate(first: Date, second: Date): boolean {
@@ -119,32 +540,22 @@ export class TarotService {
             hiddenPattern: freeDraw.reading.hiddenPattern,
           };
 
-          const cardMeta = await TarotCard.findOne({ code: freeDraw.cardCode })
-            .select("keyThemes")
-            .lean();
-          const keyThemes = cardMeta?.keyThemes || [];
-
-          const localizedReading =
-            userLanguage === "English"
-              ? baseReading
-              : await this.localizeReadingWithAI(
-                  baseReading,
-                  userLanguage,
-                  keyThemes,
-                );
-
           const imagePath = cardNameToImagePath(freeDraw.cardName);
+          const translatedCardName = this.translateCardName(
+            freeDraw.cardName,
+            userLanguage,
+          );
           return new FreeDrawResponseDTO(
             new CardReadingDTO(
               freeDraw.cardCode,
-              freeDraw.cardName,
+              translatedCardName,
               imagePath,
-              localizedReading.personalMessage,
-              localizedReading.energeticInsight,
-              localizedReading.actionGuidance,
-              localizedReading.hiddenPattern,
-              (localizedReading as any).keyThemes || keyThemes,
-              localizedReading.position,
+              baseReading.personalMessage,
+              baseReading.energeticInsight,
+              baseReading.actionGuidance,
+              baseReading.hiddenPattern,
+              freeDraw.reading.keyThemes || [],
+              baseReading.position,
             ),
             false,
             nextDrawTime,
@@ -192,10 +603,14 @@ export class TarotService {
       const now = new Date();
 
       const imagePath = cardNameToImagePath(card.name);
+      const translatedCardName2 = this.translateCardName(
+        card.name,
+        userLanguage,
+      );
       return new FreeDrawResponseDTO(
         new CardReadingDTO(
           card.code,
-          card.name,
+          translatedCardName2,
           imagePath,
           cardReading.personalMessage,
           cardReading.energeticInsight,
@@ -277,9 +692,13 @@ export class TarotService {
       const cardsWithReadings = randomCards.map((card, index) => {
         const reading = readings[index];
         const imagePath = cardNameToImagePath(card.name);
+        const translatedCardName = this.translateCardName(
+          card.name,
+          userLanguage,
+        );
         return {
           code: card.code,
-          name: card.name,
+          name: translatedCardName,
           imagePath,
           position: reading.position,
           personalMessage: reading.personalMessage,
@@ -566,10 +985,11 @@ export class TarotService {
     return unique.join(" ").trim();
   }
 
-  private static ensureMandatoryFooter(text: string): string {
+  private static ensureMandatoryFooter(text: string, language: SupportedLanguage = "Slovenian"): string {
     const normalized = this.normalizeUnifiedNarrative(text || "");
+    const footer = this.getMandatoryFooter(language);
     const footerRegex = new RegExp(
-      `${MANDATORY_SLOVENIAN_FOOTER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+      `${footer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
       "i",
     );
 
@@ -578,8 +998,99 @@ export class TarotService {
     }
 
     return this.ensureSentenceBoundary(
-      `${normalized} ${MANDATORY_SLOVENIAN_FOOTER}`.trim(),
+      `${normalized} ${footer}`.trim(),
     );
+  }
+
+  private static getMandatoryFooter(language: SupportedLanguage): string {
+    switch (language) {
+      case "German":
+        return MANDATORY_GERMAN_FOOTER;
+      case "Slovenian":
+        return MANDATORY_SLOVENIAN_FOOTER;
+      default:
+        return MANDATORY_ENGLISH_FOOTER;
+    }
+  }
+
+  private static getLanguageSpecificPromptData(language: SupportedLanguage): {
+    narrativeAngles: string[];
+    instructions: string;
+  } {
+    switch (language) {
+      case "German":
+        return {
+          narrativeAngles: [
+            "Konzentriere dich auf die Transformation und Veränderung, die sich manifestiert.",
+            "Enthülle die verborgene Dynamik und unsichtbaren Kräfte im Hintergrund.",
+            "Betone die persönliche Kraft und Verantwortung des Nutzers.",
+            "Adressiere emotionale Tiefe und psychologische Muster.",
+            "Entdecke Wachstumschancen, die sich zeigen.",
+            "Markiere Herausforderung und Lernmomente.",
+            "Offenbare natürliche Progression und kosmischen Energiefluss.",
+          ],
+          instructions: `Erstelle eine Premium-Tarot-Prophezeiung für den Nutzer.
+
+Die Ausgabe muss auf Deutsch sein und wie persönliche, emotionale und mystische Beratung klingen.
+Betone konkreten Kartenkontext, ohne generische Phrasen und ohne Wiederholung.
+
+Inhaltsregeln:
+- Der Text muss persönlich sein und den Nutzer direkt mit Gefühl und Intuition ansprechen.
+- Die Geschichte muss als eine einzige zusammenhängende Linie fließen: Bewegung -> Verbindung -> Ausgang.
+- Verwende keine Punkte, Listen, Nummern oder Markierungen wie "Karte 1" oder "Erste Karte".
+- Vermeide leere abstrakte Phrasen ohne Kontext.
+- Jede Antwort muss ANDERS und EINZIGARTIG sein - wiederhole niemals dieselben Sätze oder Strukturen.
+- Jeder Satz muss spezifisch für diese Karten sein, nicht allgemein.`,
+        };
+      case "Slovenian":
+        return {
+          narrativeAngles: [
+            "Osredotoči se na spremembo in transformacijo, ki se dogaja.",
+            "Razkri skrito dinamiko in nevidne sile v ozadju.",
+            "Poudarji osebno moč in odgovornost uporabnika.",
+            "Nagovori čustveno globino in psihološke vzorce.",
+            "Odkri priložnosti za rast, ki se pojavljajo.",
+            "Izpostavi preizkušnji in učni moment.",
+            "Razkri naravno napredovanje in kozmični tok dogodkov.",
+          ],
+          instructions: `Ustvari premium tarot prerokbo za uporabnika.
+
+Izhod mora biti v slovenščini in mora zveneti kot osebno, čustveno in mistično svetovanje.
+Poudari konkreten kontekst kart, brez generičnih fraz in brez ponavljanja.
+
+Pravila vsebine:
+- Besedilo naj bo osebno in naj neposredno nagovarja uporabnika s čustvi in intuicijo.
+- Zgodba mora teči kot enoten lok: gibanje -> povezava -> izid.
+- Ne uporabljaj točk, seznamov, številk, ali oznak tipa "Karta 1" ali "Prva karta".
+- Izogni se praznim abstraktnim frazam brez konteksta.
+- Vsak odgovor mora biti DRUGAČEN IN EDINSTVEN - nikoli ne ponavljaj istih stavkov ali struktur.
+- Vsak stavek mora biti specifičen za te karte, ne splošen.`,
+        };
+      default: // English
+        return {
+          narrativeAngles: [
+            "Focus on the transformation and change that is manifesting.",
+            "Reveal the hidden dynamics and invisible forces at play.",
+            "Emphasize the user's personal power and responsibility.",
+            "Address emotional depth and psychological patterns.",
+            "Discover growth opportunities that are emerging.",
+            "Mark the challenge and learning moment.",
+            "Reveal natural progression and cosmic energy flow.",
+          ],
+          instructions: `Create a premium tarot prophecy for the user.
+
+The output must be in English and sound like personal, emotional, and mystical guidance.
+Emphasize concrete card context, without generic phrases and without repetition.
+
+Content Rules:
+- The text must be personal and directly address the user with feeling and intuition.
+- The story must flow as a single continuous line: movement -> connection -> outcome.
+- Do not use points, lists, numbers, or marks like "Card 1" or "First Card".
+- Avoid empty abstract phrases without context.
+- Each answer must be DIFFERENT and UNIQUE - never repeat the same sentences or structures.
+- Each sentence must be specific to these cards, not general.`,
+        };
+    }
   }
 
   private static getFallbackThemes(
@@ -762,11 +1273,14 @@ export class TarotService {
       );
     }
 
-    const spreadData = cards.map((card, index) => ({
-      position:
-        readings[index]?.position || this.getPositionFallback(index, language),
-      cardName: card.name,
-    }));
+    const spreadData = cards.map((card, index) => {
+      const localizedCardName = this.translateCardName(card.name, language);
+      return {
+        position:
+          readings[index]?.position || this.getPositionFallback(index, language),
+        cardName: localizedCardName,
+      };
+    });
 
     const journey = {
       movement: spreadData[0] || null,
@@ -775,15 +1289,21 @@ export class TarotService {
       additionalInfluences: spreadData.slice(3),
     };
 
+    // Get language-specific narrative angles and instructions
+    const { narrativeAngles, instructions } = this.getLanguageSpecificPromptData(language);
+    const randomAngle = narrativeAngles[Math.floor(Math.random() * narrativeAngles.length)];
+    const mandatoryFooter = this.getMandatoryFooter(language);
+
     const prompt = `SYSTEM INSTRUCTIONS:
-  ${TAROT_SYSTEM_INSTRUCTION}
+${TAROT_SYSTEM_INSTRUCTION}
 
-  Ustvari premium tarot prerokbo za uporabnika.
+${instructions}
 
-Izhod mora biti v slovenščini in mora zveneti kot osebno, čustveno in mistično svetovanje.
-Poudari konkreten kontekst kart, brez generičnih fraz in brez ponavljanja.
+MANDATORY FOOTER: Every reading MUST end with: "${mandatoryFooter}"
 
-Vrni IZKLJUČNO JSON, brez markdowna:
+${randomAngle}
+
+Return EXCLUSIVELY JSON, no markdown:
 {
   "spreadNarrative": "",
   "finalPrediction": "",
@@ -791,16 +1311,9 @@ Vrni IZKLJUČNO JSON, brez markdowna:
   "unifiedInterpretation": ""
 }
 
-Pravila vsebine:
-- Besedilo naj bo osebno in naj neposredno nagovarja uporabnika.
-- Zgodba mora teči kot enoten lok: gibanje -> povezava -> izid.
-- Ne uporabljaj točk, seznamov, številk, ali oznak tipa "Karta 1".
-- Izogni se praznim abstraktnim frazam brez konteksta.
-- unifiedInterpretation mora biti en sam tekoč odstavek, ki se zaključi z: "${MANDATORY_SLOVENIAN_FOOTER}".
-
-Kontekst:
-- Razpored: ${this.getSpreadLabel(spreadType, language)}
-- Potovanje: ${JSON.stringify(journey)}
+Context:
+- Spread: ${this.getSpreadLabel(spreadType, language)}
+- Journey: ${JSON.stringify(journey)}
 `;
 
     try {
@@ -809,9 +1322,9 @@ Kontekst:
         {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
-            temperature: 0.7,
-            topP: 0.9,
-            topK: 40,
+            temperature: 0.85,
+            topP: 0.95,
+            topK: 50,
             maxOutputTokens: 1200,
           },
         },
@@ -844,7 +1357,7 @@ Kontekst:
           ),
       );
 
-      const finalUnified = this.ensureMandatoryFooter(unifiedInterpretation);
+      const finalUnified = this.ensureMandatoryFooter(unifiedInterpretation, language);
 
       if (spreadNarrative && finalPrediction && finalAdvice) {
         return {
@@ -873,6 +1386,7 @@ Kontekst:
       ...fallback,
       unifiedInterpretation: this.ensureMandatoryFooter(
         fallback.unifiedInterpretation,
+        language,
       ),
     };
   }
@@ -1384,30 +1898,55 @@ Kontekst:
     const cardName = card?.name || "this card";
     const energy = `the archetypal energy of ${cardName}`;
 
-    let adapted = "";
+    // Multiple variations for each reading type to prevent templates
+    const variations: Record<string, string[]> = {
+      personal: [
+        `In your current situation, ${energy} is becoming active and shaping the emotional tone of this phase.`,
+        `You are being called to meet ${energy} as it awakens within your inner landscape.`,
+        `The presence of ${energy} is now undeniable in how your life is unfolding.`,
+        `What you are experiencing reflects ${energy} working through your consciousness.`,
+        `${energy} is the invisible conductor of your current circumstances.`,
+      ],
+      insight: [
+        `At a deeper level, ${energy} reveals what is driving events beneath the surface and invites conscious awareness.`,
+        `The profound truth whispered by ${energy} is that transformation happens through surrender to necessity.`,
+        `Beyond the obvious, ${energy} speaks of forces gathering in the unseen realms.`,
+        `The secret layer of meaning holds that ${energy} is preparing you for something imminent.`,
+        `Intuitively, ${energy} communicates that you possess more power than you realize.`,
+      ],
+      action: [
+        `Align your next steps with ${energy}, choosing clear and grounded action over impulsive reactions.`,
+        `The guidance is to embody ${energy} through deliberate, conscious choices moving forward.`,
+        `Let ${energy} inform your decisions: move with intention, not habit or fear.`,
+        `Your path forward requires honoring ${energy} by acting from your deepest truth.`,
+        `Channel ${energy} into concrete steps that reflect who you are becoming.`,
+      ],
+      pattern: [
+        `Beyond what meets the eye, ${energy} operates as an invisible current; naming it clearly accelerates your growth.`,
+        `The recurring cycle at work here is ${energy} teaching you about yourself through repetition.`,
+        `There exists a pattern—${energy}—that has shaped your choices more than you know.`,
+        `The underlying architecture of your situation is woven from ${energy}.`,
+        `Notice how ${energy} keeps circling back; this is your soul's curriculum.`,
+      ],
+    };
 
-    switch (readingType) {
-      case "personal":
-        adapted = `In your current situation, ${energy} is becoming active and shaping the emotional tone of this phase.`;
-        if (position) {
-          adapted = `${position}: ${energy} is manifesting clearly in this area of your life.`;
-        }
-        break;
+    const typeVariations = variations[readingType] || [
+      `The message of ${cardName} is active in your current cycle.`,
+    ];
 
-      case "insight":
-        adapted = `At a deeper level, ${energy} reveals what is driving events beneath the surface and invites conscious awareness.`;
-        break;
+    let adapted =
+      typeVariations[Math.floor(Math.random() * typeVariations.length)];
 
-      case "action":
-        adapted = `Align your next steps with ${energy}, choosing clear and grounded action over impulsive reactions.`;
-        break;
-
-      case "pattern":
-        adapted = `Beyond what meets the eye, ${energy} operates as an invisible current; naming it clearly accelerates your growth.`;
-        break;
-
-      default:
-        adapted = `The message of ${cardName} is active in your current cycle.`;
+    if (position && readingType === "personal") {
+      const positionVariations = [
+        `${position}: ${energy} is manifesting clearly in this area of your life.`,
+        `In the context of ${position}, ${energy} shapes your experience directly.`,
+        `${position} reveals itself through ${energy}, which is now active here.`,
+      ];
+      adapted =
+        positionVariations[
+          Math.floor(Math.random() * positionVariations.length)
+        ];
     }
 
     return adapted;
@@ -1467,6 +2006,7 @@ Kontekst:
             ...reading,
             unifiedInterpretation: this.ensureMandatoryFooter(
               unifiedInterpretation,
+              userLanguage,
             ),
           };
         });
@@ -1542,6 +2082,7 @@ Kontekst:
             finalAdvice,
             unifiedInterpretation: this.ensureMandatoryFooter(
               unifiedInterpretation,
+              userLanguage,
             ),
           };
         }),
@@ -1582,6 +2123,7 @@ Kontekst:
           ...reading,
           unifiedInterpretation: this.ensureMandatoryFooter(
             unifiedInterpretation,
+            userLanguage,
           ),
         };
       }
@@ -1652,6 +2194,7 @@ Kontekst:
         finalAdvice,
         unifiedInterpretation: this.ensureMandatoryFooter(
           unifiedInterpretation,
+          userLanguage,
         ),
       };
     } catch (error) {

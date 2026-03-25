@@ -1,5 +1,6 @@
 import axios from "axios";
 import { NatalChart } from "./schema/natal-chart.model.js";
+import { AccurateAstroCalcService } from "./accurate-astro-calc.service.js";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_API_URL =
@@ -15,7 +16,7 @@ export interface HoroscopeInput {
 }
 
 export class HoroscopeService {
-  // Generate natal chart via Gemini and save to DB (one-time per user)
+  // Generate natal chart with accurate calculations and personalized interpretations
   async generateNatalChart(
     userId: string,
     input: HoroscopeInput,
@@ -40,101 +41,382 @@ export class HoroscopeService {
       return existing;
     }
 
-    const languageStyleInstruction =
-      input.language === "German"
-        ? "Write all narrative text in native, polished, professional German. Never use literal machine-translation phrasing."
-        : input.language === "Slovenian"
-          ? "Write all narrative text in native, polished, professional Slovenian. Sentences must flow naturally and sound like an expert astrologer, never like a machine translation."
-          : "Write all narrative text in native, polished, professional English.";
+    try {
+      // STEP 1: Calculate accurate natal chart using Swiss Ephemeris
+      const calcResult = await AccurateAstroCalcService.calculateNatalChart(
+        input.dateOfBirth,
+        input.timeOfBirth,
+        input.birthLocation,
+      );
 
-    const prompt = `Generate a detailed natal chart and horoscope for the following user:
-Name: ${input.fullname}
-Gender: ${input.gender}
-Birth Location: ${input.birthLocation}
-Date of Birth: ${input.dateOfBirth}
-Time of Birth: ${input.timeOfBirth}
+      // STEP 2: Calculate elements and modalities based on planetary positions
+      const elementsAndModalities =
+        this.calculateElementsAndModalities(calcResult);
 
-IMPORTANT: Generate all interpretations, descriptions, and text content in ${input.language}. All text fields including coreSummary, interpretations, strengths, challenges, lifePathAdvice, and influence descriptions must be in ${input.language}.
-${languageStyleInstruction}
+      // STEP 3: Calculate major aspects between planets
+      const majorAspects = this.calculateMajorAspects(calcResult);
 
-Narrative quality requirements:
-- Do not produce isolated definitions.
-- Build connected interpretation: explain how placements interact and what sequence of events they create.
-- Use synthesis language (e.g., "because X combines with Y, Z is likely to unfold").
-- End with a clear "So what?": one concrete future prediction and one practical advice statement.
-- Keep tone mystical, warm, and professional.
+      // STEP 4: Generate personalized interpretation using Gemini (INTERPRETATION ONLY, NOT CALCULATIONS)
+      const interpretation = await this.generatePersonalizedInterpretation(
+        input,
+        calcResult,
+        elementsAndModalities,
+      );
 
-You MUST return the result as valid JSON only (no markdown, no code fences, no extra text). Use this exact structure:
-{
-  "birthInfo": {
-    "name": "",
-    "gender": "",
-    "dateOfBirth": "",
-    "timeOfBirth": "",
-    "location": "",
-    "timezone": "",
-    "coordinates": { "latitude": "", "longitude": "" }
-  },
-  "ascendant": { "sign": "", "degree": "" },
-  "midheaven": { "sign": "", "degree": "" },
-  "sunSign": { "sign": "", "degree": "", "house": "" },
-  "moonSign": { "sign": "", "degree": "", "house": "" },
-  "planetaryPositions": [
-    { "planet": "", "sign": "", "degree": "", "house": "", "retrograde": false }
-  ],
-  "houseCusps": [
-    { "house": 1, "label": "Self & Identity", "sign": "", "degree": "" },
-    { "house": 2, "label": "Money & Values", "sign": "", "degree": "" },
-    { "house": 3, "label": "Communication & Siblings", "sign": "", "degree": "" },
-    { "house": 4, "label": "Home & Family", "sign": "", "degree": "" },
-    { "house": 5, "label": "Creativity & Romance", "sign": "", "degree": "" },
-    { "house": 6, "label": "Health & Daily Work", "sign": "", "degree": "" },
-    { "house": 7, "label": "Partnerships & Marriage", "sign": "", "degree": "" },
-    { "house": 8, "label": "Transformation & Shared Resources", "sign": "", "degree": "" },
-    { "house": 9, "label": "Philosophy & Travel", "sign": "", "degree": "" },
-    { "house": 10, "label": "Career & Public Image", "sign": "", "degree": "" },
-    { "house": 11, "label": "Friends & Hopes", "sign": "", "degree": "" },
-    { "house": 12, "label": "Subconscious & Spirituality", "sign": "", "degree": "" }
-  ],
-  "elements": {
-    "fire": 0,
-    "earth": 0,
-    "air": 0,
-    "water": 0
-  },
-  "modalities": {
-    "cardinal": 0,
-    "fixed": 0,
-    "mutable": 0
-  },
-  "majorAspects": [
-    { "planet1": "", "planet2": "", "aspect": "", "degree": "", "influence": "" }
-  ],
-  "lunarNodes": {
-    "northNode": { "sign": "", "degree": "", "house": "" },
-    "southNode": { "sign": "", "degree": "", "house": "" }
-  },
-  "interpretation": {
-    "coreSummary": "",
-    "ascendantInterpretation": "",
-    "sunInterpretation": "",
-    "moonInterpretation": "",
-    "strengths": [],
-    "challenges": [],
-    "narrativeFlow": "",
-    "futurePrediction": "",
-    "actionAdvice": "",
-    "lifePathAdvice": ""
-  },
-  "cosmicInsights": [
-    {
-      "title": "",
-      "description": "",
-      "timeAgo": ""
+      // Build house labels with localization
+      const houseLabelsByLang: Record<string, Record<number, string>> = {
+        English: {
+          1: "Self & Identity",
+          2: "Money & Values",
+          3: "Communication & Siblings",
+          4: "Home & Family",
+          5: "Creativity & Romance",
+          6: "Health & Daily Work",
+          7: "Partnerships & Marriage",
+          8: "Transformation & Shared Resources",
+          9: "Philosophy & Travel",
+          10: "Career & Public Image",
+          11: "Friends & Hopes",
+          12: "Subconscious & Spirituality",
+        },
+        German: {
+          1: "Selbst & Identität",
+          2: "Geld & Werte",
+          3: "Kommunikation & Geschwister",
+          4: "Zuhause & Familie",
+          5: "Kreativität & Romantik",
+          6: "Gesundheit & Alltag",
+          7: "Partnerschaften & Ehe",
+          8: "Transformation & geteilte Ressourcen",
+          9: "Philosophie & Reisen",
+          10: "Karriere & öffentliches Bild",
+          11: "Freunde & Hoffnungen",
+          12: "Unbewusstes & Spiritualität",
+        },
+        Slovenian: {
+          1: "Jaz in identiteta",
+          2: "Denar in vrednosti",
+          3: "Komunikacija in bratje/sestre",
+          4: "Doma in družina",
+          5: "Kreativnost in romantika",
+          6: "Zdravje in vsakodnevno delo",
+          7: "Partnerstva in poroka",
+          8: "Transformacija in deljeni viri",
+          9: "Filozofija in potovanja",
+          10: "Kariera in javna podoba",
+          11: "Prijatelji in upe",
+          12: "Nezavedno in duhovnost",
+        },
+      };
+
+      const houseCuspsWithLabels = calcResult.houseCusps.map((h: any) => ({
+        house: h.house,
+        label:
+          houseLabelsByLang[input.language]?.[h.house] ||
+          houseLabelsByLang["English"][h.house],
+        sign: h.sign,
+        degree: h.degree.toString(),
+        longitude: h.longitude, // Keep original numeric longitude for house calculations
+      }));
+
+      // Add planet house placements
+      const planetaryPositionsWithHouse = calcResult.planetaryPositions.map(
+        (p: any) => ({
+          ...p,
+          degree: p.degree.toString(),
+          house: AccurateAstroCalcService.getPlanetHouse(
+            p.longitude,
+            houseCuspsWithLabels.map((h: any) => ({
+              longitude: h.longitude,
+              house: h.house,
+            })),
+          ),
+        }),
+      );
+
+      // Build complete natal chart data
+      let chartData: any = {
+        birthInfo: {
+          name: input.fullname,
+          gender: input.gender,
+          dateOfBirth: input.dateOfBirth,
+          timeOfBirth: input.timeOfBirth,
+          location: input.birthLocation,
+          timezone: calcResult.birthInfo.timezone,
+          coordinates: {
+            latitude: calcResult.birthInfo.coordinates.latitude,
+            longitude: calcResult.birthInfo.coordinates.longitude,
+          },
+        },
+        ascendant: {
+          sign: calcResult.ascendant.sign,
+          degree: calcResult.ascendant.degree.toString(),
+        },
+        midheaven: {
+          sign: calcResult.midheaven.sign,
+          degree: calcResult.midheaven.degree.toString(),
+        },
+        sunSign: {
+          sign: calcResult.sunSign.sign,
+          degree: calcResult.sunSign.degree.toString(),
+          house: calcResult.sunSign.house,
+        },
+        moonSign: {
+          sign: calcResult.moonSign.sign,
+          degree: calcResult.moonSign.degree.toString(),
+          house: calcResult.moonSign.house,
+        },
+        planetaryPositions: planetaryPositionsWithHouse,
+        houseCusps: houseCuspsWithLabels,
+        elements: elementsAndModalities.elements,
+        modalities: elementsAndModalities.modalities,
+        majorAspects,
+        lunarNodes: {
+          northNode: { sign: "", degree: "", house: "" },
+          southNode: { sign: "", degree: "", house: "" },
+        },
+        interpretation,
+        cosmicInsights: [
+          {
+            title: this.getLocalizedString(
+              "Recent Cosmic Events",
+              input.language,
+            ),
+            description: this.getLocalizedString(
+              "Your natal chart is now calculated with exact planetary positions at your birth moment.",
+              input.language,
+            ),
+            timeAgo: this.getLocalizedString("Just now", input.language),
+          },
+        ],
+      };
+
+      chartData = this.normalizeInterpretationFields(chartData);
+
+      // Save to DB
+      const natalChart = await NatalChart.create({
+        userId,
+        ...chartData,
+      });
+
+      return natalChart;
+    } catch (error: any) {
+      console.error("Natal chart generation error:", error.message);
+      throw new Error(error.message || "Failed to generate natal chart");
     }
-  ]
-}
-`;
+  }
+
+  private calculateElementsAndModalities(calcResult: any): {
+    elements: { fire: number; earth: number; air: number; water: number };
+    modalities: { cardinal: number; fixed: number; mutable: number };
+  } {
+    const elements = { fire: 0, earth: 0, air: 0, water: 0 };
+    const modalities = { cardinal: 0, fixed: 0, mutable: 0 };
+
+    const elementMap: Record<string, string> = {
+      Aries: "fire",
+      Taurus: "earth",
+      Gemini: "air",
+      Cancer: "water",
+      Leo: "fire",
+      Virgo: "earth",
+      Libra: "air",
+      Scorpio: "water",
+      Sagittarius: "fire",
+      Capricorn: "earth",
+      Aquarius: "air",
+      Pisces: "water",
+    };
+
+    const modalityMap: Record<string, string> = {
+      Aries: "cardinal",
+      Taurus: "fixed",
+      Gemini: "mutable",
+      Cancer: "cardinal",
+      Leo: "fixed",
+      Virgo: "mutable",
+      Libra: "cardinal",
+      Scorpio: "fixed",
+      Sagittarius: "mutable",
+      Capricorn: "cardinal",
+      Aquarius: "fixed",
+      Pisces: "mutable",
+    };
+
+    // Count elements and modalities from major planets (Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn)
+    const majorPlanets = [
+      "Sun",
+      "Moon",
+      "Mercury",
+      "Venus",
+      "Mars",
+      "Jupiter",
+      "Saturn",
+    ];
+    for (const planet of calcResult.planetaryPositions) {
+      if (majorPlanets.includes(planet.planet)) {
+        const element = elementMap[planet.sign];
+        const modality = modalityMap[planet.sign];
+        if (element) elements[element as keyof typeof elements]++;
+        if (modality) modalities[modality as keyof typeof modalities]++;
+      }
+    }
+
+    // Also count ascendant and midheaven
+    const ascElement =
+      elementMap[calcResult.ascendant.sign as keyof typeof elementMap];
+    const ascModality =
+      modalityMap[calcResult.ascendant.sign as keyof typeof modalityMap];
+    if (ascElement) elements[ascElement as keyof typeof elements]++;
+    if (ascModality) modalities[ascModality as keyof typeof modalities]++;
+
+    return { elements, modalities };
+  }
+
+  private calculateMajorAspects(calcResult: any): Array<{
+    planet1: string;
+    planet2: string;
+    aspect: string;
+    degree: string;
+    influence: string;
+  }> {
+    const aspects: Array<{
+      planet1: string;
+      planet2: string;
+      aspect: string;
+      degree: string;
+      influence: string;
+    }> = [];
+
+    // Simplified aspect calculation (major aspects only)
+    const majorPlanets = [
+      "Sun",
+      "Moon",
+      "Mercury",
+      "Venus",
+      "Mars",
+      "Jupiter",
+      "Saturn",
+    ];
+    const orbs = 8; // Orb of influence in degrees
+
+    for (let i = 0; i < majorPlanets.length; i++) {
+      for (let j = i + 1; j < majorPlanets.length; j++) {
+        const planet1 = calcResult.planetaryPositions.find(
+          (p: any) => p.planet === majorPlanets[i],
+        );
+        const planet2 = calcResult.planetaryPositions.find(
+          (p: any) => p.planet === majorPlanets[j],
+        );
+
+        if (!planet1 || !planet2) continue;
+
+        const diff = Math.abs(planet1.longitude - planet2.longitude);
+        const aspect = this.getAspect(diff, orbs);
+
+        if (aspect) {
+          aspects.push({
+            planet1: planet1.planet,
+            planet2: planet2.planet,
+            aspect: aspect.name,
+            degree: (Math.round(diff * 100) / 100).toString(),
+            influence: aspect.influence,
+          });
+        }
+      }
+    }
+
+    return aspects;
+  }
+
+  private getAspect(
+    diff: number,
+    orb: number,
+  ): { name: string; influence: string } | null {
+    const aspects = [
+      { angle: 0, name: "Conjunction", influence: "Blending of energies" },
+      { angle: 60, name: "Sextile", influence: "Harmonious support" },
+      { angle: 90, name: "Square", influence: "Tension for growth" },
+      { angle: 120, name: "Trine", influence: "Natural harmony" },
+      { angle: 180, name: "Opposition", influence: "Polar energies" },
+    ];
+
+    for (const aspectDef of aspects) {
+      const minDiff = Math.min(
+        Math.abs(diff - aspectDef.angle),
+        Math.abs(360 - diff + aspectDef.angle),
+      );
+      if (minDiff <= orb) {
+        return {
+          name: aspectDef.name,
+          influence: aspectDef.influence,
+        };
+      }
+    }
+
+    return null;
+  }
+
+  private async generatePersonalizedInterpretation(
+    input: HoroscopeInput,
+    calcResult: any,
+    elementsAndModalities: any,
+  ): Promise<any> {
+    // Create a prompt that ONLY asks for interpretation, with the actual chart data provided
+    const languageInstructions: Record<string, string> = {
+      English:
+        "Write all interpretations in native, polished, professional English.",
+      German:
+        "Write all interpretations in native, polished, professional German. Use proper German astrological terminology.",
+      Slovenian:
+        "Write all interpretations in native, polished, professional Slovenian. Use proper Slovenian astrological terminology and ensure fluent naturalsounding text.",
+    };
+
+    const prompt = `You are an expert astrologer providing deep personalized interpretations.
+
+NATAL CHART DATA (VERIFIED ACCURATE - DO NOT RECALCULATE):
+- Name: ${input.fullname}
+- Birth: ${input.dateOfBirth} at ${input.timeOfBirth} in ${input.birthLocation}
+- Ascendant: ${calcResult.ascendant.sign} ${calcResult.ascendant.degree}°
+- Sun: ${calcResult.sunSign.sign} ${calcResult.sunSign.degree}° (House ${calcResult.sunSign.house})
+- Moon: ${calcResult.moonSign.sign} ${calcResult.moonSign.degree}° (House ${calcResult.moonSign.house})
+- Mercury: ${this.getPlanetData(calcResult, "Mercury")}
+- Venus: ${this.getPlanetData(calcResult, "Venus")}
+- Mars: ${this.getPlanetData(calcResult, "Mars")}
+- Jupiter: ${this.getPlanetData(calcResult, "Jupiter")}
+- Saturn: ${this.getPlanetData(calcResult, "Saturn")}
+
+ELEMENTS: Fire ${elementsAndModalities.elements.fire}, Earth ${elementsAndModalities.elements.earth}, Air ${elementsAndModalities.elements.air}, Water ${elementsAndModalities.elements.water}
+
+Task: Generate POETIC, PERSONALIZED interpretations that weave the actual planetary placements together. ${languageInstructions[input.language]}
+
+DO NOT:
+- Use generic phrases
+- Mix languages
+- Provide calculations or ephemeris data
+- Use phrases like "Air Influence" or generic templates
+
+DO:
+- Connect the specific planets and signs to create a narrative about WHO THIS PERSON IS
+- Explain how their Ascendant (${calcResult.ascendant.sign}) shapes their outer identity
+- Explain their Sun (${calcResult.sunSign.sign}) core essence
+- Explain their Moon (${calcResult.moonSign.sign}) emotional nature
+- Describe synthesis of all placements
+- Provide specific, meaningful guidance
+
+Return as JSON with these fields (ALL IN ${input.language}):
+{
+  "coreSummary": "2-3 sentences about the whole person",
+  "ascendantInterpretation": "How ${calcResult.ascendant.sign} Ascendant shapes their presentation",
+  "sunInterpretation": "What ${calcResult.sunSign.sign} Sun means for their core identity",
+  "moonInterpretation": "How ${calcResult.moonSign.sign} Moon influences their emotions and inner needs",
+  "strengths": ["specific strength 1", "specific strength 2"],
+  "challenges": ["specific challenge 1", "specific challenge 2"],
+  "narrativeFlow": "Connected paragraph explaining how all pieces work together",
+  "futurePrediction": "One specific, personalized future opportunity based on their chart",
+  "actionAdvice": "One concrete action they should take this month",
+  "lifePathAdvice": "One deep insight about their soul's direction"
+}`;
 
     try {
       const response = await axios.post(
@@ -150,48 +432,142 @@ You MUST return the result as valid JSON only (no markdown, no code fences, no e
       const rawText =
         response.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
 
-      // Clean up: remove markdown code fences and extract JSON
       let cleanedText = rawText
         .replace(/```json\s*/gi, "")
         .replace(/```\s*/gi, "")
         .trim();
 
-      // Try to extract JSON object from the text if there's extra content
       const jsonMatch = cleanedText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         cleanedText = jsonMatch[0];
       }
 
-      let chartData: any;
-      try {
-        chartData = JSON.parse(cleanedText);
-      } catch (parseError) {
-        console.error("Raw Gemini response:", rawText);
-        console.error("Cleaned text:", cleanedText);
-        throw new Error("Failed to parse Gemini response as JSON");
-      }
+      const interpretation = JSON.parse(cleanedText);
 
-      chartData = this.normalizeInterpretationFields(chartData);
-
-      // Save to DB
-      const natalChart = await NatalChart.create({
-        userId,
-        ...chartData,
-      });
-
-      return natalChart;
+      // Ensure all fields are in the requested language - double-check no English leakage
+      return this.sanitizeLanguage(interpretation, input.language);
     } catch (error: any) {
       console.error(
-        "Gemini API error:",
-        error?.response?.status,
+        "Interpretation generation error:",
         error?.response?.data || error.message,
       );
-      throw new Error(
-        error?.response?.data?.error?.message ||
-          error.message ||
-          "Gemini API call failed",
-      );
+
+      // Return a basic interpretation structure if Gemini fails
+      return {
+        coreSummary: this.getLocalizedString(
+          "Chart calculated successfully.",
+          input.language,
+        ),
+        ascendantInterpretation: this.getLocalizedString(
+          "Your ascendant sign shapes your outward personality.",
+          input.language,
+        ),
+        sunInterpretation: this.getLocalizedString(
+          "Your sun sign represents your core identity.",
+          input.language,
+        ),
+        moonInterpretation: this.getLocalizedString(
+          "Your moon sign governs your emotional nature.",
+          input.language,
+        ),
+        strengths: [],
+        challenges: [],
+        narrativeFlow: "",
+        futurePrediction: "",
+        actionAdvice: "",
+        lifePathAdvice: "",
+      };
     }
+  }
+
+  private getPlanetData(calcResult: any, planetName: string): string {
+    const planet = calcResult.planetaryPositions.find(
+      (p: any) => p.planet === planetName,
+    );
+    if (!planet) return "Unknown";
+    return `${planet.sign} ${planet.degree}° (House ${planet.house || 1})`;
+  }
+
+  private sanitizeLanguage(obj: any, language: string): any {
+    const knownEnglishPhrases = [
+      "Air Influence",
+      "Fire Influence",
+      "Water Influence",
+      "Earth Influence",
+      "Passionate energy",
+      "Grounded energy",
+      "Communicative energy",
+      "Emotional energy",
+    ];
+
+    const replacements: Record<string, Record<string, string>> = {
+      German: {
+        "Air Influence": "Lufteinfluss",
+        "Fire Influence": "Feuereinfluss",
+        "Water Influence": "Wassereinfluss",
+        "Earth Influence": "Erdeinfluss",
+      },
+      Slovenian: {
+        "Air Influence": "Vpliv zraka",
+        "Fire Influence": "Vpliv ognja",
+        "Water Influence": "Vpliv vode",
+        "Earth Influence": "Vpliv zemlje",
+      },
+    };
+
+    if (typeof obj === "string") {
+      let result = obj;
+      // Remove known English placeholders
+      for (const phrase of knownEnglishPhrases) {
+        result = result.replace(new RegExp(phrase, "gi"), "");
+      }
+      // Apply language-specific replacements
+      if (replacements[language]) {
+        for (const [en, localized] of Object.entries(replacements[language])) {
+          result = result.replace(new RegExp(en, "gi"), localized);
+        }
+      }
+      return result;
+    }
+
+    if (Array.isArray(obj)) {
+      return obj.map((item) => this.sanitizeLanguage(item, language));
+    }
+
+    if (typeof obj === "object" && obj !== null) {
+      const result: any = {};
+      for (const [key, value] of Object.entries(obj)) {
+        result[key] = this.sanitizeLanguage(value, language);
+      }
+      return result;
+    }
+
+    return obj;
+  }
+
+  private getLocalizedString(key: string, language: string): string {
+    const translations: Record<string, Record<string, string>> = {
+      English: {
+        "Recent Cosmic Events": "Recent Cosmic Events",
+        "Your natal chart is now calculated with exact planetary positions at your birth moment.":
+          "Your natal chart is now calculated with exact planetary positions at your birth moment.",
+        "Just now": "Just now",
+      },
+      German: {
+        "Recent Cosmic Events": "Neueste kosmische Ereignisse",
+        "Your natal chart is now calculated with exact planetary positions at your birth moment.":
+          "Ihr Geburtshoroskop wird nun mit den exakten Planetenpositionen zum Zeitpunkt Ihrer Geburt berechnet.",
+        "Just now": "Gerade eben",
+      },
+      Slovenian: {
+        "Recent Cosmic Events": "Nedavni kosmični dogodki",
+        "Your natal chart is now calculated with exact planetary positions at your birth moment.":
+          "Vaš rojstni horoskop je zdaj izračunan s točnimi položaji planetov v trenutku vašega rojstva.",
+        "Just now": "Ravno zdaj",
+      },
+    };
+
+    return translations[language]?.[key] || key;
   }
 
   private normalizeInterpretationFields(chartData: any): any {

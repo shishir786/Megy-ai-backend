@@ -93,7 +93,7 @@ export const generateShareImage = async (req: Request, res: Response) => {
 
     // Get the pet scan
     const petScan = await petScannerService.getPetScan(
-      scanId,
+      String(scanId),
       user._id.toString(),
     );
 
@@ -152,7 +152,7 @@ export const getPetScan = async (req: Request, res: Response) => {
     const { scanId } = req.params;
 
     const petScan = await petScannerService.getPetScan(
-      scanId,
+      String(scanId),
       user._id.toString(),
     );
 
@@ -212,7 +212,7 @@ export const deletePetScan = async (req: Request, res: Response) => {
 
     const { scanId } = req.params;
 
-    await petScannerService.deletePetScan(scanId, user._id.toString());
+    await petScannerService.deletePetScan(String(scanId), user._id.toString());
 
     res.status(200).json({
       success: true,

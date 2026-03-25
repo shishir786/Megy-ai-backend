@@ -141,7 +141,7 @@ export class TarotController {
    */
   static getCardByCode = asyncHandler(async (req: Request, res: Response) => {
     const { code } = req.params;
-    const card = await TarotService.getCardByCode(code);
+    const card = await TarotService.getCardByCode(String(code));
 
     return res.status(200).json(new ApiResponse(200, card, "Card retrieved"));
   });
@@ -180,7 +180,7 @@ export class TarotController {
       return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));
     }
 
-    const reading = await TarotService.getReadingById(readingId, userId);
+    const reading = await TarotService.getReadingById(String(readingId), userId);
 
     return res
       .status(200)

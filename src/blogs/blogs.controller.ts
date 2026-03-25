@@ -14,12 +14,12 @@ export const createBlog = asyncHandler(async (req: Request, res: Response) => {
 
 // Update blog (Admin only)
 export const updateBlog = asyncHandler(async (req: Request, res: Response) => {
-  return await blogService.updateBlog(req.params.id, req.body, req.file, res);
+  return await blogService.updateBlog(String(req.params.id), req.body, req.file, res);
 });
 
 // Delete blog (Admin only)
 export const deleteBlog = asyncHandler(async (req: Request, res: Response) => {
-  return await blogService.deleteBlog(req.params.id, res);
+  return await blogService.deleteBlog(String(req.params.id), res);
 });
 
 // Get all blogs (Public)
@@ -31,5 +31,5 @@ export const getAllBlogs = asyncHandler(
 
 // Get blog by ID or slug (Public)
 export const getBlog = asyncHandler(async (req: Request, res: Response) => {
-  return await blogService.getBlog(req.params.identifier, res);
+  return await blogService.getBlog(String(req.params.identifier), res);
 });

@@ -87,11 +87,11 @@ export const updateAvatar = asyncHandler(
 );
 
 export const deleteAdmin = asyncHandler(async (req: Request, res: Response) => {
-  return await adminService.deleteAdmin(req.params.id, res);
+  return await adminService.deleteAdmin(String(req.params.id), res);
 });
 
 export const editAdmin = asyncHandler(async (req: Request, res: Response) => {
-  return await adminService.editAdmin(req.params.id, req.body, res);
+  return await adminService.editAdmin(String(req.params.id), req.body, res);
 });
 
 export const allAdmins = asyncHandler(async (_req: Request, res: Response) => {

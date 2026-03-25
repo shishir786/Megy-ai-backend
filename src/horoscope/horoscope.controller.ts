@@ -42,7 +42,7 @@ export const generateNatalChart = async (req: Request, res: Response) => {
       {
         fullname,
         birthLocation,
-        dateOfBirth: dateOfBirth.toString(),
+        dateOfBirth: dateOfBirth.toISOString(),
         gender,
         timeOfBirth,
         language: language || "English",
