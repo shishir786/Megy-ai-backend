@@ -10,6 +10,7 @@ import {
   getLunarNodes,
   getInterpretation,
   getCosmicInsights,
+  getDailyHoroscope,
 } from "./horoscope.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
@@ -20,6 +21,9 @@ router.post("/generate", verifyJWT, generateNatalChart);
 
 // Get full natal chart from DB
 router.get("/natal", verifyJWT, getFullChart);
+
+// Get daily horoscope (auto-generates if not exists for today)
+router.get("/daily", verifyJWT, getDailyHoroscope);
 
 // Section-based endpoints
 router.get("/birth-info", verifyJWT, getBirthInfo);

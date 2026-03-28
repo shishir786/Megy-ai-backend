@@ -187,3 +187,29 @@ export const getCosmicInsights = async (req: Request, res: Response) => {
     return;
   }
 };
+
+// Get or generate daily horoscope
+export const getDailyHoroscope = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as IUser;
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    const language = (user.language || "English") as
+      | "English"
+      | "German"
+      | "Slovenian";
+
+    const dailyHoroscope = await horoscopeService.generateDailyHoroscope(
+      user._id.toString(),
+      language,
+    );
+
+    res.status(200).json({ dailyHoroscope });
+    return;
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ error: error.message || "Failed to generate daily horoscope" });
+    return;
+  }
+};

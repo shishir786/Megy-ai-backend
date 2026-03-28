@@ -1,5 +1,7 @@
 import axios from "axios";
+import { DateTime } from "luxon";
 import { NatalChart } from "./schema/natal-chart.model.js";
+import { DailyHoroscope } from "./schema/daily-horoscope.model.js";
 import { AccurateAstroCalcService } from "./accurate-astro-calc.service.js";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -681,5 +683,188 @@ Return as JSON with these fields (ALL IN ${input.language}):
     const chart = await NatalChart.findOne({ userId }).select("cosmicInsights");
     if (!chart) return null;
     return chart.cosmicInsights || [];
+  }
+
+  // Generate daily horoscope based on today's transits and user's natal chart
+  async generateDailyHoroscope(
+    userId: string,
+    language: "English" | "German" | "Slovenian" = "English",
+  ): Promise<any> {
+    try {
+      // Get today's date in ISO format
+      const today = DateTime.now().toISODate();
+
+      // Check if daily horoscope already exists for today
+      const existingHoroscope = await DailyHoroscope.findOne({
+        userId,
+        date: today,
+      });
+
+      if (existingHoroscope) {
+        return existingHoroscope;
+      }
+
+      // Get user's natal chart
+      const natalChart = await NatalChart.findOne({ userId });
+      if (!natalChart) {
+        throw new Error("Natal chart not found. Generate natal chart first.");
+      }
+
+      // Calculate today's planetary positions (transits)
+      const todayTransits = await AccurateAstroCalcService.calculateNatalChart(
+        today,
+        "12:00:00", // Use noon UTC for daily transits
+        "Greenwich", // Use Greenwich for transits
+      );
+
+      // Get user's language for localization
+      const sunSign = natalChart.sunSign?.sign || "Unknown";
+      const ascendant = natalChart.ascendant?.sign || "Unknown";
+      const moonSign = natalChart.moonSign?.sign || "Unknown";
+
+      // Generate daily horoscope using Gemini
+      const dailyPrediction = await this.generateDailyPredictionWithGemini(
+        {
+          natalSunSign: sunSign,
+          natalAscendant: ascendant,
+          natalMoonSign: moonSign,
+          userFullname: natalChart.birthInfo?.name || "User",
+          userGender: natalChart.birthInfo?.gender || "Other",
+        },
+        todayTransits,
+        language,
+      );
+
+      // Save to database
+      const dailyHoroscope = await DailyHoroscope.create({
+        userId,
+        date: today,
+        language,
+        ...dailyPrediction,
+      });
+
+      return dailyHoroscope;
+    } catch (error: any) {
+      console.error("Daily horoscope generation error:", error.message);
+      throw new Error(error.message || "Failed to generate daily horoscope");
+    }
+  }
+
+  // Generate daily prediction with Gemini AI
+  private async generateDailyPredictionWithGemini(
+    natalData: {
+      natalSunSign: string;
+      natalAscendant: string;
+      natalMoonSign: string;
+      userFullname: string;
+      userGender: string;
+    },
+    transits: any,
+    language: string,
+  ): Promise<{
+    prediction: string;
+    advice: string;
+    affirmation: string;
+    energy: string;
+    luckyHour: string;
+    challenges: string[];
+    opportunities: string[];
+  }> {
+    const languageInstructions: Record<string, string> = {
+      English:
+        "You are an expert astrologer. Provide the daily horoscope in native, polished, professional English. Keep predictions uplifting and actionable.",
+      German:
+        "Du bist ein Experte für Astrologie. Gebe das Tageshoroskop auf nativem, poliertem, professionellem Deutsch. Halte Vorhersagen ermutigend und umsetzbar.",
+      Slovenian:
+        "Si strokovnjak za astrologijo. Zagotovi dnevni horoskop v domačem, ubranem, profesionalnem slovenščini. Ohrani napovedi spodbudne in izvedljive.",
+    };
+
+    const prompt = `You are an expert astrologer providing daily guidance.
+
+TODAY'S TRANSIT POSITIONS:
+${transits.planetaryPositions
+  .slice(0, 5)
+  .map((p: any) => `- ${p.planet}: ${p.sign} ${p.degree}°`)
+  .join("\n")}
+
+NATAL CHART (User's Birth Blueprint):
+- Sun: ${natalData.natalSunSign}
+- Ascendant: ${natalData.natalAscendant}
+- Moon: ${natalData.natalMoonSign}
+- Name: ${natalData.userFullname}
+
+Task: ${languageInstructions[language]}
+
+Create a personalized daily horoscope that considers HOW TODAY'S TRANSITS interact with their birth chart.
+
+IMPORTANT - Return ONLY valid JSON (no markdown, no comments):
+{
+  "prediction": "2-3 sentences about the day's overall energy and opportunities",
+  "advice": "One specific action to take today to maximize positive energy",
+  "affirmation": "A powerful affirmation for today (must be in ${language})",
+  "energy": "Energy level today (one of: High, Moderate, Low)",
+  "luckyHour": "Best time of day for important actions (e.g., 10:00-11:00)",
+  "challenges": ["Challenge 1 to be aware of", "Challenge 2"],
+  "opportunities": ["Opportunity 1 today", "Opportunity 2"]
+}`;
+
+    try {
+      const response = await axios.post(
+        `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
+        {
+          contents: [{ parts: [{ text: prompt }] }],
+        },
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+
+      const rawText =
+        response.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+      let cleanedText = rawText
+        .replace(/```json\s*/gi, "")
+        .replace(/```\s*/gi, "")
+        .trim();
+
+      // Try to extract JSON
+      const jsonMatch = cleanedText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        cleanedText = jsonMatch[0];
+      }
+
+      const dailyData = JSON.parse(cleanedText);
+
+      // Ensure arrays are present
+      if (!Array.isArray(dailyData.challenges)) dailyData.challenges = [];
+      if (!Array.isArray(dailyData.opportunities)) dailyData.opportunities = [];
+
+      return dailyData;
+    } catch (error: any) {
+      console.error(
+        "Daily prediction generation error:",
+        error?.response?.data || error.message,
+      );
+
+      // Return fallback data if Gemini fails
+      return {
+        prediction: this.getLocalizedString(
+          "A balanced day awaits you with opportunities for growth and reflection.",
+          language,
+        ),
+        advice: this.getLocalizedString(
+          "Focus on one important task and trust your intuition.",
+          language,
+        ),
+        affirmation: this.getLocalizedString(
+          "I trust the universe to guide me today.",
+          language,
+        ),
+        energy: "Moderate",
+        luckyHour: "12:00-13:00",
+        challenges: [],
+        opportunities: [],
+      };
+    }
   }
 }
