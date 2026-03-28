@@ -24,18 +24,18 @@ export class ImageGenerationService {
   private translations = {
     English: {
       title: "PET'S HOROSCOPE",
-      tryDays: "TRY 5 DAYS! DNI BREZPLAČNE!",
-      website: "www.megy.ai",
+      tryDays: "TRY 5 DAYS FREELY!",
+      website: "https://megyai.com",
     },
     German: {
       title: "HAUSTIER HOROSKOP",
       tryDays: "5 TAGE KOSTENLOS TESTEN!",
-      website: "www.megy.ai",
+      website: "https://megyai.com",
     },
     Slovenian: {
       title: "HIŠNI LJUBENEC HOROSKOP",
       tryDays: "PREIZKUSITE 5 DNI BREZPLAČNO!",
-      website: "www.megy.ai",
+      website: "https://megyai.com",
     },
   };
 
@@ -428,7 +428,7 @@ export class ImageGenerationService {
 
     // Draw QR code
     try {
-      const qrCodeDataUrl = await QRCode.toDataURL("https://www.megy.ai", {
+      const qrCodeDataUrl = await QRCode.toDataURL("https://megyai.com", {
         width: 150,
         margin: 1,
         color: {
@@ -460,7 +460,7 @@ export class ImageGenerationService {
     }
 
     // Draw call-to-action button
-    const buttonY = this.CANVAS_HEIGHT - 80;
+    const buttonY = this.CANVAS_HEIGHT - 120;
     const buttonWidth = 550;
     const buttonHeight = 60;
     const buttonX = (this.CANVAS_WIDTH - buttonWidth) / 2;

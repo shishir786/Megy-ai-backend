@@ -533,13 +533,14 @@ export class TarotService {
 
         if (this.isSameUtcDate(lastDraw, now)) {
           // Still in cooldown
-          const storedLanguage = (freeDraw.language || "English") as SupportedLanguage;
+          const storedLanguage = (freeDraw.language ||
+            "English") as SupportedLanguage;
           let readingToReturn = freeDraw.reading;
 
           // If language changed, regenerate reading in new language
           if (storedLanguage !== userLanguage) {
             const card = await TarotCard.findOne({ code: freeDraw.cardCode });
-            
+
             if (card) {
               readingToReturn = await this.generateDynamicReading(
                 card,

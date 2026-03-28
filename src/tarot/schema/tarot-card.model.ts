@@ -73,7 +73,11 @@ const freeDrawSchema = new Schema<IFreeDraw>(
     reading: { type: cardReadingSchema, required: true },
     canDrawAgain: { type: Boolean, default: false },
     nextDrawTime: { type: Date, default: null },
-    language: { type: String, enum: ["English", "German", "Slovenian"], default: "English" },
+    language: {
+      type: String,
+      enum: ["English", "German", "Slovenian"],
+      default: "English",
+    },
   },
   { timestamps: true },
 );
