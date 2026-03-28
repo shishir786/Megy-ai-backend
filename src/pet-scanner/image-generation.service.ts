@@ -400,7 +400,7 @@ export class ImageGenerationService {
     ctx: SKRSContext2D,
     language: "English" | "German" | "Slovenian",
   ) {
-    const bottomY = this.CANVAS_HEIGHT - 380;
+    const bottomY = this.CANVAS_HEIGHT - 200;
 
     // Draw "Megy AI" text
     ctx.fillStyle = "#d4af37";
@@ -460,7 +460,7 @@ export class ImageGenerationService {
     }
 
     // Draw call-to-action button
-    const buttonY = this.CANVAS_HEIGHT - 120;
+    const buttonY = this.CANVAS_HEIGHT - 75;
     const buttonWidth = 550;
     const buttonHeight = 60;
     const buttonX = (this.CANVAS_WIDTH - buttonWidth) / 2;
