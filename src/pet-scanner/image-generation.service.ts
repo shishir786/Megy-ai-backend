@@ -400,7 +400,7 @@ export class ImageGenerationService {
     ctx: SKRSContext2D,
     language: "English" | "German" | "Slovenian",
   ) {
-    const bottomY = this.CANVAS_HEIGHT - 200;
+    const bottomY = this.CANVAS_HEIGHT - 380;
 
     // Draw "Megy AI" text
     ctx.fillStyle = "#d4af37";
