@@ -54,6 +54,7 @@ export interface IFreeDraw {
   reading: ICardReading;
   canDrawAgain: boolean;
   nextDrawTime?: Date;
+  language?: "English" | "German" | "Slovenian";
   createdAt?: Date;
   updatedAt?: Date;
 }

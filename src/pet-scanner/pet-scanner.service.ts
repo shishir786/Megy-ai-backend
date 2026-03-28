@@ -8,14 +8,7 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_VISION_API_URL =
   "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-pro:generateContent";
 
-const PET_SCAN_SYSTEM_INSTRUCTION = `ROLE: You are Megy AI, a mystical advisor with deep emotional intelligence.
-
-STRICT RULES:
-- Write one cohesive spiritual paragraph, not a list.
-- Do not describe photo composition; interpret the animal's soul-energy.
-- Keep tone warm, personal, and professional.
-- Avoid generic phrasing; ground insight in emotional direction and practical spiritual advice.
-- Ensure complete sentences with natural flow.`;
+type SupportedLanguage = "English" | "German" | "Slovenian";
 
 interface AnalyzePetInput {
   userId: string;
@@ -24,7 +17,61 @@ interface AnalyzePetInput {
   language: "English" | "German" | "Slovenian";
 }
 
+// Language-specific system instructions
+const getSystemInstruction = (language: SupportedLanguage): string => {
+  const instructions = {
+    English: `ROLE: You are Megy AI, a world-class mystical pet psychic with profound emotional intelligence.
+
+STRICT RULES:
+- Write ONE cohesive spiritual paragraph interpreting the animal's soul-energy.
+- Do NOT describe photo composition; interpret what the animal's spirit reveals.
+- Keep tone warm, personal, professional, and deeply insightful.
+- Avoid generic phrasing; ground every insight in emotional direction and practical spiritual guidance.
+- Ensure complete, flowing sentences with natural rhythm.
+- Speak directly to the user about what this pet brings to their life.
+- No bullet points, lists, or numbered items anywhere in any narrative text.
+- All advice must be actionable and spiritually aligned.`,
+    German: `ROLLE: Du bist Megy AI, ein weltklasse mystischer Haustierpsychiker mit profunder emotionaler Intelligenz.
+
+STRIKTE REGELN:
+- Schreibe EINEN kohärenten spirituellen Absatz, der die Seelenenergie des Tieres interpretiert.
+- Beschreibe NICHT die Fotokomposition; interpretiere, was der Geist des Tieres offenbart.
+- Halte den Ton warm, persönlich, professionell und zutiefst einsichtsvoll.
+- Vermeide generische Phrasen; verankere jeden Gedanken in emotionaler Richtung und praktischer spiritueller Anleitung.
+- Stelle sicher, dass die Sätze vollständig und fließend mit natürlichem Rhythmus sind.
+- Sprich direkt zum Nutzer über das, was dieses Tier in sein Leben bringt.
+- Keine Punkte, Listen oder nummerierten Elemente irgendwo im Text.
+- Alle Ratschläge müssen umsetzbar und spirituell ausgerichtet sein.`,
+    Slovenian: `VLOGA: Ti si Megy AI, svetovni razreda mističen psihik hišnih živali s profundno čustveno inteligenco.
+
+STROGA PRAVILA:
+- Napiši ENAEN kohereuten duhovni odstavek, ki interpretira energijo duše živali.
+- NE OPISUJ sestave fotografije; interpretiraj, kaj razkriva duh živali.
+- Ohranjaj topel, oseben, profesionalen in globoko pronicljiv ton.
+- Izogni se splošnim frazam; vsak vpogled preukladi v čustveno smer in praktično duhovni vodnik.
+- Zagotovi polne, tekoče stavke z naravnim tempom.
+- Neposredno nagovori uporabnika o tem, kaj ta živali prinaša v njegovo življenje.
+- Nobenih točk, seznamov ali oštevilčenih elementov nikjer v besedilu.
+- Vsi nasveti morajo biti izvedljivi in duhovnorealizirani.`,
+  };
+
+  return instructions[language];
+};
+
 export class PetScannerService {
+  private static normalizeLanguage(language?: string): SupportedLanguage {
+    const normalized = language?.trim().toLowerCase();
+
+    if (normalized === "german") {
+      return "German";
+    }
+
+    if (normalized === "slovenian") {
+      return "Slovenian";
+    }
+
+    return "English";
+  }
   private async requestGeminiPetAnalysis(
     prompt: string,
     imageBase64: string,
@@ -249,36 +296,44 @@ ${malformedText}`;
     return "challenging";
   }
 
-  private buildDeterministicFallbackAnalysis(
-    language: AnalyzePetInput["language"],
-  ) {
+  private buildDeterministicFallbackAnalysis(language: SupportedLanguage) {
     const defaults = {
       English: {
         compatibility:
-          "Your pet's energy is gentle but sensitive, and this bond grows stronger through consistent emotional presence.",
+          "Your pet's energy is gentle but sensitive, and this bond grows stronger through consistent emotional presence. They reflect your inner peace and encourage you to trust the natural rhythm of life.",
         advice:
-          "Create a calm routine, respond with patience, and reinforce trust through daily affection and clear boundaries.",
+          "Create a calm routine, respond with patience, and reinforce trust through daily affection and clear boundaries. Honor the quiet wisdom your pet brings.",
       },
       German: {
         compatibility:
-          "Die Energie Ihres Tieres ist feinfühlig und zugleich stabil; diese Verbindung vertieft sich durch verlässliche emotionale Präsenz.",
+          "Die Energie deines Haustieres ist sanft aber empfindlich, und diese Bindung wächst durch beständige emotionale Präsenz. Es spiegelt deinen inneren Frieden und ermutigt dich, dem natürlichen Rhythmus des Lebens zu vertrauen.",
         advice:
-          "Schaffen Sie einen ruhigen Alltag, reagieren Sie geduldig und stärken Sie das Vertrauen durch tägliche Zuwendung und klare Grenzen.",
+          "Schaffe eine ruhige Routine, reagiere mit Geduld und stärke das Vertrauen durch tägliche Zuneigung und klare Grenzen. Ehre die stille Weisheit, die dein Haustier bringt.",
       },
       Slovenian: {
         compatibility:
-          "Energija vašega ljubljenčka je nežna, a občutljiva, ta vez pa se krepi skozi dosledno čustveno prisotnost.",
+          "Energija tvojega ljubljenčka je nežna, a občutljiva, in ta vez se krepi skozi dosledno čustveno prisotnost. Odraža tvoj notranji mir in te spodbuja, da zaupašti naravnemu ritmu življenja.",
         advice:
-          "Vzpostavite mirno rutino, odzivajte se potrpežljivo in gradite zaupanje z vsakodnevno toplino ter jasnimi mejami.",
+          "Vzpostavi mirno rutino, odzivaj se s potrpežljivostjo in gradite zaupanje z vsakodnevno toplino in jasnimi mejami. Spoštuj tiho modrost, ki jo prinaša tvoj ljubljenček.",
       },
     } as const;
 
     const base = defaults[language] || defaults.English;
 
     return {
-      petType: "pet",
+      petType:
+        language === "German"
+          ? "Haustier"
+          : language === "Slovenian"
+            ? "Ljubimec"
+            : "pet",
       petHoroscope: {
-        sunSign: "Unknown",
+        sunSign:
+          language === "German"
+            ? "Unbekannt"
+            : language === "Slovenian"
+              ? "Neznan"
+              : "Unknown",
         traits: [],
         compatibility: base.compatibility,
         advice: base.advice,
@@ -301,50 +356,116 @@ ${malformedText}`;
       );
     }
 
+    const language = PetScannerService.normalizeLanguage(input.language);
+
     // Prepare context about user's horoscope
+    const userContextLabel =
+      language === "German"
+        ? "Astrologisches Profil des Nutzers"
+        : language === "Slovenian"
+          ? "Astrologični profil uporabnika"
+          : "User's Astrological Profile";
+
     const userContext = `
-User's Astrological Profile:
+${userContextLabel}:
 - Sun Sign: ${natalChart.sunSign?.sign}
 - Moon Sign: ${natalChart.moonSign?.sign}
 - Ascendant: ${natalChart.ascendant?.sign}
 - Key Elements: Fire ${natalChart.elements?.fire || 0}, Earth ${natalChart.elements?.earth || 0}, Air ${natalChart.elements?.air || 0}, Water ${natalChart.elements?.water || 0}
 `;
 
-    const languageInstruction =
-      input.language === "German"
-        ? "Antworten Sie auf Deutsch in natürlicher, professioneller Sprache."
-        : input.language === "Slovenian"
-          ? "Odgovorite v slovenščini v naravnem, profesionalnem in tekočem jeziku."
-          : "Respond in polished, professional English.";
+    const systemInstruction = getSystemInstruction(language);
 
-    const prompt = `${languageInstruction}
+    const promptLabels = {
+      English: {
+        instruction:
+          "Analyze this pet image and provide astrological compatibility analysis with the user's horoscope profile.",
+        requirements:
+          "Based on the pet's appearance, energy, and characteristics visible in the image, provide:",
+        petType: "Pet type (dog, cat, etc.)",
+        petSign: "Estimated zodiac sign that best matches this pet's energy",
+        score:
+          "Compatibility score (0-100) with the user's astrological profile",
+        verdict:
+          'Compatibility verdict: MUST be exactly one of these English values: "excellent" (80-100), "good" (60-79), "neutral" (40-59), or "challenging" (0-39)',
+        story:
+          "Detailed compatibility story in one cohesive paragraph (use the requested language)",
+        traits:
+          "3-5 key personality traits of this pet (use the requested language)",
+        advice:
+          "Specific advice in one cohesive paragraph (use the requested language)",
+        important:
+          'IMPORTANT: The "verdict" field MUST be in English (excellent/good/neutral/challenging), but all text descriptions should be in',
+        returnJson: "Return ONLY valid JSON (no markdown, no code fences):",
+      },
+      German: {
+        instruction:
+          "Analysiere dieses Haustierbild und gebe eine astrologische Kompatibilitätsanalyse mit dem Horoskopprofil des Nutzers.",
+        requirements:
+          "Basierend auf dem Aussehen, der Energie und den Charakteristika des Tieres im Bild, gebe Folgendes an:",
+        petType: "Haustiertyp (Hund, Katze, etc.)",
+        petSign:
+          "Geschätztes Tierkreiszeichen, das beste zu Energieausstrahlung des Tieres passt",
+        score:
+          "Kompatibilitätston (0-100) mit dem astrologischen Profil des Nutzers",
+        verdict:
+          'Kompatibilitätsurteil: MUSS genau einer dieser englischsprachigen Werte sein: "excellent" (80-100), "good" (60-79), "neutral" (40-59) oder "challenging" (0-39)',
+        story:
+          "Detaillierte Kompatibilitätsgeschichte in einem eingesponnenen Absatz (nutze die angeforderte Sprache)",
+        traits:
+          "3-5 Schlüsselpersönlichkeitsmerkmale dieses Tieres (nutze die angeforderte Sprache)",
+        advice:
+          "Spezifische Ratschläge in einem eingesponnenen Absatz (nutze die angeforderte Sprache)",
+        important:
+          'WICHTIG: Das Feld "verdict" MUSS auf Englisch sein (excellent/good/neutral/challenging), aber alle Textbeschreibungen sollten auf sein',
+        returnJson:
+          "Gebe NUR gültiges JSON zurück (kein Markdown, keine Code-Zäune):",
+      },
+      Slovenian: {
+        instruction:
+          "Analiziraj to sliko hišnega ljubljenca in zagotovi astrologično analizo kompatibilnosti s profilom horoskopa uporabnika.",
+        requirements:
+          "Na podlagi videza, energije in značilnosti živali na sliki zagotovi:",
+        petType: "Vrsta hišnega živali (pes, mačka, itd.)",
+        petSign:
+          "Ocenjeni zodiakalni znak, ki najbolje ustreza energiji živali",
+        score:
+          "Rezultat kompatibilnosti (0-100) z astrologičnim profilom uporabnika",
+        verdict:
+          'Sodba o kompatibilnosti: MORA biti natančno ena od teh angleškomovalnih vrednosti: "excellent" (80-100), "good" (60-79), "neutral" (40-59) ali "challenging" (0-39)',
+        story:
+          "Podrobna zgodba kompatibilnosti v enem koherentnem odstavku (uporabi zahtevano jezikov)",
+        traits:
+          "3-5 ključnih značilnosti osebnosti te živali (uporabi zahtevano jezikov)",
+        advice:
+          "Specifičen nasvet v enem koherentnem odstavku (uporabi zahtevano jezikov)",
+        important:
+          'POMEMBNO: Polje "verdict" MORA biti v angleščini (excellent/good/neutral/challenging), toda vse besedilne opise morajo biti v',
+        returnJson:
+          "Vrni SAMO veljavni JSON (brez Markdowna, brez ograj za kodo):",
+      },
+    } as const;
 
-  SYSTEM INSTRUCTIONS:
-  ${PET_SCAN_SYSTEM_INSTRUCTION}
+    const labels = promptLabels[language];
 
-Analyze this pet image and provide astrological compatibility analysis with the user's horoscope profile.
+    const prompt = `${systemInstruction}
+
+${labels.instruction}
 
 ${userContext}
 
-System storytelling requirements:
-- Write like a real spiritual reader, not a checklist generator.
-- Use cohesive narrative synthesis: connect the pet's energy, the user's chart, current emotional dynamic, and near-future trajectory.
-- The interpretation must be engaging and read as one fluid story.
-- No bullet points, no numbered lists, and no headers in any narrative text fields.
-- All narrative fields must be complete sentences with no cut-offs.
+${labels.requirements}
+- ${labels.petType}
+- ${labels.petSign}
+- ${labels.score}
+- ${labels.verdict}
+- ${labels.story}
+- ${labels.traits}
+- ${labels.advice}
 
-Based on the pet's appearance, energy, and characteristics visible in the image, provide:
-- Pet type (dog, cat, etc.)
-- Estimated zodiac sign that best matches this pet's energy
-- Compatibility score (0-100) with the user's astrological profile
-- Compatibility verdict: MUST be exactly one of these English values: "excellent" (80-100), "good" (60-79), "neutral" (40-59), or "challenging" (0-39)
-- Detailed compatibility story in one cohesive paragraph (use the requested language)
-- 3-5 key personality traits of this pet (use the requested language)
-- Specific advice in one cohesive paragraph (use the requested language)
+${labels.important} ${language}.
 
-IMPORTANT: The "verdict" field MUST be in English (excellent/good/neutral/challenging), but all text descriptions should be in ${input.language}.
-
-Return ONLY valid JSON (no markdown, no code fences):
+${labels.returnJson}
 {
   "petType": "",
   "petHoroscope": {
@@ -428,16 +549,15 @@ CRITICAL JSON COMPLIANCE RULES:
         console.warn("Pet analysis falling back to deterministic response", {
           reason: lastParseError?.message,
         });
-        analysisData = this.buildDeterministicFallbackAnalysis(input.language);
+        analysisData = this.buildDeterministicFallbackAnalysis(language);
       }
 
       analysisData = analysisData || {};
       analysisData.petHoroscope = analysisData.petHoroscope || {};
       analysisData.compatibility = analysisData.compatibility || {};
 
-      const fallbackAnalysis = this.buildDeterministicFallbackAnalysis(
-        input.language,
-      );
+      const fallbackAnalysis =
+        this.buildDeterministicFallbackAnalysis(language);
 
       const resolvedPetType =
         analysisData.petType || fallbackAnalysis.petType || "pet";
@@ -455,12 +575,20 @@ CRITICAL JSON COMPLIANCE RULES:
           analysisData.petHoroscope.compatibility ||
             analysisData.compatibility.description ||
             fallbackAnalysis.petHoroscope.compatibility ||
-            "This pet brings unique energy to your life.",
+            (language === "German"
+              ? "Dieses Haustier bringt einzigartige Energie in dein Leben."
+              : language === "Slovenian"
+                ? "Ta ljubimec prinaša edinstveno energijo v tvoje življenje."
+                : "This pet brings unique energy to your life."),
         ),
         advice: this.normalizeParagraph(
           analysisData.petHoroscope.advice ||
             fallbackAnalysis.petHoroscope.advice ||
-            "Embrace the connection with your pet.",
+            (language === "German"
+              ? "Umarme die Connection mit deinem Haustier."
+              : language === "Slovenian"
+                ? "Objemi povezavo s svojim ljubljenčkom."
+                : "Embrace the connection with your pet."),
         ),
       };
 

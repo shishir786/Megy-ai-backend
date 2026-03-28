@@ -27,7 +27,10 @@ interface ISpreadSynthesis {
  * Translation dictionary for all 78 tarot cards
  * Maps English card names to German and Slovenian translations
  */
-const TAROT_CARD_TRANSLATIONS: Record<string, Record<SupportedLanguage, string>> = {
+const TAROT_CARD_TRANSLATIONS: Record<
+  string,
+  Record<SupportedLanguage, string>
+> = {
   "THE FOOL": {
     English: "THE FOOL",
     German: "Der Narr",
@@ -529,16 +532,26 @@ export class TarotService {
         const nextDrawTime = this.getNextUtcMidnight(lastDraw);
 
         if (this.isSameUtcDate(lastDraw, now)) {
-          // Still in cooldown - return existing reading with image path
-          const baseReading: ICardReading = {
-            cardCode: freeDraw.cardCode,
-            cardName: freeDraw.cardName,
-            position: freeDraw.reading.position,
-            personalMessage: freeDraw.reading.personalMessage,
-            energeticInsight: freeDraw.reading.energeticInsight,
-            actionGuidance: freeDraw.reading.actionGuidance,
-            hiddenPattern: freeDraw.reading.hiddenPattern,
-          };
+          // Still in cooldown
+          const storedLanguage = (freeDraw.language || "English") as SupportedLanguage;
+          let readingToReturn = freeDraw.reading;
+
+          // If language changed, regenerate reading in new language
+          if (storedLanguage !== userLanguage) {
+            const card = await TarotCard.findOne({ code: freeDraw.cardCode });
+            
+            if (card) {
+              readingToReturn = await this.generateDynamicReading(
+                card,
+                undefined,
+                userLanguage,
+              );
+              // Update stored language and reading
+              freeDraw.language = userLanguage;
+              freeDraw.reading = readingToReturn;
+              await freeDraw.save();
+            }
+          }
 
           const imagePath = cardNameToImagePath(freeDraw.cardName);
           const translatedCardName = this.translateCardName(
@@ -550,12 +563,12 @@ export class TarotService {
               freeDraw.cardCode,
               translatedCardName,
               imagePath,
-              baseReading.personalMessage,
-              baseReading.energeticInsight,
-              baseReading.actionGuidance,
-              baseReading.hiddenPattern,
-              freeDraw.reading.keyThemes || [],
-              baseReading.position,
+              readingToReturn.personalMessage,
+              readingToReturn.energeticInsight,
+              readingToReturn.actionGuidance,
+              readingToReturn.hiddenPattern,
+              readingToReturn.keyThemes || [],
+              readingToReturn.position,
             ),
             false,
             nextDrawTime,
@@ -584,6 +597,7 @@ export class TarotService {
         freeDraw.cardCode = card.code;
         freeDraw.cardName = card.name;
         freeDraw.reading = cardReading;
+        freeDraw.language = userLanguage;
         freeDraw.canDrawAgain = false;
         freeDraw.nextDrawTime = this.getNextUtcMidnight(now);
         await freeDraw.save();
@@ -595,6 +609,7 @@ export class TarotService {
           cardCode: card.code,
           cardName: card.name,
           reading: cardReading,
+          language: userLanguage,
           canDrawAgain: false,
           nextDrawTime: this.getNextUtcMidnight(now),
         });
@@ -985,7 +1000,10 @@ export class TarotService {
     return unique.join(" ").trim();
   }
 
-  private static ensureMandatoryFooter(text: string, language: SupportedLanguage = "Slovenian"): string {
+  private static ensureMandatoryFooter(
+    text: string,
+    language: SupportedLanguage = "Slovenian",
+  ): string {
     const normalized = this.normalizeUnifiedNarrative(text || "");
     const footer = this.getMandatoryFooter(language);
     const footerRegex = new RegExp(
@@ -997,9 +1015,7 @@ export class TarotService {
       return normalized;
     }
 
-    return this.ensureSentenceBoundary(
-      `${normalized} ${footer}`.trim(),
-    );
+    return this.ensureSentenceBoundary(`${normalized} ${footer}`.trim());
   }
 
   private static getMandatoryFooter(language: SupportedLanguage): string {
@@ -1202,20 +1218,20 @@ Content Rules:
   ): ISpreadSynthesis {
     const topCards = cards
       .slice(0, 3)
-      .map((card) => card.name)
+      .map((card) => this.translateCardName(card.name, language))
       .filter(Boolean);
 
     if (language === "German") {
       return {
-        spreadNarrative: `${topCards[0] || "Prva karta"} sproži gibanje, ki te prisili, da pogledaš resnici v oči, hkrati pa ${topCards[1] || "druga karta"} razkrije, kje se čustvena napetost zlomi ali preoblikuje, kar vodi v vpliv ${topCards[2] || "tretje karte"}, kjer se pokaže konkretna smer razpleta.`,
+        spreadNarrative: `${topCards[0] || "Die erste Karte"} setzt eine Bewegung in Gang, die dich zwingt, der Wahrheit ins Auge zu sehen, während gleichzeitig ${topCards[1] || "die zweite Karte"} offenbart, wo sich emotionale Spannung bricht oder umgestaltet, was schließlich zur Energie von ${topCards[2] || "der dritten Karte"} führt, wo sich eine konkrete Richtung zeigt.`,
         finalPrediction:
-          "V naslednjem obdobju bo odločilen trenutek prišel tam, kjer si do zdaj odlašal_a z iskrenim odgovorom; ko ga izbereš, se bo razmerje sil hitro prevesilo v tvoj prid.",
+          "In der kommenden Zeit wird der entscheidende Moment dort kommen, wo du bisher eine ehrliche Antwort hinausgezögert hast; wenn du dich dafür entscheidest, wird sich das Kräfteverhältnis schnell zu deinen Gunsten verschieben.",
         finalAdvice:
-          "Ne išči popolnega trenutka, temveč izberi en pogumen, konkreten korak še danes, zato da energija ne obstane v dvomu, ampak se prevede v dejanje.",
+          "Suche nicht nach dem perfekten Moment, sondern wähle heute einen mutigen, konkreten Schritt, damit die Energie nicht in Zweifel erstarrt, sondern sich in Handlung verwandelt.",
         unifiedInterpretation: this.composeUnifiedInterpretation(
-          `${topCards[0] || "Prva karta"} sproži gibanje, ki te prisili, da pogledaš resnici v oči, hkrati pa ${topCards[1] || "druga karta"} razkrije, kje se čustvena napetost zlomi ali preoblikuje, kar vodi v vpliv ${topCards[2] || "tretje karte"}, kjer se pokaže konkretna smer razpleta.`,
-          "V naslednjem obdobju bo odločilen trenutek prišel tam, kjer si do zdaj odlašal_a z iskrenim odgovorom; ko ga izbereš, se bo razmerje sil hitro prevesilo v tvoj prid.",
-          "Ne išči popolnega trenutka, temveč izberi en pogumen, konkreten korak še danes, zato da energija ne obstane v dvomu, ampak se prevede v dejanje.",
+          `${topCards[0] || "Die erste Karte"} setzt eine Bewegung in Gang, die dich zwingt, der Wahrheit ins Auge zu sehen, während gleichzeitig ${topCards[1] || "die zweite Karte"} offenbart, wo sich emotionale Spannung bricht oder umgestaltet, was schließlich zur Energie von ${topCards[2] || "der dritten Karte"} führt, wo sich eine konkrete Richtung zeigt.`,
+          "In der kommenden Zeit wird der entscheidende Moment dort kommen, wo du bisher eine ehrliche Antwort hinausgezögert hast; wenn du dich dafür entscheidest, wird sich das Kräfteverhältnis schnell zu deinen Gunsten verschieben.",
+          "Suche nicht nach dem perfekten Moment, sondern wähle heute einen mutigen, konkreten Schritt, damit die Energie nicht in Zweifel erstarrt, sondern sich in Handlung verwandelt.",
         ),
       };
     }
@@ -1236,15 +1252,15 @@ Content Rules:
     }
 
     return {
-      spreadNarrative: `${topCards[0] || "Prva karta"} začne premik, ${topCards[1] || "druga karta"} poglobi povezavo in razkrije jedro napetosti, ${topCards[2] || "tretja karta"} pa pokaže, kam se bo tok obrnil, če ostaneš zvest_a svoji resnici.`,
+      spreadNarrative: `${topCards[0] || "First card"} begins a shift, ${topCards[1] || "second card"} deepens the connection and reveals the core tension, ${topCards[2] || "third card"} shows where the current will turn if you remain true to your truth.`,
       finalPrediction:
-        "Dogodek, ki ga pričakuješ, se bo razpletel hitreje, kot se zdi, toda izid bo odvisen od tega, ali boš izbral_a pogum pred odlašanjem.",
+        "The event you are expecting will unfold faster than it seems, but the outcome will depend on whether you choose courage over delay.",
       finalAdvice:
-        "Ne razlagaj svoje intuicije drugim, najprej ji sledi sam_a, saj bo en jasen korak zdaj preprečil dolgotrajno notranjo razcepljenost pozneje.",
+        "Do not translate your intuition to others; follow it yourself first, as one clear step now will prevent prolonged inner division later.",
       unifiedInterpretation: this.composeUnifiedInterpretation(
-        `${topCards[0] || "Prva karta"} začne premik, ${topCards[1] || "druga karta"} poglobi povezavo in razkrije jedro napetosti, ${topCards[2] || "tretja karta"} pa pokaže, kam se bo tok obrnil, če ostaneš zvest_a svoji resnici.`,
-        "Dogodek, ki ga pričakuješ, se bo razpletel hitreje, kot se zdi, toda izid bo odvisen od tega, ali boš izbral_a pogum pred odlašanjem.",
-        "Ne razlagaj svoje intuicije drugim, najprej ji sledi sam_a, saj bo en jasen korak zdaj preprečil dolgotrajno notranjo razcepljenost pozneje.",
+        `${topCards[0] || "First card"} begins a shift, ${topCards[1] || "second card"} deepens the connection and reveals the core tension, ${topCards[2] || "third card"} shows where the current will turn if you remain true to your truth.`,
+        "The event you are expecting will unfold faster than it seems, but the outcome will depend on whether you choose courage over delay.",
+        "Do not translate your intuition to others; follow it yourself first, as one clear step now will prevent prolonged inner division later.",
       ),
     };
   }
@@ -1277,7 +1293,8 @@ Content Rules:
       const localizedCardName = this.translateCardName(card.name, language);
       return {
         position:
-          readings[index]?.position || this.getPositionFallback(index, language),
+          readings[index]?.position ||
+          this.getPositionFallback(index, language),
         cardName: localizedCardName,
       };
     });
@@ -1290,8 +1307,10 @@ Content Rules:
     };
 
     // Get language-specific narrative angles and instructions
-    const { narrativeAngles, instructions } = this.getLanguageSpecificPromptData(language);
-    const randomAngle = narrativeAngles[Math.floor(Math.random() * narrativeAngles.length)];
+    const { narrativeAngles, instructions } =
+      this.getLanguageSpecificPromptData(language);
+    const randomAngle =
+      narrativeAngles[Math.floor(Math.random() * narrativeAngles.length)];
     const mandatoryFooter = this.getMandatoryFooter(language);
 
     const prompt = `SYSTEM INSTRUCTIONS:
@@ -1357,7 +1376,10 @@ Context:
           ),
       );
 
-      const finalUnified = this.ensureMandatoryFooter(unifiedInterpretation, language);
+      const finalUnified = this.ensureMandatoryFooter(
+        unifiedInterpretation,
+        language,
+      );
 
       if (spreadNarrative && finalPrediction && finalAdvice) {
         return {

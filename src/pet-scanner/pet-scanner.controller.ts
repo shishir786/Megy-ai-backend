@@ -16,6 +16,10 @@ export const analyzePet = async (req: Request, res: Response) => {
     if (!user) return res.status(401).json({ error: "Unauthorized" });
 
     const { petName } = req.body;
+    const language = (user.language || "English") as
+      | "English"
+      | "German"
+      | "Slovenian";
 
     // Check if file is uploaded
     if (!req.file) {
@@ -41,7 +45,7 @@ export const analyzePet = async (req: Request, res: Response) => {
       userId: user._id.toString(),
       imageBase64,
       petName,
-      language: user.language || "English",
+      language,
     });
 
     res.status(200).json({
