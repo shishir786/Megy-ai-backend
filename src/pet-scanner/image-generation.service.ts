@@ -420,7 +420,7 @@ export class ImageGenerationService {
       ctx.fillText(
         this.translations[language].website,
         this.CANVAS_WIDTH / 2,
-        bottomY + 50,
+        bottomY + 80,
       );
     } catch (error) {
       console.error("Error drawing website text:", error);
