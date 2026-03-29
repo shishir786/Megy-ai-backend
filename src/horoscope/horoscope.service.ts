@@ -6,7 +6,7 @@ import { AccurateAstroCalcService } from "./accurate-astro-calc.service.js";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_API_URL =
-  "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
 export interface HoroscopeInput {
   fullname: string;
@@ -555,10 +555,11 @@ Generate personalized interpretations, return as JSON:
 }`;
 
     try {
+      // Gemini v1beta API: system_instruction in request body
       const response = await axios.post(
         `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
         {
-          // CORRECT FORMAT: systemInstruction at top level (not nested)
+          // System instruction as nested object with parts
           system_instruction: {
             parts: [{ text: systemInstruction }],
           },
