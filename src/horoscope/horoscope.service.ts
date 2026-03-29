@@ -21,38 +21,86 @@ export class HoroscopeService {
   // Zodiac sign translations
   private zodiacTranslations: Record<string, Record<string, string>> = {
     English: {
-      Aries: "Aries", Taurus: "Taurus", Gemini: "Gemini", Cancer: "Cancer",
-      Leo: "Leo", Virgo: "Virgo", Libra: "Libra", Scorpio: "Scorpio",
-      Sagittarius: "Sagittarius", Capricorn: "Capricorn", Aquarius: "Aquarius", Pisces: "Pisces",
+      Aries: "Aries",
+      Taurus: "Taurus",
+      Gemini: "Gemini",
+      Cancer: "Cancer",
+      Leo: "Leo",
+      Virgo: "Virgo",
+      Libra: "Libra",
+      Scorpio: "Scorpio",
+      Sagittarius: "Sagittarius",
+      Capricorn: "Capricorn",
+      Aquarius: "Aquarius",
+      Pisces: "Pisces",
     },
     German: {
-      Aries: "Widder", Taurus: "Stier", Gemini: "Zwillinge", Cancer: "Krebs",
-      Leo: "Löwe", Virgo: "Jungfrau", Libra: "Waage", Scorpio: "Skorpion",
-      Sagittarius: "Schütze", Capricorn: "Steinbock", Aquarius: "Wassermann", Pisces: "Fische",
+      Aries: "Widder",
+      Taurus: "Stier",
+      Gemini: "Zwillinge",
+      Cancer: "Krebs",
+      Leo: "Löwe",
+      Virgo: "Jungfrau",
+      Libra: "Waage",
+      Scorpio: "Skorpion",
+      Sagittarius: "Schütze",
+      Capricorn: "Steinbock",
+      Aquarius: "Wassermann",
+      Pisces: "Fische",
     },
     Slovenian: {
-      Aries: "Oven", Taurus: "Bik", Gemini: "Dvojčka", Cancer: "Rak",
-      Leo: "Lev", Virgo: "Devica", Libra: "Tehtnica", Scorpio: "Škorpijon",
-      Sagittarius: "Strelec", Capricorn: "Kozorog", Aquarius: "Vodnar", Pisces: "Ribe",
+      Aries: "Oven",
+      Taurus: "Bik",
+      Gemini: "Dvojčka",
+      Cancer: "Rak",
+      Leo: "Lev",
+      Virgo: "Devica",
+      Libra: "Tehtnica",
+      Scorpio: "Škorpijon",
+      Sagittarius: "Strelec",
+      Capricorn: "Kozorog",
+      Aquarius: "Vodnar",
+      Pisces: "Ribe",
     },
   };
 
   // Planet name translations
   private planetTranslations: Record<string, Record<string, string>> = {
     English: {
-      Sun: "Sun", Moon: "Moon", Mercury: "Mercury", Venus: "Venus",
-      Mars: "Mars", Jupiter: "Jupiter", Saturn: "Saturn", Uranus: "Uranus",
-      Neptune: "Neptune", Pluto: "Pluto",
+      Sun: "Sun",
+      Moon: "Moon",
+      Mercury: "Mercury",
+      Venus: "Venus",
+      Mars: "Mars",
+      Jupiter: "Jupiter",
+      Saturn: "Saturn",
+      Uranus: "Uranus",
+      Neptune: "Neptune",
+      Pluto: "Pluto",
     },
     German: {
-      Sun: "Sonne", Moon: "Mond", Mercury: "Merkur", Venus: "Venus",
-      Mars: "Mars", Jupiter: "Jupiter", Saturn: "Saturn", Uranus: "Uranus",
-      Neptune: "Neptun", Pluto: "Pluto",
+      Sun: "Sonne",
+      Moon: "Mond",
+      Mercury: "Merkur",
+      Venus: "Venus",
+      Mars: "Mars",
+      Jupiter: "Jupiter",
+      Saturn: "Saturn",
+      Uranus: "Uranus",
+      Neptune: "Neptun",
+      Pluto: "Pluto",
     },
     Slovenian: {
-      Sun: "Sonce", Moon: "Luna", Mercury: "Merkur", Venus: "Venera",
-      Mars: "Mars", Jupiter: "Jupiter", Saturn: "Saturn", Uranus: "Uran",
-      Neptune: "Neptun", Pluto: "Pluton",
+      Sun: "Sonce",
+      Moon: "Luna",
+      Mercury: "Merkur",
+      Venus: "Venera",
+      Mars: "Mars",
+      Jupiter: "Jupiter",
+      Saturn: "Saturn",
+      Uranus: "Uran",
+      Neptune: "Neptun",
+      Pluto: "Pluton",
     },
   };
 
@@ -510,12 +558,17 @@ Generate personalized interpretations, return as JSON:
       const response = await axios.post(
         `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
         {
-          // SYSTEM INSTRUCTION: Contains authoritative ephemeris data
-          systemInstruction: {
+          // CORRECT FORMAT: systemInstruction at top level (not nested)
+          system_instruction: {
             parts: [{ text: systemInstruction }],
           },
           // USER MESSAGE: Contains only the task
-          contents: [{ parts: [{ text: userPrompt }] }],
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: userPrompt }],
+            },
+          ],
         },
         {
           headers: { "Content-Type": "application/json" },
