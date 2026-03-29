@@ -161,21 +161,30 @@ export class AccurateAstroCalcService {
       "Melbourne, Australia": { latitude: -37.8136, longitude: 144.9631 },
     };
 
+    // Normalize input location - trim and remove extra spaces
+    const normalizedInput = location.trim();
+
     // Try exact match first
-    if (locationLookup[location]) {
-      return locationLookup[location];
+    if (locationLookup[normalizedInput]) {
+      console.log(
+        `Location lookup: Found exact match for "${normalizedInput}"`,
+      );
+      return locationLookup[normalizedInput];
     }
 
     // Try case-insensitive exact match
-    const normalizedLocation = location.toLowerCase();
+    const normalizedInputLower = normalizedInput.toLowerCase();
     for (const [key, coord] of Object.entries(locationLookup)) {
-      if (key.toLowerCase() === normalizedLocation) {
+      if (key.toLowerCase() === normalizedInputLower) {
+        console.log(
+          `Location lookup: Found case-insensitive match for "${normalizedInput}" as "${key}"`,
+        );
         return coord;
       }
     }
 
     // Try partial/keyword match (split by comma for "City, Country" format)
-    const locationParts = location
+    const locationParts = normalizedInput
       .split(",")
       .map((part) => part.trim().toLowerCase());
     const cityName = locationParts[0]; // First part is usually the city
@@ -183,13 +192,16 @@ export class AccurateAstroCalcService {
     for (const [key, coord] of Object.entries(locationLookup)) {
       const keyParts = key.split(",").map((part) => part.trim().toLowerCase());
       if (keyParts[0] === cityName) {
+        console.log(
+          `Location lookup: Found partial match for "${normalizedInput}" (city: "${cityName}") as "${key}"`,
+        );
         return coord;
       }
     }
 
     // Default fallback (Greenwich Observatory - only if truly not found)
     console.warn(
-      `Location "${location}" not found in database, using Greenwich coordinates as fallback. PLEASE ADD THIS LOCATION.`,
+      `⚠️ Location "${normalizedInput}" not found in database, using Greenwich coordinates as fallback. Available cities: ${Object.keys(locationLookup).join(", ")}`,
     );
     return { latitude: 51.4769, longitude: -0.0005 };
   }

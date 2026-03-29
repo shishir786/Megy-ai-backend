@@ -18,6 +18,87 @@ export interface HoroscopeInput {
 }
 
 export class HoroscopeService {
+  // Zodiac sign translations
+  private zodiacTranslations: Record<string, Record<string, string>> = {
+    English: {
+      Aries: "Aries", Taurus: "Taurus", Gemini: "Gemini", Cancer: "Cancer",
+      Leo: "Leo", Virgo: "Virgo", Libra: "Libra", Scorpio: "Scorpio",
+      Sagittarius: "Sagittarius", Capricorn: "Capricorn", Aquarius: "Aquarius", Pisces: "Pisces",
+    },
+    German: {
+      Aries: "Widder", Taurus: "Stier", Gemini: "Zwillinge", Cancer: "Krebs",
+      Leo: "Löwe", Virgo: "Jungfrau", Libra: "Waage", Scorpio: "Skorpion",
+      Sagittarius: "Schütze", Capricorn: "Steinbock", Aquarius: "Wassermann", Pisces: "Fische",
+    },
+    Slovenian: {
+      Aries: "Oven", Taurus: "Bik", Gemini: "Dvojčka", Cancer: "Rak",
+      Leo: "Lev", Virgo: "Devica", Libra: "Tehtnica", Scorpio: "Škorpijon",
+      Sagittarius: "Strelec", Capricorn: "Kozorog", Aquarius: "Vodnar", Pisces: "Ribe",
+    },
+  };
+
+  // Planet name translations
+  private planetTranslations: Record<string, Record<string, string>> = {
+    English: {
+      Sun: "Sun", Moon: "Moon", Mercury: "Mercury", Venus: "Venus",
+      Mars: "Mars", Jupiter: "Jupiter", Saturn: "Saturn", Uranus: "Uranus",
+      Neptune: "Neptune", Pluto: "Pluto",
+    },
+    German: {
+      Sun: "Sonne", Moon: "Mond", Mercury: "Merkur", Venus: "Venus",
+      Mars: "Mars", Jupiter: "Jupiter", Saturn: "Saturn", Uranus: "Uranus",
+      Neptune: "Neptun", Pluto: "Pluto",
+    },
+    Slovenian: {
+      Sun: "Sonce", Moon: "Luna", Mercury: "Merkur", Venus: "Venera",
+      Mars: "Mars", Jupiter: "Jupiter", Saturn: "Saturn", Uranus: "Uran",
+      Neptune: "Neptun", Pluto: "Pluton",
+    },
+  };
+
+  // Localize zodiac sign name
+  private translateSign(sign: string, language: string): string {
+    const lang = language as "English" | "German" | "Slovenian";
+    return this.zodiacTranslations[lang]?.[sign] || sign;
+  }
+
+  // Localize planet name
+  private translatePlanet(planet: string, language: string): string {
+    const lang = language as "English" | "German" | "Slovenian";
+    return this.planetTranslations[lang]?.[planet] || planet;
+  }
+
+  // Localize entire planetary positions object
+  private localizePlanetaryPositions(positions: any, language: string): any {
+    return {
+      ascendant: {
+        sign: this.translateSign(positions.ascendant.sign, language),
+        degree: positions.ascendant.degree,
+      },
+      midheaven: {
+        sign: this.translateSign(positions.midheaven.sign, language),
+        degree: positions.midheaven.degree,
+      },
+      sunSign: {
+        sign: this.translateSign(positions.sunSign.sign, language),
+        degree: positions.sunSign.degree,
+        house: positions.sunSign.house,
+      },
+      moonSign: {
+        sign: this.translateSign(positions.moonSign.sign, language),
+        degree: positions.moonSign.degree,
+        house: positions.moonSign.house,
+      },
+      planetaryPositions: positions.planetaryPositions.map((p: any) => ({
+        planet: this.translatePlanet(p.planet, language),
+        sign: this.translateSign(p.sign, language),
+        degree: p.degree,
+        house: p.house,
+        retrograde: p.retrograde,
+      })),
+    };
+  }
+
   // Generate natal chart with accurate calculations and personalized interpretations
   async generateNatalChart(
     userId: string,
@@ -122,7 +203,19 @@ export class HoroscopeService {
         }),
       );
 
-      // Build complete natal chart data
+      // STEP 5: Localize all planetary positions and zodiac signs to user's language
+      const localizedPositions = this.localizePlanetaryPositions(
+        {
+          ascendant: calcResult.ascendant,
+          midheaven: calcResult.midheaven,
+          sunSign: calcResult.sunSign,
+          moonSign: calcResult.moonSign,
+          planetaryPositions: planetaryPositionsWithHouse,
+        },
+        input.language,
+      );
+
+      // Build complete natal chart data (WITH LOCALIZED NAMES AND SIGNS)
       let chartData: any = {
         birthInfo: {
           name: input.fullname,
@@ -137,24 +230,24 @@ export class HoroscopeService {
           },
         },
         ascendant: {
-          sign: calcResult.ascendant.sign,
-          degree: calcResult.ascendant.degree.toString(),
+          sign: localizedPositions.ascendant.sign,
+          degree: localizedPositions.ascendant.degree.toString(),
         },
         midheaven: {
-          sign: calcResult.midheaven.sign,
-          degree: calcResult.midheaven.degree.toString(),
+          sign: localizedPositions.midheaven.sign,
+          degree: localizedPositions.midheaven.degree.toString(),
         },
         sunSign: {
-          sign: calcResult.sunSign.sign,
-          degree: calcResult.sunSign.degree.toString(),
-          house: calcResult.sunSign.house,
+          sign: localizedPositions.sunSign.sign,
+          degree: localizedPositions.sunSign.degree.toString(),
+          house: localizedPositions.sunSign.house,
         },
         moonSign: {
-          sign: calcResult.moonSign.sign,
-          degree: calcResult.moonSign.degree.toString(),
-          house: calcResult.moonSign.house,
+          sign: localizedPositions.moonSign.sign,
+          degree: localizedPositions.moonSign.degree.toString(),
+          house: localizedPositions.moonSign.house,
         },
-        planetaryPositions: planetaryPositionsWithHouse,
+        planetaryPositions: localizedPositions.planetaryPositions,
         houseCusps: houseCuspsWithLabels,
         elements: elementsAndModalities.elements,
         modalities: elementsAndModalities.modalities,
