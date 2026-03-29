@@ -78,8 +78,8 @@ export class AccurateAstroCalcService {
   }
 
   /**
-   * Get geo coordinates from location name (Ljubljana, for example)
-   * This uses a hardcoded database of major cities
+   * Get geo coordinates from location name (Ljubljana, Shanghai, etc.)
+   * This uses a comprehensive database of major cities worldwide
    */
   static getCoordinates(location: string): Coordinates {
     const locationLookup: Record<string, Coordinates> = {
@@ -91,15 +91,74 @@ export class AccurateAstroCalcService {
       Celje: { latitude: 46.2253, longitude: 15.2634 },
       Kranj: { latitude: 46.2382, longitude: 14.3704 },
       Koper: { latitude: 45.5458, longitude: 13.7294 },
-      // International cities
+      
+      // European cities
       London: { latitude: 51.5074, longitude: -0.1278 },
+      "London, UK": { latitude: 51.5074, longitude: -0.1278 },
       "New York": { latitude: 40.7128, longitude: -74.006 },
+      "New York, USA": { latitude: 40.7128, longitude: -74.006 },
       Paris: { latitude: 48.8566, longitude: 2.3522 },
+      "Paris, France": { latitude: 48.8566, longitude: 2.3522 },
       Berlin: { latitude: 52.52, longitude: 13.405 },
+      "Berlin, Germany": { latitude: 52.52, longitude: 13.405 },
       Amsterdam: { latitude: 52.3676, longitude: 4.9041 },
-      // Asian cities
+      "Amsterdam, Netherlands": { latitude: 52.3676, longitude: 4.9041 },
+      Vienna: { latitude: 48.2082, longitude: 16.3738 },
+      "Vienna, Austria": { latitude: 48.2082, longitude: 16.3738 },
+      Prague: { latitude: 50.0755, longitude: 14.4378 },
+      "Prague, Czech Republic": { latitude: 50.0755, longitude: 14.4378 },
+      
+      // South Asian cities
       Bangladesh: { latitude: 23.8103, longitude: 90.4125 }, // Dhaka
       Dhaka: { latitude: 23.8103, longitude: 90.4125 },
+      "Dhaka, Bangladesh": { latitude: 23.8103, longitude: 90.4125 },
+      Mumbai: { latitude: 19.0760, longitude: 72.8777 },
+      "Mumbai, India": { latitude: 19.0760, longitude: 72.8777 },
+      Delhi: { latitude: 28.6139, longitude: 77.209 },
+      "Delhi, India": { latitude: 28.6139, longitude: 77.209 },
+      Bangalore: { latitude: 12.9716, longitude: 77.5946 },
+      "Bangalore, India": { latitude: 12.9716, longitude: 77.5946 },
+      Karachi: { latitude: 24.8607, longitude: 67.0011 },
+      "Karachi, Pakistan": { latitude: 24.8607, longitude: 67.0011 },
+      Islamabad: { latitude: 33.6844, longitude: 73.0479 },
+      "Islamabad, Pakistan": { latitude: 33.6844, longitude: 73.0479 },
+      Colombo: { latitude: 6.9271, longitude: 80.7789 },
+      "Colombo, Sri Lanka": { latitude: 6.9271, longitude: 80.7789 },
+      
+      // East Asian cities
+      Shanghai: { latitude: 31.2304, longitude: 121.4737 },
+      "Shanghai, China": { latitude: 31.2304, longitude: 121.4737 },
+      Beijing: { latitude: 39.9042, longitude: 116.4074 },
+      "Beijing, China": { latitude: 39.9042, longitude: 116.4074 },
+      Tokyo: { latitude: 35.6762, longitude: 139.6503 },
+      "Tokyo, Japan": { latitude: 35.6762, longitude: 139.6503 },
+      Seoul: { latitude: 37.5665, longitude: 126.978 },
+      "Seoul, South Korea": { latitude: 37.5665, longitude: 126.978 },
+      Hong: { latitude: 22.3193, longitude: 114.1694 }, // Hong Kong
+      "Hong Kong": { latitude: 22.3193, longitude: 114.1694 },
+      "Hong Kong, China": { latitude: 22.3193, longitude: 114.1694 },
+      Singapore: { latitude: 1.3521, longitude: 103.8198 },
+      "Singapore, Singapore": { latitude: 1.3521, longitude: 103.8198 },
+      Bangkok: { latitude: 13.7563, longitude: 100.5018 },
+      "Bangkok, Thailand": { latitude: 13.7563, longitude: 100.5018 },
+      
+      // Middle Eastern cities
+      Dubai: { latitude: 25.2048, longitude: 55.2708 },
+      "Dubai, UAE": { latitude: 25.2048, longitude: 55.2708 },
+      "Abu Dhabi": { latitude: 24.4539, longitude: 54.3773 },
+      "Abu Dhabi, UAE": { latitude: 24.4539, longitude: 54.3773 },
+      
+      // North American cities
+      Toronto: { latitude: 43.6532, longitude: -79.3832 },
+      "Toronto, Canada": { latitude: 43.6532, longitude: -79.3832 },
+      Mexico: { latitude: 19.4326, longitude: -99.1332 },
+      "Mexico City, Mexico": { latitude: 19.4326, longitude: -99.1332 },
+      
+      // Australian cities
+      Sydney: { latitude: -33.8688, longitude: 151.2093 },
+      "Sydney, Australia": { latitude: -33.8688, longitude: 151.2093 },
+      Melbourne: { latitude: -37.8136, longitude: 144.9631 },
+      "Melbourne, Australia": { latitude: -37.8136, longitude: 144.9631 },
     };
 
     // Try exact match first
@@ -107,44 +166,117 @@ export class AccurateAstroCalcService {
       return locationLookup[location];
     }
 
-    // Try partial match
+    // Try case-insensitive exact match
+    const normalizedLocation = location.toLowerCase();
     for (const [key, coord] of Object.entries(locationLookup)) {
-      if (key.toLowerCase().includes(location.toLowerCase())) {
+      if (key.toLowerCase() === normalizedLocation) {
         return coord;
       }
     }
 
-    // Default fallback (Greenwich)
+    // Try partial/keyword match (split by comma for "City, Country" format)
+    const locationParts = location.split(",").map((part) => part.trim().toLowerCase());
+    const cityName = locationParts[0]; // First part is usually the city
+
+    for (const [key, coord] of Object.entries(locationLookup)) {
+      const keyParts = key.split(",").map((part) => part.trim().toLowerCase());
+      if (keyParts[0] === cityName) {
+        return coord;
+      }
+    }
+
+    // Default fallback (Greenwich Observatory - only if truly not found)
     console.warn(
-      `Location "${location}" not found, using Greenwich coordinates`,
+      `Location "${location}" not found in database, using Greenwich coordinates as fallback. PLEASE ADD THIS LOCATION.`,
     );
     return { latitude: 51.4769, longitude: -0.0005 };
   }
 
   /**
    * Get timezone offset for a location (important for accurate calculations)
-   * Note: This is a simplified version - ideally use a proper timezone database
+   * Uses IANA timezone names for proper DST handling
    */
   static getTimezoneOffset(
     location: string,
   ): { offset: number; tzName: string } {
-    // Helper to parse and get timezone
+    // Comprehensive timezone mapping for major cities
     const timezoneMap: Record<string, string> = {
       // Slovenian cities
       Ljubljana: "Europe/Ljubljana",
-      "New York": "America/New_York",
-      London: "Europe/London",
-      Paris: "Europe/Paris",
-      Berlin: "Europe/Berlin",
-      Amsterdam: "Europe/Amsterdam",
+      "Ljubljana, Slovenia": "Europe/Ljubljana",
       "Nova Gorica": "Europe/Ljubljana",
       Maribor: "Europe/Ljubljana",
       Celje: "Europe/Ljubljana",
       Kranj: "Europe/Ljubljana",
       Koper: "Europe/Ljubljana",
-      // Asian cities
+      
+      // European cities
+      London: "Europe/London",
+      "London, UK": "Europe/London",
+      Paris: "Europe/Paris",
+      "Paris, France": "Europe/Paris",
+      Berlin: "Europe/Berlin",
+      "Berlin, Germany": "Europe/Berlin",
+      Amsterdam: "Europe/Amsterdam",
+      "Amsterdam, Netherlands": "Europe/Amsterdam",
+      Vienna: "Europe/Vienna",
+      "Vienna, Austria": "Europe/Vienna",
+      Prague: "Europe/Prague",
+      "Prague, Czech Republic": "Europe/Prague",
+      
+      // South Asian cities
       Bangladesh: "Asia/Dhaka",
       Dhaka: "Asia/Dhaka",
+      "Dhaka, Bangladesh": "Asia/Dhaka",
+      Mumbai: "Asia/Kolkata",
+      "Mumbai, India": "Asia/Kolkata",
+      Delhi: "Asia/Kolkata",
+      "Delhi, India": "Asia/Kolkata",
+      Bangalore: "Asia/Kolkata",
+      "Bangalore, India": "Asia/Kolkata",
+      Karachi: "Asia/Karachi",
+      "Karachi, Pakistan": "Asia/Karachi",
+      Islamabad: "Asia/Karachi",
+      "Islamabad, Pakistan": "Asia/Karachi",
+      Colombo: "Asia/Colombo",
+      "Colombo, Sri Lanka": "Asia/Colombo",
+      
+      // East Asian cities
+      Shanghai: "Asia/Shanghai",
+      "Shanghai, China": "Asia/Shanghai",
+      Beijing: "Asia/Shanghai",
+      "Beijing, China": "Asia/Shanghai",
+      Tokyo: "Asia/Tokyo",
+      "Tokyo, Japan": "Asia/Tokyo",
+      Seoul: "Asia/Seoul",
+      "Seoul, South Korea": "Asia/Seoul",
+      Hong: "Asia/Hong_Kong",
+      "Hong Kong": "Asia/Hong_Kong",
+      "Hong Kong, China": "Asia/Hong_Kong",
+      Singapore: "Asia/Singapore",
+      "Singapore, Singapore": "Asia/Singapore",
+      Bangkok: "Asia/Bangkok",
+      "Bangkok, Thailand": "Asia/Bangkok",
+      
+      // Middle Eastern cities
+      Dubai: "Asia/Dubai",
+      "Dubai, UAE": "Asia/Dubai",
+      "Abu Dhabi": "Asia/Dubai",
+      "Abu Dhabi, UAE": "Asia/Dubai",
+      
+      // North American cities
+      "New York": "America/New_York",
+      "New York, USA": "America/New_York",
+      Toronto: "America/Toronto",
+      "Toronto, Canada": "America/Toronto",
+      Mexico: "America/Mexico_City",
+      "Mexico City, Mexico": "America/Mexico_City",
+      
+      // Australian cities
+      Sydney: "Australia/Sydney",
+      "Sydney, Australia": "Australia/Sydney",
+      Melbourne: "Australia/Melbourne",
+      "Melbourne, Australia": "Australia/Melbourne",
     };
 
     // Try exact match first
@@ -152,18 +284,29 @@ export class AccurateAstroCalcService {
       return { offset: 0, tzName: timezoneMap[location] };
     }
 
-    // Try case-insensitive match
+    // Try case-insensitive exact match
+    const normalizedLocation = location.toLowerCase();
     for (const [key, tzName] of Object.entries(timezoneMap)) {
-      if (key.toLowerCase() === location.toLowerCase()) {
-        return { offset: 0, tzName };
-      }
-      if (key.toLowerCase().includes(location.toLowerCase())) {
+      if (key.toLowerCase() === normalizedLocation) {
         return { offset: 0, tzName };
       }
     }
 
-    // Default to UTC
-    console.warn(`Timezone for location "${location}" not found, using UTC`);
+    // Try partial match (city name alone)
+    const locationParts = location.split(",").map((part) => part.trim().toLowerCase());
+    const cityName = locationParts[0];
+
+    for (const [key, tzName] of Object.entries(timezoneMap)) {
+      const keyParts = key.split(",").map((part) => part.trim().toLowerCase());
+      if (keyParts[0] === cityName) {
+        return { offset: 0, tzName };
+      }
+    }
+
+    // Default to UTC if not found
+    console.warn(
+      `Timezone for location "${location}" not found in database, using UTC. PLEASE ADD THIS LOCATION.`,
+    );
     return { offset: 0, tzName: "UTC" };
   }
 
