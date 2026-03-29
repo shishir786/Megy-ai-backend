@@ -366,7 +366,7 @@ export class HoroscopeService {
 
     // SYSTEM INSTRUCTION: Fixed planetary data - DO NOT ASK AI TO RECALCULATE
     // This ensures identical users (same birth date/time/location/gender) get identical interpretations
-    const systemInstruction = `You are an expert astrologer. You will receive exact, pre-calculated natal chart data. 
+    const systemInstruction = `You are an expert astrologer. You will receive exact, pre-calculated natal chart data.
 DO NOT calculate or question these positions - they are verified accurate from the Swiss Ephemeris library.
 DO NOT ask the user for clarification on planetary positions.
 Your ONLY task is to provide deep, poetic interpretations based on the EXACT positions provided.
