@@ -16,7 +16,7 @@ import { verifyJWT } from "../middlewares/auth.middleware.js";
 
 const router: Router = Router();
 
-// Generate natal chart (one-time, calls Gemini & saves to DB)
+// Generate natal chart (can be generated multiple times - old chart is replaced)
 router.post("/generate", verifyJWT, generateNatalChart);
 
 // Get full natal chart from DB

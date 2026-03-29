@@ -23,24 +23,10 @@ export class HoroscopeService {
     userId: string,
     input: HoroscopeInput,
   ): Promise<any> {
-    // Check if already generated
+    // Delete existing chart if present (allows regeneration, old chart is replaced)
     const existing = await NatalChart.findOne({ userId });
     if (existing) {
-      const currentInterpretation = existing.toObject()?.interpretation || {};
-      const normalized = this.normalizeInterpretationFields(
-        existing.toObject(),
-      );
-      const normalizedInterpretation = normalized.interpretation || {};
-
-      if (
-        JSON.stringify(currentInterpretation) !==
-        JSON.stringify(normalizedInterpretation)
-      ) {
-        existing.set("interpretation", normalizedInterpretation);
-        await existing.save();
-      }
-
-      return existing;
+      await NatalChart.deleteOne({ userId });
     }
 
     try {
@@ -195,7 +181,11 @@ export class HoroscopeService {
 
       chartData = this.normalizeInterpretationFields(chartData);
 
-      // Save to DB
+      // Save to DB (replaces any previously deleted chart)
+      // Note: If two users have identical birth data (date, time, location) and gender,
+      // their natal charts will be identical because:
+      // - Astronomical calculations are deterministic (same inputs → same outputs)
+      // - Personalized interpretation is based on the same underlying data
       const natalChart = await NatalChart.create({
         userId,
         ...chartData,
@@ -364,58 +354,61 @@ export class HoroscopeService {
     calcResult: any,
     elementsAndModalities: any,
   ): Promise<any> {
-    // Create a prompt that ONLY asks for interpretation, with the actual chart data provided
+    // Language-specific instructions
     const languageInstructions: Record<string, string> = {
       English:
         "Write all interpretations in native, polished, professional English.",
       German:
         "Write all interpretations in native, polished, professional German. Use proper German astrological terminology.",
       Slovenian:
-        "Write all interpretations in native, polished, professional Slovenian. Use proper Slovenian astrological terminology and ensure fluent naturalsounding text.",
+        "Write all interpretations in native, polished, professional Slovenian. Use proper Slovenian astrological terminology and ensure fluent natural-sounding text.",
     };
 
-    const prompt = `You are an expert astrologer providing deep personalized interpretations.
+    // SYSTEM INSTRUCTION: Fixed planetary data - DO NOT ASK AI TO RECALCULATE
+    // This ensures identical users (same birth date/time/location/gender) get identical interpretations
+    const systemInstruction = `You are an expert astrologer. You will receive exact, pre-calculated natal chart data. 
+DO NOT calculate or question these positions - they are verified accurate from the Swiss Ephemeris library.
+DO NOT ask the user for clarification on planetary positions.
+Your ONLY task is to provide deep, poetic interpretations based on the EXACT positions provided.
 
-NATAL CHART DATA (VERIFIED ACCURATE - DO NOT RECALCULATE):
-- Name: ${input.fullname}
-- Birth: ${input.dateOfBirth} at ${input.timeOfBirth} in ${input.birthLocation}
-- Ascendant: ${calcResult.ascendant.sign} ${calcResult.ascendant.degree}°
-- Sun: ${calcResult.sunSign.sign} ${calcResult.sunSign.degree}° (House ${calcResult.sunSign.house})
-- Moon: ${calcResult.moonSign.sign} ${calcResult.moonSign.degree}° (House ${calcResult.moonSign.house})
+AUTHORITATIVE NATAL CHART DATA (Fixed - Do Not Recalculate):
+- Ascendant: ${calcResult.ascendant.sign} at exactly ${calcResult.ascendant.degree}°
+- Sun: ${calcResult.sunSign.sign} at exactly ${calcResult.sunSign.degree}° (House ${calcResult.sunSign.house})
+- Moon: ${calcResult.moonSign.sign} at exactly ${calcResult.moonSign.degree}° (House ${calcResult.moonSign.house})
 - Mercury: ${this.getPlanetData(calcResult, "Mercury")}
 - Venus: ${this.getPlanetData(calcResult, "Venus")}
 - Mars: ${this.getPlanetData(calcResult, "Mars")}
 - Jupiter: ${this.getPlanetData(calcResult, "Jupiter")}
 - Saturn: ${this.getPlanetData(calcResult, "Saturn")}
+- Uranus: ${this.getPlanetData(calcResult, "Uranus")}
+- Neptune: ${this.getPlanetData(calcResult, "Neptune")}
 
 ELEMENTS: Fire ${elementsAndModalities.elements.fire}, Earth ${elementsAndModalities.elements.earth}, Air ${elementsAndModalities.elements.air}, Water ${elementsAndModalities.elements.water}
+MODALITIES: Cardinal ${elementsAndModalities.modalities.cardinal}, Fixed ${elementsAndModalities.modalities.fixed}, Mutable ${elementsAndModalities.modalities.mutable}
 
-Task: Generate POETIC, PERSONALIZED interpretations that weave the actual planetary placements together. ${languageInstructions[input.language]}
+INTERPRETATION RULES:
+- NOT generic: connect THESE specific planets and signs
+- Language: ${input.language} ONLY - no code-switching
+- No calculations: only interpretation based on provided data
+- No generic templates or phrases like "Air Influence"
+- Create a narrative about WHO THIS PERSON IS based on THESE exact positions`;
 
-DO NOT:
-- Use generic phrases
-- Mix languages
-- Provide calculations or ephemeris data
-- Use phrases like "Air Influence" or generic templates
+    // USER PROMPT: Task (separate from data)
+    const userPrompt = `Person: ${input.fullname} (${input.gender})
+Birth: ${input.dateOfBirth} at ${input.timeOfBirth} in ${input.birthLocation}
 
-DO:
-- Connect the specific planets and signs to create a narrative about WHO THIS PERSON IS
-- Explain how their Ascendant (${calcResult.ascendant.sign}) shapes their outer identity
-- Explain their Sun (${calcResult.sunSign.sign}) core essence
-- Explain their Moon (${calcResult.moonSign.sign}) emotional nature
-- Describe synthesis of all placements
-- Provide specific, meaningful guidance
+${languageInstructions[input.language]}
 
-Return as JSON with these fields (ALL IN ${input.language}):
+Generate personalized interpretations, return as JSON:
 {
-  "coreSummary": "2-3 sentences about the whole person",
-  "ascendantInterpretation": "How ${calcResult.ascendant.sign} Ascendant shapes their presentation",
-  "sunInterpretation": "What ${calcResult.sunSign.sign} Sun means for their core identity",
-  "moonInterpretation": "How ${calcResult.moonSign.sign} Moon influences their emotions and inner needs",
+  "coreSummary": "2-3 sentences about who this person is",
+  "ascendantInterpretation": "How their Ascendant shapes their presentation",
+  "sunInterpretation": "What their Sun means for core identity",
+  "moonInterpretation": "How their Moon influences emotions and inner needs",
   "strengths": ["specific strength 1", "specific strength 2"],
   "challenges": ["specific challenge 1", "specific challenge 2"],
   "narrativeFlow": "Connected paragraph explaining how all pieces work together",
-  "futurePrediction": "One specific, personalized future opportunity based on their chart",
+  "futurePrediction": "One specific opportunity based on their chart",
   "actionAdvice": "One concrete action they should take this month",
   "lifePathAdvice": "One deep insight about their soul's direction"
 }`;
@@ -424,7 +417,12 @@ Return as JSON with these fields (ALL IN ${input.language}):
       const response = await axios.post(
         `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
         {
-          contents: [{ parts: [{ text: prompt }] }],
+          // SYSTEM INSTRUCTION: Contains authoritative ephemeris data
+          systemInstruction: {
+            parts: [{ text: systemInstruction }],
+          },
+          // USER MESSAGE: Contains only the task
+          contents: [{ parts: [{ text: userPrompt }] }],
         },
         {
           headers: { "Content-Type": "application/json" },

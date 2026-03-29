@@ -10,7 +10,7 @@ const notGenerated = (res: Response) =>
       "Natal chart not generated yet. Call POST /horoscope/generate first.",
   });
 
-// Generate natal chart (one-time, saves to DB)
+// Generate natal chart (can be generated multiple times - old chart is replaced with new one)
 export const generateNatalChart = async (req: Request, res: Response) => {
   try {
     const user = req.user as IUser;
