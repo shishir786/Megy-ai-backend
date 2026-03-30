@@ -186,6 +186,13 @@ export class AccurateAstroCalcService {
     };
 
     try {
+      // Log the exact time being used for calculations
+      if (planetId === "Moon") {
+        console.log(`\n🌙 MOON CALCULATION:`);
+        console.log(`   Input Date: ${date.toISOString()}`);
+        console.log(`   UTC Time: ${date.getUTCHours()}:${String(date.getUTCMinutes()).padStart(2, '0')}:${String(date.getUTCSeconds()).padStart(2, '0')}`);
+      }
+
       // Ensure Astronomy is loaded
       await loadAstronomy();
 
@@ -230,6 +237,11 @@ export class AccurateAstroCalcService {
       }
 
       const { sign, degree } = this.degreeToSign(longitude);
+
+      if (planetId === "Moon") {
+        console.log(`   Moon Sign: ${sign} ${degree}°`);
+        console.log(`   Moon Longitude: ${longitude}°`);
+      }
 
       return {
         planet: planetNames[planetId] || planetId,
@@ -416,25 +428,54 @@ export class AccurateAstroCalcService {
       // Load astronomy module
       await loadAstronomy();
 
+      console.log(`
+╔════════════════════════════════════════════════════════════╗
+║          NATAL CHART CALCULATION STARTED                   ║
+╚════════════════════════════════════════════════════════════╝`);
+      console.log(`📍 INPUT: Location="${location}", Date="${dateOfBirth}", Time="${timeOfBirth}"`);
+
       // STEP 1: Get coordinates (now dynamic with geocoding!)
       const coordinates = await this.getCoordinates(location);
+      console.log(
+        `📌 COORDINATES: ${coordinates.latitude}°N, ${coordinates.longitude}°E`,
+      );
 
       // STEP 2: Get timezone from coordinates (auto-detected by geo-tz for max accuracy)
       const tzName = this.getTimezoneFromCoordinates(
         coordinates.latitude,
         coordinates.longitude,
       );
+      console.log(`⏰ TIMEZONE: ${tzName}`);
 
       // Parse birth datetime with timezone
       // Extract just the date part (YYYY-MM-DD) in case dateOfBirth is a full ISO string
       const dateOnly = dateOfBirth.split("T")[0];
+      console.log(`📅 Birth Date (local): ${dateOnly}`);
+
       const birthDateTime = DateTime.fromISO(`${dateOnly}T${timeOfBirth}`, {
         zone: tzName,
       });
+      
+      console.log(`🕐 Birth Time (LOCAL): ${birthDateTime.toFormat('HH:mm:ss')}`);
+      console.log(
+        `🕐 Birth Time (ISO): ${birthDateTime.toISO()}`,
+      );
+      console.log(
+        `🕐 Birth Time UTC: ${birthDateTime.toUTC().toFormat('HH:mm:ss')} UTC`,
+      );
+
       const birthDate = birthDateTime.toJSDate();
+      
+      console.log(
+        `🕐 JS Date (internal): ${birthDate.toISOString()}`,
+      );
+      console.log(
+        `🕐 JS Date UTC hours: ${birthDate.getUTCHours()}, minutes: ${birthDate.getUTCMinutes()}`,
+      );
 
       // Calculate Julian Date for reference
       const julianDate = this.dateToJulianDate(birthDate);
+      console.log(`📊 Julian Date: ${julianDate}`);
 
       // Calculate ascendant, MC, and house cusps
       // CRITICAL: Pass birthDateTime to use LOCAL time for accurate Ascendant
@@ -444,6 +485,9 @@ export class AccurateAstroCalcService {
         coordinates.longitude,
         birthDateTime, // Pass DateTime object so local time is used
       );
+
+      console.log(`♈ ASCENDANT: ${ascendant.sign} ${ascendant.degree}°`);
+      console.log(`♊ MIDHEAVEN: ${midheaven.sign} ${midheaven.degree}°`);
 
       // Create house lookup for planet placements
       const houseLookup = houses.map((h) => ({
@@ -482,7 +526,16 @@ export class AccurateAstroCalcService {
       const sunHouse = this.getPlanetHouse(sunPos.longitude, houseLookup);
       const moonHouse = this.getPlanetHouse(moonPos.longitude, houseLookup);
 
-      return {
+      console.log(`
+╔════════════════════════════════════════════════════════════╗
+║          NATAL CHART CALCULATION COMPLETE                  ║
+╚════════════════════════════════════════════════════════════╝`);
+      console.log(`☀️  SUN:       ${sunPos.sign} ${sunPos.degree}°`);
+      console.log(`🌙 MOON:      ${moonPos.sign} ${moonPos.degree}°`);
+      console.log(`♈ ASCENDANT:  ${ascendant.sign} ${ascendant.degree}°`);
+      console.log(`✨ MIDHEAVEN: ${midheaven.sign} ${midheaven.degree}°`);
+
+      const result = {
         birthInfo: {
           timezone: tzName,
           coordinates,
@@ -516,8 +569,9 @@ export class AccurateAstroCalcService {
           degree: Math.round(h.degree * 100) / 100,
         })),
       };
+      return result;
     } catch (error) {
-      console.error("Error calculating natal chart:", error);
+      console.error("❌ ERROR calculating natal chart:", error);
       throw new Error(
         `Failed to calculate natal chart: ${
           error instanceof Error ? error.message : "Unknown error"
