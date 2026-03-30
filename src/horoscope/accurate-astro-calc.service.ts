@@ -139,11 +139,29 @@ export class AccurateAstroCalcService {
    * Get timezone using coordinates via geo-tz (MAIN METHOD NOW)
    * Most accurate - uses actual latitude/longitude to find correct timezone
    * Handles DST automatically through IANA timezone database
+   * Includes manual overrides for known geo-tz bugs (e.g., Postojna→Belgrade)
    */
   static getTimezoneFromCoordinates(
     latitude: number,
     longitude: number,
+    location?: string,
   ): string {
+    // Manual override for known locations where geo-tz fails
+    // Postojna (45.775°N, 14.214°E) is in Slovenia, but geo-tz sometimes returns Belgrade
+    if (
+      location &&
+      location.toLowerCase() === "postojna" &&
+      latitude > 45 &&
+      latitude < 46 &&
+      longitude > 14 &&
+      longitude < 15
+    ) {
+      console.log(
+        `✓ Timezone: Manual override for Postojna (Slovenia) → Europe/Ljubljana`,
+      );
+      return "Europe/Ljubljana";
+    }
+
     try {
       const timezone = geotz.find(latitude, longitude);
       if (timezone && timezone.length > 0) {
@@ -441,16 +459,37 @@ export class AccurateAstroCalcService {
       );
 
       // STEP 2: Get timezone from coordinates (auto-detected by geo-tz for max accuracy)
+      // Pass location for fallback handling of known geo-tz bugs
       const tzName = this.getTimezoneFromCoordinates(
         coordinates.latitude,
         coordinates.longitude,
+        location,
       );
       console.log(`⏰ TIMEZONE: ${tzName}`);
 
       // Parse birth datetime with timezone
-      // Extract just the date part (YYYY-MM-DD) in case dateOfBirth is a full ISO string
-      const dateOnly = dateOfBirth.split("T")[0];
-      console.log(`📅 Birth Date (local): ${dateOnly}`);
+      // CRITICAL: The dateOfBirth might arrive as ISO string with user's current timezone
+      // We need to extract just the DATE part and reinterpret it in the birth location's timezone
+      let dateOnly: string;
+      
+      if (dateOfBirth.includes("T")) {
+        // dateOfBirth is a full ISO timestamp (e.g., "1993-10-14T18:00:00.000Z")
+        // The date might be shifted due to timezone conversion
+        // We need to figure out the ORIGINAL local date from the user
+        const dateObj = new Date(dateOfBirth);
+        // Extract date components from the Date object
+        const year = dateObj.getUTCFullYear();
+        const month = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
+        const date = String(dateObj.getUTCDate()).padStart(2, "0");
+        dateOnly = `${year}-${month}-${date}`;
+        console.log(
+          `📅 Birth Date (extracted from ISO): ${dateOnly} (converted from ${dateOfBirth})`,
+        );
+      } else {
+        // dateOfBirth is already just a date string like "1993-10-15"
+        dateOnly = dateOfBirth;
+        console.log(`📅 Birth Date (provided): ${dateOnly}`);
+      }
 
       const birthDateTime = DateTime.fromISO(`${dateOnly}T${timeOfBirth}`, {
         zone: tzName,
