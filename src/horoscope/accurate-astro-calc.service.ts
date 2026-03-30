@@ -247,11 +247,13 @@ export class AccurateAstroCalcService {
   /**
    * Calculate Ascendant (Rising Sign) and MC using astronomy-engine
    * Based on MEEUS algorithm for house calculation
+   * CRITICAL: Use local time, not UTC, for accurate Ascendant
    */
   static calculateAscendantAndHouses(
     date: Date,
     latitude: number,
     longitude: number,
+    birthDateTime?: DateTime,
   ): {
     ascendant: { sign: string; degree: number; longitude: number };
     midheaven: { sign: string; degree: number; longitude: number };
@@ -266,13 +268,31 @@ export class AccurateAstroCalcService {
         2400.051336 * T +
         0.000025862 * T * T -
         (2.6e-11 * T * T * T) / 3600;
+      
+      // CRITICAL FIX: Use LOCAL time if birthDateTime is provided, not UTC
+      let timeInSeconds: number;
+      if (birthDateTime) {
+        // Use local time components from the timezone-aware DateTime
+        timeInSeconds =
+          (birthDateTime.hour * 3600 +
+            birthDateTime.minute * 60 +
+            birthDateTime.second);
+        console.log(
+          `🕐 Birth Time (LOCAL): ${birthDateTime.hour}:${String(birthDateTime.minute).padStart(2, '0')}:${String(birthDateTime.second).padStart(2, '0')} ${birthDateTime.zoneName}`,
+        );
+      } else {
+        // Fallback to UTC if no birthDateTime provided (legacy)
+        timeInSeconds =
+          date.getUTCHours() * 3600 +
+          date.getUTCMinutes() * 60 +
+          date.getUTCSeconds();
+        console.warn(
+          `⚠️ No local time provided - using UTC (may cause incorrect Ascendant)`,
+        );
+      }
+      
       const GMST =
-        (GMST0 +
-          (date.getUTCHours() * 3600 +
-            date.getUTCMinutes() * 60 +
-            date.getUTCSeconds()) /
-            86400) %
-        24;
+        (GMST0 + timeInSeconds / 86400) % 24;
 
       // Calculate local sidereal time
       const LST = (GMST + longitude / 15) % 24;
@@ -418,10 +438,12 @@ export class AccurateAstroCalcService {
       const julianDate = this.dateToJulianDate(birthDate);
 
       // Calculate ascendant, MC, and house cusps
+      // CRITICAL: Pass birthDateTime to use LOCAL time for accurate Ascendant
       const { ascendant, midheaven, houses } = this.calculateAscendantAndHouses(
         birthDate,
         coordinates.latitude,
         coordinates.longitude,
+        birthDateTime, // Pass DateTime object so local time is used
       );
 
       // Create house lookup for planet placements
