@@ -268,17 +268,17 @@ export class AccurateAstroCalcService {
         2400.051336 * T +
         0.000025862 * T * T -
         (2.6e-11 * T * T * T) / 3600;
-      
+
       // CRITICAL FIX: Use LOCAL time if birthDateTime is provided, not UTC
       let timeInSeconds: number;
       if (birthDateTime) {
         // Use local time components from the timezone-aware DateTime
         timeInSeconds =
-          (birthDateTime.hour * 3600 +
-            birthDateTime.minute * 60 +
-            birthDateTime.second);
+          birthDateTime.hour * 3600 +
+          birthDateTime.minute * 60 +
+          birthDateTime.second;
         console.log(
-          `🕐 Birth Time (LOCAL): ${birthDateTime.hour}:${String(birthDateTime.minute).padStart(2, '0')}:${String(birthDateTime.second).padStart(2, '0')} ${birthDateTime.zoneName}`,
+          `🕐 Birth Time (LOCAL): ${birthDateTime.hour}:${String(birthDateTime.minute).padStart(2, "0")}:${String(birthDateTime.second).padStart(2, "0")} ${birthDateTime.zoneName}`,
         );
       } else {
         // Fallback to UTC if no birthDateTime provided (legacy)
@@ -290,9 +290,8 @@ export class AccurateAstroCalcService {
           `⚠️ No local time provided - using UTC (may cause incorrect Ascendant)`,
         );
       }
-      
-      const GMST =
-        (GMST0 + timeInSeconds / 86400) % 24;
+
+      const GMST = (GMST0 + timeInSeconds / 86400) % 24;
 
       // Calculate local sidereal time
       const LST = (GMST + longitude / 15) % 24;
