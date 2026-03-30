@@ -152,6 +152,14 @@ export class HoroscopeService {
     userId: string,
     input: HoroscopeInput,
   ): Promise<any> {
+    console.log(`\n📋 HOROSCOPE SERVICE INPUT:`);
+    console.log(`   User: ${userId}`);
+    console.log(`   Name: ${input.fullname}`);
+    console.log(`   Location: ${input.birthLocation}`);
+    console.log(`   Date: ${input.dateOfBirth}`);
+    console.log(`   Time: ${input.timeOfBirth}`);
+    console.log(`   Language: ${input.language}`);
+
     // Delete existing chart if present (allows regeneration, old chart is replaced)
     const existing = await NatalChart.findOne({ userId });
     if (existing) {
