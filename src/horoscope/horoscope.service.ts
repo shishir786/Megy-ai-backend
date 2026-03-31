@@ -152,34 +152,11 @@ export class HoroscopeService {
     userId: string,
     input: HoroscopeInput,
   ): Promise<any> {
-    console.log(`\n📋 HOROSCOPE SERVICE INPUT:`);
-    console.log(`   User: ${userId}`);
-    console.log(`   Name: ${input.fullname}`);
-    console.log(`   Location: ${input.birthLocation}`);
-    console.log(`   Date: ${input.dateOfBirth}`);
-    console.log(`   Time: ${input.timeOfBirth}`);
-    console.log(`   Language: ${input.language}`);
-
     // Check if user already has a chart
     const existing = await NatalChart.findOne({ userId });
     if (existing) {
-      const existingLocation = existing.birthInfo?.location || "unknown";
-      const locationChanged =
-        existingLocation.toLowerCase() !== input.birthLocation.toLowerCase();
-      if (locationChanged) {
-        console.log(
-          `🔄 LOCATION CHANGED: "${existingLocation}" → "${input.birthLocation}" | Deleting old chart and regenerating...`,
-        );
-      } else {
-        console.log(
-          `ℹ️ Location unchanged ("${input.birthLocation}") | Deleting old chart and recalculating anyway...`,
-        );
-      }
       await NatalChart.deleteOne({ userId });
     } else {
-      console.log(
-        `✨ No previous chart found | Creating new chart for "${input.birthLocation}"...`,
-      );
     }
 
     try {

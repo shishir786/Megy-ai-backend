@@ -93,7 +93,7 @@ export class AccurateAstroCalcService {
   static async getCoordinates(location: string): Promise<Coordinates> {
     const normalizedInput = location.trim();
 
-    console.log(`🔍 Geocoding: "${normalizedInput}"...`);
+
 
     try {
       // Use node-geocoder with OpenStreetMap (free, no API key)
@@ -101,9 +101,7 @@ export class AccurateAstroCalcService {
 
       if (results && results.length > 0) {
         const { latitude, longitude } = results[0];
-        console.log(
-          `✓ Geocoding SUCCESS: "${normalizedInput}" → ${latitude}°, ${longitude}°`,
-        );
+
         return { latitude, longitude };
       }
     } catch (error: any) {
@@ -123,15 +121,13 @@ export class AccurateAstroCalcService {
    * Get timezone for a location - Deprecated (now using geo-tz from coordinates)
    * Kept for backwards compatibility, mostly returns UTC
    */
-  static getTimezoneOffset(location: string): {
+  static getTimezoneOffset(_location: string): {
     offset: number;
     tzName: string;
   } {
     // Since we use geo-tz from coordinates now, this method is mostly deprecated
     // Returning UTC is safe as getTimezoneFromCoordinates will be called with actual coords
-    console.log(
-      `ℹ️ Timezone: Using geo-tz from coordinates instead of location "${location}"`,
-    );
+
     return { offset: 0, tzName: "UTC" };
   }
 
@@ -156,30 +152,22 @@ export class AccurateAstroCalcService {
       longitude > 14 &&
       longitude < 15
     ) {
-      console.log(
-        `✓ Timezone: Manual override for Postojna (Slovenia) → Europe/Ljubljana`,
-      );
+
       return "Europe/Ljubljana";
     }
 
     try {
       const timezone = geotz.find(latitude, longitude);
       if (timezone && timezone.length > 0) {
-        console.log(
-          `✓ Timezone: geo-tz lookup SUCCESS for (${latitude}, ${longitude}) → ${timezone[0]}`,
-        );
+
         return timezone[0];
       }
     } catch (error: any) {
-      console.warn(
-        `⚠️ Timezone: geo-tz failed for (${latitude}, ${longitude}): ${error.message}`,
-      );
+
     }
 
     // Fallback to UTC
-    console.error(
-      `❌ Timezone: Could not determine timezone for (${latitude}, ${longitude}). Using UTC.`,
-    );
+
     return "UTC";
   }
 
@@ -205,13 +193,7 @@ export class AccurateAstroCalcService {
 
     try {
       // Log the exact time being used for calculations
-      if (planetId === "Moon") {
-        console.log(`\n🌙 MOON CALCULATION:`);
-        console.log(`   Input Date: ${date.toISOString()}`);
-        console.log(
-          `   UTC Time: ${date.getUTCHours()}:${String(date.getUTCMinutes()).padStart(2, "0")}:${String(date.getUTCSeconds()).padStart(2, "0")}`,
-        );
-      }
+
 
       // Ensure Astronomy is loaded
       await loadAstronomy();
@@ -258,10 +240,6 @@ export class AccurateAstroCalcService {
 
       const { sign, degree } = this.degreeToSign(longitude);
 
-      if (planetId === "Moon") {
-        console.log(`   Moon Sign: ${sign} ${degree}°`);
-        console.log(`   Moon Longitude: ${longitude}°`);
-      }
 
       return {
         planet: planetNames[planetId] || planetId,
@@ -271,7 +249,6 @@ export class AccurateAstroCalcService {
         longitude,
       };
     } catch (error) {
-      console.error(`Error calculating planet ${planetId}:`, error);
       throw error;
     }
   }
@@ -309,18 +286,14 @@ export class AccurateAstroCalcService {
           birthDateTime.hour * 3600 +
           birthDateTime.minute * 60 +
           birthDateTime.second;
-        console.log(
-          `🕐 Birth Time (LOCAL): ${birthDateTime.hour}:${String(birthDateTime.minute).padStart(2, "0")}:${String(birthDateTime.second).padStart(2, "0")} ${birthDateTime.zoneName}`,
-        );
+
       } else {
         // Fallback to UTC if no birthDateTime provided (legacy)
         timeInSeconds =
           date.getUTCHours() * 3600 +
           date.getUTCMinutes() * 60 +
           date.getUTCSeconds();
-        console.warn(
-          `⚠️ No local time provided - using UTC (may cause incorrect Ascendant)`,
-        );
+
       }
 
       const GMST = (GMST0 + timeInSeconds / 86400) % 24;
@@ -448,19 +421,10 @@ export class AccurateAstroCalcService {
       // Load astronomy module
       await loadAstronomy();
 
-      console.log(`
-╔════════════════════════════════════════════════════════════╗
-║          NATAL CHART CALCULATION STARTED                   ║
-╚════════════════════════════════════════════════════════════╝`);
-      console.log(
-        `📍 INPUT: Location="${location}", Date="${dateOfBirth}", Time="${timeOfBirth}"`,
-      );
 
       // STEP 1: Get coordinates (now dynamic with geocoding!)
       const coordinates = await this.getCoordinates(location);
-      console.log(
-        `📌 COORDINATES: ${coordinates.latitude}°N, ${coordinates.longitude}°E`,
-      );
+
 
       // STEP 2: Get timezone from coordinates (auto-detected by geo-tz for max accuracy)
       // Pass location for fallback handling of known geo-tz bugs
@@ -469,7 +433,7 @@ export class AccurateAstroCalcService {
         coordinates.longitude,
         location,
       );
-      console.log(`⏰ TIMEZONE: ${tzName}`);
+
 
       // Parse birth datetime with timezone
       // CRITICAL: The dateOfBirth might arrive as ISO string with user's current timezone
@@ -486,37 +450,26 @@ export class AccurateAstroCalcService {
         const month = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
         const date = String(dateObj.getUTCDate()).padStart(2, "0");
         dateOnly = `${year}-${month}-${date}`;
-        console.log(
-          `📅 Birth Date (extracted from ISO): ${dateOnly} (converted from ${dateOfBirth})`,
-        );
+
       } else {
         // dateOfBirth is already just a date string like "1993-10-15"
         dateOnly = dateOfBirth;
-        console.log(`📅 Birth Date (provided): ${dateOnly}`);
+
       }
 
       const birthDateTime = DateTime.fromISO(`${dateOnly}T${timeOfBirth}`, {
         zone: tzName,
       });
 
-      console.log(
-        `🕐 Birth Time (LOCAL): ${birthDateTime.toFormat("HH:mm:ss")}`,
-      );
-      console.log(`🕐 Birth Time (ISO): ${birthDateTime.toISO()}`);
-      console.log(
-        `🕐 Birth Time UTC: ${birthDateTime.toUTC().toFormat("HH:mm:ss")} UTC`,
-      );
+
 
       const birthDate = birthDateTime.toJSDate();
 
-      console.log(`🕐 JS Date (internal): ${birthDate.toISOString()}`);
-      console.log(
-        `🕐 JS Date UTC hours: ${birthDate.getUTCHours()}, minutes: ${birthDate.getUTCMinutes()}`,
-      );
+
 
       // Calculate Julian Date for reference
       const julianDate = this.dateToJulianDate(birthDate);
-      console.log(`📊 Julian Date: ${julianDate}`);
+
 
       // Calculate ascendant, MC, and house cusps
       // CRITICAL: Pass birthDateTime to use LOCAL time for accurate Ascendant
@@ -527,8 +480,7 @@ export class AccurateAstroCalcService {
         birthDateTime, // Pass DateTime object so local time is used
       );
 
-      console.log(`♈ ASCENDANT: ${ascendant.sign} ${ascendant.degree}°`);
-      console.log(`♊ MIDHEAVEN: ${midheaven.sign} ${midheaven.degree}°`);
+
 
       // Create house lookup for planet placements
       const houseLookup = houses.map((h) => ({
@@ -566,15 +518,6 @@ export class AccurateAstroCalcService {
       const moonPos = planetaryPositions.find((p) => p.planet === "Moon")!;
       const sunHouse = this.getPlanetHouse(sunPos.longitude, houseLookup);
       const moonHouse = this.getPlanetHouse(moonPos.longitude, houseLookup);
-
-      console.log(`
-╔════════════════════════════════════════════════════════════╗
-║          NATAL CHART CALCULATION COMPLETE                  ║
-╚════════════════════════════════════════════════════════════╝`);
-      console.log(`☀️  SUN:       ${sunPos.sign} ${sunPos.degree}°`);
-      console.log(`🌙 MOON:      ${moonPos.sign} ${moonPos.degree}°`);
-      console.log(`♈ ASCENDANT:  ${ascendant.sign} ${ascendant.degree}°`);
-      console.log(`✨ MIDHEAVEN: ${midheaven.sign} ${midheaven.degree}°`);
 
       const result = {
         birthInfo: {

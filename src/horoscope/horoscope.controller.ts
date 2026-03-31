@@ -33,15 +33,6 @@ export const generateNatalChart = async (req: Request, res: Response) => {
       language,
     } = freshUser;
 
-    console.log(`\n🌟 HOROSCOPE CONTROLLER - REQUEST RECEIVED:`);
-    console.log(`   User ID: ${freshUser._id}`);
-    console.log(`   Full Name: ${fullname}`);
-    console.log(`   Birth Location: ${birthLocation}`);
-    console.log(`   Date of Birth: ${dateOfBirth}`);
-    console.log(`   Time of Birth: ${timeOfBirth}`);
-    console.log(`   Gender: ${gender}`);
-    console.log(`   Language: ${language}`);
-    console.log(`   🔄 (Data fetched fresh from database, not from request cache)`);
 
     if (
       !fullname ||
