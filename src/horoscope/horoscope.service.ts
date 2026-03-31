@@ -160,10 +160,26 @@ export class HoroscopeService {
     console.log(`   Time: ${input.timeOfBirth}`);
     console.log(`   Language: ${input.language}`);
 
-    // Delete existing chart if present (allows regeneration, old chart is replaced)
+    // Check if user already has a chart
     const existing = await NatalChart.findOne({ userId });
     if (existing) {
+      const existingLocation = existing.birthInfo?.location || "unknown";
+      const locationChanged =
+        existingLocation.toLowerCase() !== input.birthLocation.toLowerCase();
+      if (locationChanged) {
+        console.log(
+          `🔄 LOCATION CHANGED: "${existingLocation}" → "${input.birthLocation}" | Deleting old chart and regenerating...`,
+        );
+      } else {
+        console.log(
+          `ℹ️ Location unchanged ("${input.birthLocation}") | Deleting old chart and recalculating anyway...`,
+        );
+      }
       await NatalChart.deleteOne({ userId });
+    } else {
+      console.log(
+        `✨ No previous chart found | Creating new chart for "${input.birthLocation}"...`,
+      );
     }
 
     try {

@@ -208,7 +208,9 @@ export class AccurateAstroCalcService {
       if (planetId === "Moon") {
         console.log(`\n🌙 MOON CALCULATION:`);
         console.log(`   Input Date: ${date.toISOString()}`);
-        console.log(`   UTC Time: ${date.getUTCHours()}:${String(date.getUTCMinutes()).padStart(2, '0')}:${String(date.getUTCSeconds()).padStart(2, '0')}`);
+        console.log(
+          `   UTC Time: ${date.getUTCHours()}:${String(date.getUTCMinutes()).padStart(2, "0")}:${String(date.getUTCSeconds()).padStart(2, "0")}`,
+        );
       }
 
       // Ensure Astronomy is loaded
@@ -450,7 +452,9 @@ export class AccurateAstroCalcService {
 ╔════════════════════════════════════════════════════════════╗
 ║          NATAL CHART CALCULATION STARTED                   ║
 ╚════════════════════════════════════════════════════════════╝`);
-      console.log(`📍 INPUT: Location="${location}", Date="${dateOfBirth}", Time="${timeOfBirth}"`);
+      console.log(
+        `📍 INPUT: Location="${location}", Date="${dateOfBirth}", Time="${timeOfBirth}"`,
+      );
 
       // STEP 1: Get coordinates (now dynamic with geocoding!)
       const coordinates = await this.getCoordinates(location);
@@ -471,7 +475,7 @@ export class AccurateAstroCalcService {
       // CRITICAL: The dateOfBirth might arrive as ISO string with user's current timezone
       // We need to extract just the DATE part and reinterpret it in the birth location's timezone
       let dateOnly: string;
-      
+
       if (dateOfBirth.includes("T")) {
         // dateOfBirth is a full ISO timestamp (e.g., "1993-10-14T18:00:00.000Z")
         // The date might be shifted due to timezone conversion
@@ -494,20 +498,18 @@ export class AccurateAstroCalcService {
       const birthDateTime = DateTime.fromISO(`${dateOnly}T${timeOfBirth}`, {
         zone: tzName,
       });
-      
-      console.log(`🕐 Birth Time (LOCAL): ${birthDateTime.toFormat('HH:mm:ss')}`);
+
       console.log(
-        `🕐 Birth Time (ISO): ${birthDateTime.toISO()}`,
+        `🕐 Birth Time (LOCAL): ${birthDateTime.toFormat("HH:mm:ss")}`,
       );
+      console.log(`🕐 Birth Time (ISO): ${birthDateTime.toISO()}`);
       console.log(
-        `🕐 Birth Time UTC: ${birthDateTime.toUTC().toFormat('HH:mm:ss')} UTC`,
+        `🕐 Birth Time UTC: ${birthDateTime.toUTC().toFormat("HH:mm:ss")} UTC`,
       );
 
       const birthDate = birthDateTime.toJSDate();
-      
-      console.log(
-        `🕐 JS Date (internal): ${birthDate.toISOString()}`,
-      );
+
+      console.log(`🕐 JS Date (internal): ${birthDate.toISOString()}`);
       console.log(
         `🕐 JS Date UTC hours: ${birthDate.getUTCHours()}, minutes: ${birthDate.getUTCMinutes()}`,
       );

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { HoroscopeService } from "./horoscope.service.js";
 import { IUser } from "../users/schema/user.interface.js";
+import { User } from "../users/schema/user.model.js";
 
 const horoscopeService = new HoroscopeService();
 
@@ -16,6 +17,13 @@ export const generateNatalChart = async (req: Request, res: Response) => {
     const user = req.user as IUser;
     if (!user) return res.status(401).json({ error: "Unauthorized" });
 
+    // Fetch fresh user data from database (don't use cached request.user)
+    // This is critical: user profile may have been updated but request.user is stale
+    const freshUser = await User.findById(user._id);
+    if (!freshUser) {
+      return res.status(401).json({ error: "User not found in database" });
+    }
+
     const {
       fullname,
       birthLocation,
@@ -23,16 +31,17 @@ export const generateNatalChart = async (req: Request, res: Response) => {
       gender,
       timeOfBirth,
       language,
-    } = user;
+    } = freshUser;
 
     console.log(`\n🌟 HOROSCOPE CONTROLLER - REQUEST RECEIVED:`);
-    console.log(`   User ID: ${user._id}`);
+    console.log(`   User ID: ${freshUser._id}`);
     console.log(`   Full Name: ${fullname}`);
     console.log(`   Birth Location: ${birthLocation}`);
     console.log(`   Date of Birth: ${dateOfBirth}`);
     console.log(`   Time of Birth: ${timeOfBirth}`);
     console.log(`   Gender: ${gender}`);
     console.log(`   Language: ${language}`);
+    console.log(`   🔄 (Data fetched fresh from database, not from request cache)`);
 
     if (
       !fullname ||
@@ -48,7 +57,7 @@ export const generateNatalChart = async (req: Request, res: Response) => {
     }
 
     const result = await horoscopeService.generateNatalChart(
-      user._id.toString(),
+      freshUser._id.toString(),
       {
         fullname,
         birthLocation,
