@@ -29,6 +29,11 @@ const userSchema = new Schema<IUser>(
     dateOfBirth: { type: Date, default: null },
     timeOfBirth: { type: String, default: null },
     birthLocation: { type: String, default: null },
+    birthTimezoneId: { type: String, default: null },
+    birthCoordinates: {
+      latitude: { type: Number, default: null },
+      longitude: { type: Number, default: null },
+    },
     avatar: { type: String, default: "" },
     isPremiumMember: { type: Boolean, default: false },
     role: {

@@ -12,6 +12,11 @@ export interface IUser extends Document {
   dateOfBirth?: Date;
   timeOfBirth?: string;
   birthLocation?: string;
+  birthTimezoneId?: string;
+  birthCoordinates?: {
+    latitude?: number;
+    longitude?: number;
+  };
   avatar: string;
   isPremiumMember: boolean;
   // Track if user has ever subscribed to any plan or energy card

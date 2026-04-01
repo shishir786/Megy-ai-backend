@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { HoroscopeService } from "./horoscope.service.js";
+import { AccurateAstroCalcService } from "./accurate-astro-calc.service.js";
 import { IUser } from "../users/schema/user.interface.js";
 import { User } from "../users/schema/user.model.js";
 
@@ -31,6 +32,8 @@ export const generateNatalChart = async (req: Request, res: Response) => {
       gender,
       timeOfBirth,
       language,
+      birthCoordinates,
+      birthTimezoneId,
     } = freshUser;
 
     if (
@@ -61,6 +64,8 @@ export const generateNatalChart = async (req: Request, res: Response) => {
         gender,
         timeOfBirth,
         language: language || "English",
+        birthCoordinates,
+        birthTimezoneId,
       },
     );
     res.status(200).json({ natalChart: result });
@@ -225,6 +230,90 @@ export const getDailyHoroscope = async (req: Request, res: Response) => {
     res
       .status(500)
       .json({ error: error.message || "Failed to generate daily horoscope" });
+    return;
+  }
+};
+
+// Debug natal chart calculation (detailed output for verification)
+export const debugNatalChart = async (req: Request, res: Response) => {
+  try {
+    const {
+      dateOfBirth,
+      timeOfBirth,
+      location,
+      timezoneId,
+      latitude,
+      longitude,
+    } = req.body;
+
+    if (!dateOfBirth || !timeOfBirth || !location) {
+      return res.status(400).json({
+        error:
+          "Missing required fields: dateOfBirth (YYYY-MM-DD), timeOfBirth (HH:MM), location",
+      });
+    }
+
+    const preCalcCoords =
+      latitude && longitude ? { latitude, longitude } : undefined;
+
+    const calcResult = await AccurateAstroCalcService.calculateNatalChart(
+      dateOfBirth,
+      timeOfBirth,
+      location,
+      preCalcCoords,
+      timezoneId,
+    );
+
+    // Build debug response
+    const debugOutput = {
+      input: {
+        dateOfBirth,
+        timeOfBirth,
+        location,
+        timezoneId: timezoneId || "(auto-detected)",
+        latitude: preCalcCoords?.latitude || "(geocoded)",
+        longitude: preCalcCoords?.longitude || "(geocoded)",
+      },
+      resolved: {
+        timezone: calcResult.birthInfo.timezone,
+        localTime: calcResult.birthInfo.localTime,
+        utcTime: calcResult.birthInfo.utcTime,
+        latitude: calcResult.birthInfo.coordinates.latitude,
+        longitude: calcResult.birthInfo.coordinates.longitude,
+        julianDate: calcResult.birthInfo.julianDate,
+        engine: calcResult.birthInfo.engine,
+      },
+      astronomicalData: {
+        obliquity: calcResult.debug.obliquity,
+        gmst: calcResult.debug.gmst,
+        lst: calcResult.debug.lst,
+      },
+      results: {
+        ascendant: calcResult.ascendant,
+        midheaven: calcResult.midheaven,
+        sun: calcResult.sunSign,
+        moon: calcResult.moonSign,
+        lunarNodes: calcResult.lunarNodes,
+        planets: calcResult.planetaryPositions.map((p) => ({
+          planet: p.planet,
+          sign: p.sign,
+          degree: p.degree,
+          retrograde: p.retrograde,
+        })),
+        houses: calcResult.houseCusps.map((h) => ({
+          house: h.house,
+          sign: h.sign,
+          degree: h.degree,
+        })),
+      },
+    };
+
+    res.status(200).json({ debug: debugOutput });
+    return;
+  } catch (error: any) {
+    res.status(500).json({
+      error: error.message || "Debug calculation failed",
+    });
     return;
   }
 };

@@ -7,4 +7,9 @@ export interface UpdateUserDTO {
   dateOfBirth?: Date | string; // Can be string from HTTP or Date from code
   timeOfBirth?: string;
   birthLocation?: string;
+  birthTimezoneId?: string;
+  birthCoordinates?: {
+    latitude?: number;
+    longitude?: number;
+  };
 }

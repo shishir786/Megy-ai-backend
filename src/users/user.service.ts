@@ -28,6 +28,7 @@ class UserService {
       dateOfBirth,
       timeOfBirth,
       birthLocation,
+      birthTimezoneId,
     } = body;
 
     if (
@@ -38,7 +39,8 @@ class UserService {
         gender ||
         dateOfBirth ||
         timeOfBirth ||
-        birthLocation
+        birthLocation ||
+        birthTimezoneId
       )
     ) {
       throw new ApiError(400, "Please provide at least one field to update");
@@ -46,6 +48,8 @@ class UserService {
 
     // Build update object
     const updateData: any = {};
+    // Track if any birth-related field changed (requires natal chart invalidation)
+    let birthDataChanged = false;
 
     if (fullname) {
       updateData.fullname = fullname;
@@ -54,6 +58,7 @@ class UserService {
     if (mobile) updateData.mobile = mobile;
     if (gender) updateData.gender = gender;
     if (dateOfBirth) {
+      birthDataChanged = true;
       // CRITICAL: Normalize date to prevent timezone shifts
       // Ensure we never create Invalid Date objects
       let normalizedDate: Date;
@@ -114,8 +119,81 @@ class UserService {
         throw new ApiError(400, `Failed to parse date: ${error.message}`);
       }
     }
-    if (timeOfBirth) updateData.timeOfBirth = timeOfBirth;
-    if (birthLocation) updateData.birthLocation = birthLocation;
+    if (timeOfBirth) {
+      birthDataChanged = true;
+      updateData.timeOfBirth = timeOfBirth;
+    }
+    if (birthTimezoneId) {
+      birthDataChanged = true;
+      updateData.birthTimezoneId = birthTimezoneId;
+    }
+    if (birthLocation) {
+      birthDataChanged = true;
+      updateData.birthLocation = birthLocation;
+
+      // IMPORTANT: Geocode the location and store coordinates + auto-detect timezone
+      try {
+        const AccurateAstroCalcService = (
+          await import("../horoscope/accurate-astro-calc.service.js")
+        ).AccurateAstroCalcService;
+
+        const coordinates =
+          await AccurateAstroCalcService.getCoordinates(birthLocation);
+
+        if (coordinates) {
+          updateData.birthCoordinates = {
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude,
+          };
+          console.log(
+            `✅ Geocoded "${birthLocation}" → ${coordinates.latitude}, ${coordinates.longitude}`,
+          );
+
+          // Auto-detect timezone from coordinates (if not explicitly provided)
+          if (!birthTimezoneId) {
+            const detectedTz =
+              AccurateAstroCalcService.getTimezoneFromCoordinates(
+                coordinates.latitude,
+                coordinates.longitude,
+                birthLocation,
+              );
+            updateData.birthTimezoneId = detectedTz;
+            console.log(
+              `✅ Auto-detected timezone for "${birthLocation}": ${detectedTz}`,
+            );
+          }
+        }
+      } catch (error: any) {
+        console.warn(
+          `⚠️ Could not geocode "${birthLocation}": ${error.message}. Will attempt during horoscope generation.`,
+        );
+      }
+    }
+
+    // CACHE INVALIDATION: If any birth data changed, delete existing natal chart & daily horoscopes
+    if (birthDataChanged) {
+      try {
+        const { NatalChart } = await import(
+          "../horoscope/schema/natal-chart.model.js"
+        );
+        const { DailyHoroscope } = await import(
+          "../horoscope/schema/daily-horoscope.model.js"
+        );
+
+        const deletedChart = await NatalChart.deleteOne({ userId });
+        const deletedDaily = await DailyHoroscope.deleteMany({ userId });
+
+        if (deletedChart.deletedCount > 0 || deletedDaily.deletedCount > 0) {
+          console.log(
+            `🔄 CACHE INVALIDATED for user ${userId}: Deleted ${deletedChart.deletedCount} natal chart(s), ${deletedDaily.deletedCount} daily horoscope(s) due to birth data change`,
+          );
+        }
+      } catch (error: any) {
+        console.warn(
+          `⚠️ Could not invalidate horoscope cache: ${error.message}`,
+        );
+      }
+    }
 
     const user = await User.findByIdAndUpdate(
       userId,

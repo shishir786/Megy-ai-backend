@@ -15,6 +15,11 @@ export interface HoroscopeInput {
   gender: string;
   timeOfBirth: string;
   language: "English" | "German" | "Slovenian";
+  birthCoordinates?: {
+    latitude?: number;
+    longitude?: number;
+  };
+  birthTimezoneId?: string;
 }
 
 export class HoroscopeService {
@@ -165,6 +170,15 @@ export class HoroscopeService {
         input.dateOfBirth,
         input.timeOfBirth,
         input.birthLocation,
+        input.birthCoordinates &&
+          input.birthCoordinates.latitude &&
+          input.birthCoordinates.longitude
+          ? {
+              latitude: input.birthCoordinates.latitude,
+              longitude: input.birthCoordinates.longitude,
+            }
+          : undefined,
+        input.birthTimezoneId,
       );
 
       // STEP 2: Calculate elements and modalities based on planetary positions
@@ -302,8 +316,22 @@ export class HoroscopeService {
         modalities: elementsAndModalities.modalities,
         majorAspects,
         lunarNodes: {
-          northNode: { sign: "", degree: "", house: "" },
-          southNode: { sign: "", degree: "", house: "" },
+          northNode: {
+            sign: this.translateSign(calcResult.lunarNodes.northNode.sign, input.language),
+            degree: calcResult.lunarNodes.northNode.degree.toString(),
+            house: AccurateAstroCalcService.getPlanetHouse(
+              calcResult.lunarNodes.northNode.longitude,
+              houseCuspsWithLabels.map((h: any) => ({ longitude: h.longitude, house: h.house })),
+            ).toString(),
+          },
+          southNode: {
+            sign: this.translateSign(calcResult.lunarNodes.southNode.sign, input.language),
+            degree: calcResult.lunarNodes.southNode.degree.toString(),
+            house: AccurateAstroCalcService.getPlanetHouse(
+              calcResult.lunarNodes.southNode.longitude,
+              houseCuspsWithLabels.map((h: any) => ({ longitude: h.longitude, house: h.house })),
+            ).toString(),
+          },
         },
         interpretation,
         cosmicInsights: [

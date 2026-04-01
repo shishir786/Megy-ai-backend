@@ -11,6 +11,7 @@ import {
   getInterpretation,
   getCosmicInsights,
   getDailyHoroscope,
+  debugNatalChart,
 } from "./horoscope.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
@@ -34,5 +35,8 @@ router.get("/major-aspects", verifyJWT, getMajorAspects);
 router.get("/lunar-nodes", verifyJWT, getLunarNodes);
 router.get("/interpretation", verifyJWT, getInterpretation);
 router.get("/cosmic-insights", verifyJWT, getCosmicInsights);
+
+// Debug endpoint for verifying calculations
+router.post("/debug", verifyJWT, debugNatalChart);
 
 export default router;
