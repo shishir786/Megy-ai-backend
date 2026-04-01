@@ -33,7 +33,6 @@ export const generateNatalChart = async (req: Request, res: Response) => {
       language,
     } = freshUser;
 
-
     if (
       !fullname ||
       !birthLocation ||
@@ -47,12 +46,18 @@ export const generateNatalChart = async (req: Request, res: Response) => {
       });
     }
 
+    // Extract date as YYYY-MM-DD string (use local date methods, not UTC!)
+    // MongoDB stores as UTC, so getUTCDate() should work, but let's be explicit
+    // that we're converting the stored UTC date back to local representation
+    const isoString = dateOfBirth.toISOString(); // "1993-10-15T00:00:00.000Z"
+    const dateString = isoString.split("T")[0]; // Extract "1993-10-15"
+
     const result = await horoscopeService.generateNatalChart(
       freshUser._id.toString(),
       {
         fullname,
         birthLocation,
-        dateOfBirth: dateOfBirth.toISOString(),
+        dateOfBirth: dateString,
         gender,
         timeOfBirth,
         language: language || "English",
