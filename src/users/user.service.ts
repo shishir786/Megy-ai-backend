@@ -53,7 +53,67 @@ class UserService {
     if (email) updateData.email = email;
     if (mobile) updateData.mobile = mobile;
     if (gender) updateData.gender = gender;
-    if (dateOfBirth) updateData.dateOfBirth = dateOfBirth;
+    if (dateOfBirth) {
+      // CRITICAL: Normalize date to prevent timezone shifts
+      // Ensure we never create Invalid Date objects
+      let normalizedDate: Date;
+
+      try {
+        if (typeof dateOfBirth === "string") {
+          // Handle multiple string formats: YYYY-MM-DD, YYYY.MM.DD, YYYY/MM/DD, YYYY-MM-DDTHH:MM:SS, etc.
+          let dateStrings = (dateOfBirth as string).split("T")[0]; // Extract just date part
+
+          // Normalize separators: convert . and / to -
+          dateStrings = dateStrings.replace(/\./g, "-").replace(/\//g, "-");
+
+          const [year, month, day] = dateStrings.split("-").map(Number);
+
+          // Validate parsed numbers
+          if (
+            !year ||
+            !month ||
+            !day ||
+            isNaN(year) ||
+            isNaN(month) ||
+            isNaN(day)
+          ) {
+            console.error(
+              `❌ Invalid date components from "${dateOfBirth}": year=${year}, month=${month}, day=${day}`,
+            );
+            throw new ApiError(400, `Invalid date format: ${dateOfBirth}`);
+          }
+
+          // Create UTC midnight date
+          normalizedDate = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
+        } else if (dateOfBirth instanceof Date) {
+          // If already a Date object, extract UTC components and rebuild
+          const year = (dateOfBirth as Date).getUTCFullYear();
+          const month = (dateOfBirth as Date).getUTCMonth();
+          const day = (dateOfBirth as Date).getUTCDate();
+          normalizedDate = new Date(Date.UTC(year, month, day, 0, 0, 0, 0));
+        } else {
+          // Try to parse as new Date
+          normalizedDate = new Date(dateOfBirth as any);
+        }
+
+        // Validate the resulting date is valid
+        if (isNaN(normalizedDate.getTime())) {
+          console.error(
+            `❌ Created Invalid Date from: ${JSON.stringify(dateOfBirth)}`,
+          );
+          throw new ApiError(400, `Invalid date value: ${dateOfBirth}`);
+        }
+
+        console.log(
+          `✅ Normalized date: ${dateOfBirth} → ${normalizedDate.toISOString()}`,
+        );
+        updateData.dateOfBirth = normalizedDate;
+      } catch (error: any) {
+        if (error instanceof ApiError) throw error;
+        console.error(`❌ Date parsing error: ${error.message}`);
+        throw new ApiError(400, `Failed to parse date: ${error.message}`);
+      }
+    }
     if (timeOfBirth) updateData.timeOfBirth = timeOfBirth;
     if (birthLocation) updateData.birthLocation = birthLocation;
 

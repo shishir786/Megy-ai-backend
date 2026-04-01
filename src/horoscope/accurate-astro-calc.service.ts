@@ -142,14 +142,18 @@ export class AccurateAstroCalcService {
   ): string {
     // Manual override for known locations where geo-tz fails
     // Postojna (45.775°N, 14.214°E) is in Slovenia, but geo-tz sometimes returns Belgrade
+    // Check if location contains "Postojna" (handles both "Postojna" and "Postojna, Slovenia")
     if (
       location &&
-      location.toLowerCase() === "postojna" &&
+      location.toLowerCase().includes("postojna") &&
       latitude > 45 &&
       latitude < 46 &&
       longitude > 14 &&
       longitude < 15
     ) {
+      console.log(
+        `✅ OVERRIDE: Detected Postojna location (coords: ${latitude}, ${longitude}) → Europe/Ljubljana`,
+      );
       return "Europe/Ljubljana";
     }
 

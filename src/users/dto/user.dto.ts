@@ -4,7 +4,7 @@ export interface UpdateUserDTO {
   email?: string;
   mobile?: string;
   gender?: "male" | "female" | "other";
-  dateOfBirth?: Date;
+  dateOfBirth?: Date | string; // Can be string from HTTP or Date from code
   timeOfBirth?: string;
   birthLocation?: string;
 }
