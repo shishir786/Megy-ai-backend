@@ -173,12 +173,10 @@ class UserService {
     // CACHE INVALIDATION: If any birth data changed, delete existing natal chart & daily horoscopes
     if (birthDataChanged) {
       try {
-        const { NatalChart } = await import(
-          "../horoscope/schema/natal-chart.model.js"
-        );
-        const { DailyHoroscope } = await import(
-          "../horoscope/schema/daily-horoscope.model.js"
-        );
+        const { NatalChart } =
+          await import("../horoscope/schema/natal-chart.model.js");
+        const { DailyHoroscope } =
+          await import("../horoscope/schema/daily-horoscope.model.js");
 
         const deletedChart = await NatalChart.deleteOne({ userId });
         const deletedDaily = await DailyHoroscope.deleteMany({ userId });

@@ -14,7 +14,12 @@ export const createBlog = asyncHandler(async (req: Request, res: Response) => {
 
 // Update blog (Admin only)
 export const updateBlog = asyncHandler(async (req: Request, res: Response) => {
-  return await blogService.updateBlog(String(req.params.id), req.body, req.file, res);
+  return await blogService.updateBlog(
+    String(req.params.id),
+    req.body,
+    req.file,
+    res,
+  );
 });
 
 // Delete blog (Admin only)

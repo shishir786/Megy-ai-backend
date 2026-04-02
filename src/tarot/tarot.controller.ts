@@ -180,7 +180,10 @@ export class TarotController {
       return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));
     }
 
-    const reading = await TarotService.getReadingById(String(readingId), userId);
+    const reading = await TarotService.getReadingById(
+      String(readingId),
+      userId,
+    );
 
     return res
       .status(200)

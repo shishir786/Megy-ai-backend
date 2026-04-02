@@ -246,7 +246,7 @@ export class HoroscopeService {
         label:
           houseLabelsByLang[input.language]?.[h.house] ||
           houseLabelsByLang["English"][h.house],
-        sign: h.sign,
+        sign: this.translateSign(h.sign, input.language),
         degree: h.degree.toString(),
         longitude: h.longitude, // Keep original numeric longitude for house calculations
       }));
@@ -317,19 +317,31 @@ export class HoroscopeService {
         majorAspects,
         lunarNodes: {
           northNode: {
-            sign: this.translateSign(calcResult.lunarNodes.northNode.sign, input.language),
+            sign: this.translateSign(
+              calcResult.lunarNodes.northNode.sign,
+              input.language,
+            ),
             degree: calcResult.lunarNodes.northNode.degree.toString(),
             house: AccurateAstroCalcService.getPlanetHouse(
               calcResult.lunarNodes.northNode.longitude,
-              houseCuspsWithLabels.map((h: any) => ({ longitude: h.longitude, house: h.house })),
+              houseCuspsWithLabels.map((h: any) => ({
+                longitude: h.longitude,
+                house: h.house,
+              })),
             ).toString(),
           },
           southNode: {
-            sign: this.translateSign(calcResult.lunarNodes.southNode.sign, input.language),
+            sign: this.translateSign(
+              calcResult.lunarNodes.southNode.sign,
+              input.language,
+            ),
             degree: calcResult.lunarNodes.southNode.degree.toString(),
             house: AccurateAstroCalcService.getPlanetHouse(
               calcResult.lunarNodes.southNode.longitude,
-              houseCuspsWithLabels.map((h: any) => ({ longitude: h.longitude, house: h.house })),
+              houseCuspsWithLabels.map((h: any) => ({
+                longitude: h.longitude,
+                house: h.house,
+              })),
             ).toString(),
           },
         },

@@ -147,9 +147,7 @@ export class AccurateAstroCalcService {
       // Validate that it's a real IANA timezone
       const dt = DateTime.now().setZone(timezoneId);
       if (dt.isValid) {
-        console.log(
-          `✅ Using explicit timezoneId: ${timezoneId}`,
-        );
+        console.log(`✅ Using explicit timezoneId: ${timezoneId}`);
         return timezoneId;
       } else {
         console.warn(
@@ -167,9 +165,7 @@ export class AccurateAstroCalcService {
       longitude > 14 &&
       longitude < 15
     ) {
-      console.log(
-        `✅ OVERRIDE: Detected Postojna location → Europe/Ljubljana`,
-      );
+      console.log(`✅ OVERRIDE: Detected Postojna location → Europe/Ljubljana`);
       return "Europe/Ljubljana";
     }
 
@@ -253,10 +249,7 @@ export class AccurateAstroCalcService {
     const epsRad = obliquity * DEG2RAD;
 
     // MC = atan2(sin(RAMC), cos(ε) * cos(RAMC))
-    let mc = Math.atan2(
-      Math.sin(lstRad),
-      Math.cos(epsRad) * Math.cos(lstRad),
-    );
+    let mc = Math.atan2(Math.sin(lstRad), Math.cos(epsRad) * Math.cos(lstRad));
     mc = mc * RAD2DEG;
 
     // atan2 returns -180 to 180, normalize to 0-360
@@ -448,18 +441,15 @@ export class AccurateAstroCalcService {
       const lngRad = lng * DEG2RAD;
 
       // Calculate the declination of the ecliptic point
-      const sinDecl =
-        Math.sin(epsRad) * Math.sin(lngRad);
-      const decl = Math.asin(
-        Math.max(-1, Math.min(1, sinDecl)),
-      );
+      const sinDecl = Math.sin(epsRad) * Math.sin(lngRad);
+      const decl = Math.asin(Math.max(-1, Math.min(1, sinDecl)));
 
       // Calculate the semi-arc (used for convergence check)
       const tanLatTanDecl = Math.tan(latRad) * Math.tan(decl);
       // Clamp to prevent acos domain errors near poles
       const clampedVal = Math.max(-1, Math.min(1, -tanLatTanDecl));
       // Semi-arc computation (for reference - convergence uses RA matching below)
-      void(Math.acos(clampedVal));
+      void Math.acos(clampedVal);
 
       // Target RA for this cusp position
       const targetRA = this.normalize360(ramcCusp);
@@ -555,20 +545,19 @@ export class AccurateAstroCalcService {
     }
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // PLANETARY POSITIONS
-  // ═══════════════════════════════════════════════════════════
-
   /**
    * Calculate planet position at a given date/time using Astronomy Engine
    *
-   * CRITICAL: Uses the proper tropical ecliptic functions:
-   * - Moon: EclipticGeoMoon(date) → .lon (tropical ecliptic of date)
-   * - Sun: SunPosition(date) → .elon (tropical ecliptic of date)
-   * - Planets: EclipticLongitude(body, date) → number (tropical ecliptic of date)
+   * CRITICAL coordinate frame choices:
+   * - Moon: EclipticGeoMoon(date) → geocentric tropical ecliptic ✅
+   * - Sun: SunPosition(date) → geocentric tropical ecliptic ✅
+   * - Planets: GeoVector() → Ecliptic() gives geocentric J2000 ecliptic,
+   *   then we apply precession correction to get tropical ecliptic of date.
    *
-   * The old approach (GeoVector + Ecliptic) returned J2000 ecliptic coordinates,
-   * which is the WRONG frame for astrology. Tropical astrology needs ecliptic of date.
+   * WARNING: Do NOT use EclipticLongitude() — it returns HELIOCENTRIC
+   * (Sun-centered) positions which are wrong for astrology (geocentric).
+   * Mercury at heliocentric longitude could be in Scorpio while geocentric
+   * Mercury must always be within 28° of the Sun.
    */
   static async calculatePlanetPosition(
     date: Date,
@@ -593,37 +582,48 @@ export class AccurateAstroCalcService {
       let longitude: number;
       let retrograde = false;
 
+      // Calculate precession correction (J2000 → ecliptic of date)
+      const jd = this.dateToJulianDate(date);
+      const T = (jd - 2451545.0) / 36525.0; // Julian centuries from J2000
+      // General precession in longitude: ~50.29"/year
+      const precessionDeg = (5029.0966 / 3600.0) * T; // degrees
+
       if (planetId === "Moon") {
-        // Moon: Use dedicated EclipticGeoMoon function (tropical ecliptic of date)
+        // Moon: Use EclipticGeoMoon (geocentric, tropical ecliptic of date)
         const moonPos = Astronomy.EclipticGeoMoon(date);
         longitude = moonPos.lon;
         if (longitude < 0) longitude += 360;
-
-        // Moon is never retrograde in the traditional sense
-        // But check apparent motion for completeness
-        const prevDate = new Date(date.getTime() - 24 * 60 * 60 * 1000);
-        const prevMoonPos = Astronomy.EclipticGeoMoon(prevDate);
-        let prevLongitude = prevMoonPos.lon;
-        if (prevLongitude < 0) prevLongitude += 360;
-
-        retrograde = false; // Moon never retrograde
+        retrograde = false; // Moon is never retrograde
       } else if (planetId === "Sun") {
-        // Sun: Use SunPosition function (tropical ecliptic of date)
+        // Sun: Use SunPosition (geocentric, tropical ecliptic of date)
         const sunPos = Astronomy.SunPosition(date);
         longitude = sunPos.elon;
         if (longitude < 0) longitude += 360;
-
-        retrograde = false; // Sun never retrograde
+        retrograde = false; // Sun is never retrograde
       } else {
-        // Planets: Use EclipticLongitude (tropical ecliptic of date)
-        const body = planetId;
-        longitude = Astronomy.EclipticLongitude(body, date);
+        // Planets (Mercury through Pluto): Use GeoVector (GEOCENTRIC) + Ecliptic
+        // GeoVector gives geocentric equatorial J2000 coordinates
+        // Ecliptic converts to ecliptic J2000 longitude
+        // Then we add precession to get tropical ecliptic of date
+        const position = Astronomy.GeoVector(planetId as any, date, true);
+        const ecliptic = Astronomy.Ecliptic(position);
+
+        // J2000 ecliptic longitude + precession = tropical ecliptic of date
+        longitude = ecliptic.elon + precessionDeg;
         if (longitude < 0) longitude += 360;
 
-        // Check for retrograde by comparing with previous day
+        // Retrograde detection: compare with previous day
         const prevDate = new Date(date.getTime() - 24 * 60 * 60 * 1000);
-        const prevLongitude = Astronomy.EclipticLongitude(body, prevDate);
+        const prevPosition = Astronomy.GeoVector(
+          planetId as any,
+          prevDate,
+          true,
+        );
+        const prevEcliptic = Astronomy.Ecliptic(prevPosition);
+        let prevLongitude = prevEcliptic.elon + precessionDeg;
+        if (prevLongitude < 0) prevLongitude += 360;
 
+        // Handle wrap-around for retrograde detection
         let diff = longitude - prevLongitude;
         if (diff > 180) diff -= 360;
         if (diff < -180) diff += 360;
@@ -673,10 +673,8 @@ export class AccurateAstroCalcService {
     northNodeLng = this.normalize360(northNodeLng);
     const southNodeLng = this.normalize360(northNodeLng + 180);
 
-    const { sign: nnSign, degree: nnDegree } =
-      this.degreeToSign(northNodeLng);
-    const { sign: snSign, degree: snDegree } =
-      this.degreeToSign(southNodeLng);
+    const { sign: nnSign, degree: nnDegree } = this.degreeToSign(northNodeLng);
+    const { sign: snSign, degree: snDegree } = this.degreeToSign(southNodeLng);
 
     return {
       northNode: {
@@ -766,7 +764,12 @@ export class AccurateAstroCalcService {
     sunSign: { sign: string; degree: number; house: number };
     moonSign: { sign: string; degree: number; house: number };
     planetaryPositions: PlanetPosition[];
-    houseCusps: Array<{ house: number; sign: string; degree: number; longitude: number }>;
+    houseCusps: Array<{
+      house: number;
+      sign: string;
+      degree: number;
+      longitude: number;
+    }>;
     lunarNodes: {
       northNode: LunarNodeData;
       southNode: LunarNodeData;

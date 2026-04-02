@@ -1,1716 +1,1425 @@
 {
-	"info": {
-		"_postman_id": "57e9f78d-5786-48e1-b857-18e0535a992b",
-		"name": "express-template",
-		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-		"_exporter_id": "47395291",
-		"_collection_link": "https://shishir-sparktech-1006282.postman.co/workspace/Shishir's-Workspace~ec047363-3f0e-4e92-88a5-d830d350a0ed/collection/47395291-57e9f78d-5786-48e1-b857-18e0535a992b?action=share&source=collection_link&creator=47395291"
-	},
-	"item": [
-		{
-			"name": "User",
-			"item": [
-				{
-					"name": "Auth",
-					"item": [
-						{
-							"name": "forget pass",
-							"item": [
-								{
-									"name": "otp-verify",
-									"request": {
-										"auth": {
-											"type": "noauth"
-										},
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n  \"otp\": \"754601\"\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": {
-											"raw": "{{base-url}}/auth/verify-reset-otp",
-											"host": [
-												"{{base-url}}"
-											],
-											"path": [
-												"auth",
-												"verify-reset-otp"
-											]
-										}
-									},
-									"response": []
-								},
-								{
-									"name": "reset-password",
-									"request": {
-										"auth": {
-											"type": "noauth"
-										},
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n  \"newPassword\": \"123123\",\n  \"confirmPassword\": \"123123\"\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": {
-											"raw": "{{base-url}}/auth/reset-password",
-											"host": [
-												"{{base-url}}"
-											],
-											"path": [
-												"auth",
-												"reset-password"
-											]
-										}
-									},
-									"response": []
-								},
-								{
-									"name": "forget-password",
-									"request": {
-										"auth": {
-											"type": "noauth"
-										},
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n  \"email\": \"ds0101@atomicmail.io\"\n\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": {
-											"raw": "{{base-url}}/auth/forgot-password",
-											"host": [
-												"{{base-url}}"
-											],
-											"path": [
-												"auth",
-												"forgot-password"
-											]
-										}
-									},
-									"response": []
-								},
-								{
-									"name": "resend otp",
-									"request": {
-										"auth": {
-											"type": "noauth"
-										},
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n  \"email\": \"shishirds786@gmail.com\"\n\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": {
-											"raw": "{{base-url}}/auth/resend-reset-otp",
-											"host": [
-												"{{base-url}}"
-											],
-											"path": [
-												"auth",
-												"resend-reset-otp"
-											]
-										}
-									},
-									"response": []
-								}
-							]
-						},
-						{
-							"name": "sign up",
-							"item": [
-								{
-									"name": "signup",
-									"request": {
-										"auth": {
-											"type": "noauth"
-										},
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "// {\n//   \"firstName\": \"DS\",\n//   \"lastName\": \"Shishir\",\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"mobile\": \"06 12 34 56 77\",\n//   \"password\": \"password123\"\n// }\n{\n  \"firstName\": \"Yo Yo\",\n  \"lastName\": \"Honey Singh\",\n  \"email\": \"az0001@atomicmail.io\",\n  \"mobile\": \"06 42 11 46 67\",\n  \"password\": \"123123\"\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": {
-											"raw": "{{base-url}}/auth/signup",
-											"host": [
-												"{{base-url}}"
-											],
-											"path": [
-												"auth",
-												"signup"
-											]
-										}
-									},
-									"response": []
-								},
-								{
-									"name": "verify-signup-otp",
-									"request": {
-										"auth": {
-											"type": "noauth"
-										},
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n// User\n  \"email\": \"az0001@atomicmail.io\",\n  \"otp\": \"133909\"\n\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": {
-											"raw": "{{base-url}}/auth/verify-signup-otp",
-											"host": [
-												"{{base-url}}"
-											],
-											"path": [
-												"auth",
-												"verify-signup-otp"
-											]
-										}
-									},
-									"response": []
-								},
-								{
-									"name": "resend-signup-otp",
-									"request": {
-										"auth": {
-											"type": "noauth"
-										},
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n\n  \"email\": \"az0001@atomicmail.io\"\n\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": {
-											"raw": "{{base-url}}/auth/resend-signup-otp",
-											"host": [
-												"{{base-url}}"
-											],
-											"path": [
-												"auth",
-												"resend-signup-otp"
-											]
-										}
-									},
-									"response": []
-								}
-							]
-						},
-						{
-							"name": "change-password",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [
-									{
-										"key": "",
-										"value": "",
-										"type": "default"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"oldPassword\": \"123123\",\n    \"newPassword\": \"000000\"\n  }",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/auth/change-password",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"auth",
-										"change-password"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "current-user",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "GET",
-								"header": [
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGRjNTE1M2EyNmI4MWVkYjIyMWY0ZWUiLCJlbWFpbCI6InNoaXNoaXJkczc4NkBnbWFpbC5jb20iLCJmdWxsbmFtZSI6IkRTIFNoaXNoaXIiLCJyb2xlIjoidXNlciIsImlhdCI6MTc1OTI3NTE3MywiZXhwIjoxNzU5MzYxNTczfQ.whGRa0QWD9qNtVBojrPcctv8ZXMU2-AVpmxHXJJ33wU",
-										"type": "default"
-									}
-								],
-								"url": {
-									"raw": "{{base-url}}/auth/me",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"auth",
-										"me"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "login",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n// User\n  \"email\": \"az0001@atomicmail.io\",\n  \"password\": \"123123\"\n\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/auth/login",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"auth",
-										"login"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "logout",
-							"request": {
-								"auth": {
-									"type": "bearer",
-									"bearer": [
-										{
-											"key": "undefined",
-											"type": "any"
-										}
-									]
-								},
-								"method": "POST",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/auth/logout",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"auth",
-										"logout"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "refresh access token",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"password\": \"121212\"\n\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"password\": \"123123\"\n\n  \"email\": \"shishir.sparktech@gmail.com\",\n  \"password\": \"password123\"\n}",
-									"options": {
-										"raw": {
-											"language": "text"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/auth/refresh-token",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"auth",
-										"refresh-token"
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "user functionalities",
-					"item": [
-						{
-							"name": "get current user",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/users/current-user",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"current-user"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "update user",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "// {\n//   \"firstName\": \"YoYo\",\n//   \"lastName\": \"Honey Singh\"\n\n// }\n\n{\n  \"firstName\": \"Sara\",\n  \"lastName\": \"Khan\",\n  \"mobile\": \"+8801XXXXXXXXX\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/users/update-user",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"update-user"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "update user avatar",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "avatar",
-											"type": "file",
-											"src": "/C:/Users/Abdullah Shishir/Downloads/imagess.jpeg"
-										}
-									]
-								},
-								"url": {
-									"raw": "{{base-url}}/users/update-avatar",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"update-avatar"
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "admin functionalities",
-					"item": [
-						{
-							"name": "Register by admin",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "// {\n//   \"firstName\": \"DS\",\n//   \"lastName\": \"Shishir\",\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"mobile\": \"06 12 34 56 77\",\n//   \"password\": \"password123\"\n// }\n{\n  \"firstName\": \"Yo Yo\",\n  \"lastName\": \"Honey Singh\",\n  \"email\": \"ds0101@atomicmail.io\",\n  \"mobile\": \"06 42 11 46 67\",\n  \"password\": \"123123\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/auth/register",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"auth",
-										"register"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "delete user",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "DELETE",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/users/691e115ef9f92d11cc767cc2",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"691e115ef9f92d11cc767cc2"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "search user",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/users/search?query=singh",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"search"
-									],
-									"query": [
-										{
-											"key": "query",
-											"value": "singh"
-										}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "total user",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/users/total",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"total"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "all users export",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/users/export",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"export"
-									],
-									"query": [
-										{
-											"key": "isPremiumMember",
-											"value": "true",
-											"disabled": true
-										}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "all user",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/users/all",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"all"
-									],
-									"query": [
-										{
-											"key": "isPremiumMember",
-											"value": "true",
-											"disabled": true
-										},
-										{
-											"key": "limit",
-											"value": "10",
-											"disabled": true
-										},
-										{
-											"key": "page",
-											"value": "1",
-											"disabled": true
-										}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "all blocked user",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/users/blocked",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"blocked"
-									],
-									"query": [
-										{
-											"key": "isPremiumMember",
-											"value": "true",
-											"disabled": true
-										},
-										{
-											"key": "limit",
-											"value": "10",
-											"disabled": true
-										},
-										{
-											"key": "page",
-											"value": "1",
-											"disabled": true
-										}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "get single user",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/users/691e115ef9f92d11cc767cc2",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"691e115ef9f92d11cc767cc2"
-									],
-									"query": [
-										{
-											"key": "isPremiumMember",
-											"value": "true",
-											"disabled": true
-										},
-										{
-											"key": "limit",
-											"value": "10",
-											"disabled": true
-										},
-										{
-											"key": "page",
-											"value": "1",
-											"disabled": true
-										}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "block user",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/users/691e115ef9f92d11cc767cc2/block",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"691e115ef9f92d11cc767cc2",
-										"block"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Unblock user",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/users/691e115ef9f92d11cc767cc2/unblock",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"users",
-										"691e115ef9f92d11cc767cc2",
-										"unblock"
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "Admin",
-			"item": [
-				{
-					"name": "Auth",
-					"item": [
-						{
-							"name": "change-password",
-							"request": {
-								"auth": {
-									"type": "bearer",
-									"bearer": [
-										{
-											"key": "undefined",
-											"type": "any"
-										}
-									]
-								},
-								"method": "POST",
-								"header": [
-									{
-										"key": "",
-										"value": "",
-										"type": "default"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"oldPassword\": \"Admin@12345\",\n    \"newPassword\": \"123123\"\n  }",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/change-password",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"change-password"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "current-user",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "GET",
-								"header": [
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGRjNTE1M2EyNmI4MWVkYjIyMWY0ZWUiLCJlbWFpbCI6InNoaXNoaXJkczc4NkBnbWFpbC5jb20iLCJmdWxsbmFtZSI6IkRTIFNoaXNoaXIiLCJyb2xlIjoidXNlciIsImlhdCI6MTc1OTI3NTE3MywiZXhwIjoxNzU5MzYxNTczfQ.whGRa0QWD9qNtVBojrPcctv8ZXMU2-AVpmxHXJJ33wU",
-										"type": "default"
-									}
-								],
-								"url": {
-									"raw": "{{base-url}}/admin/me",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"me"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "forget-password",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"email\": \"abdullahshishir19@gmail.com\"\n\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/forgot-password",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"forgot-password"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "login",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n\n  \"email\": \"abdullahshishir19@gmail.com\",\n  \"password\": \"Admin@12345\"\n//   \"password\": \"123123\"\n\n//   \"email\": \"rj001@atomicmail.io\",\n//   \"password\": \"123123\"\n\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/login",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"login"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "logout",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/admin/logout",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"logout"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "otp-verify",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"otp\": \"276842\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/verify-reset-otp",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"verify-reset-otp"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "refresh access token",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/admin/refresh-token",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"refresh-token"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Register (super admin only)",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "fullname",
-											"value": "Singh",
-											"type": "text"
-										},
-										{
-											"key": "email",
-											"value": "rj0002552231@atomicmail.io",
-											"type": "text"
-										},
-										{
-											"key": "mobile",
-											"value": "06 42 11 46 67 20",
-											"type": "text"
-										},
-										{
-											"key": "password",
-											"value": "123123",
-											"type": "text"
-										},
-										{
-											"key": "avatar",
-											"type": "file",
-											"src": "/C:/Users/Abdullah Shishir/Downloads/wp2038517-phenix-wallpapers.jpg"
-										}
-									]
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/register",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"register"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "resend otp",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"email\": \"abdullahshishir19@gmail.com\"\n\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/resend-otp",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"resend-otp"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "reset-password",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2OTFkZjdmMjI5NDNjM2M1ZmZmMGUzYTQiLCJlbWFpbCI6ImFiZHVsbGFoc2hpc2hpcjE5QGdtYWlsLmNvbSIsInB1cnBvc2UiOiJwYXNzd29yZC1yZXNldCIsImlhdCI6MTc2MzU3MzIzNSwiZXhwIjoxNzYzNTc0MTM1fQ._27-Wlp0jJBma1l4AsO5BAO17dN6RowcAUTQ2vz7W_8",
-										"type": "default",
-										"disabled": true
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"newPassword\": \"Admin@12345\",\n  \"confirmPassword\": \"Admin@12345\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/reset-password",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"reset-password"
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "functionalities",
-					"item": [
-						{
-							"name": "update-own profile",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "\r\n{\r\n  \"fullname\": \"Honey Singh 2\"\r\n\r\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/update-profile",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"update-profile"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "get all admin",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/admin/all-admins",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"all-admins"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "own avatar update",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "avatar",
-											"type": "file",
-											"src": "/C:/Users/Abdullah Shishir/Downloads/1149700.jpg"
-										}
-									]
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/update-avatar",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"update-avatar"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "edit admin by super admin",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\r\n  \"fullname\": \"Yo Yo Honey Singh\",\r\n  \"mobile\": \"1234567890\",\r\n  \"role\": \"admin\"\r\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/edit-admin/691e26dfbed1cdbafeb9ff91",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"edit-admin",
-										"691e26dfbed1cdbafeb9ff91"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "delete admin by super admin Copy",
-							"request": {
-								"method": "DELETE",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\r\n  \"fullname\": \"New Name\",\r\n  \"mobile\": \"1234567890\",\r\n  \"role\": \"superadmin\"\r\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/admin/delete-admin/691e26dfbed1cdbafeb9ff91",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"delete-admin",
-										"691e26dfbed1cdbafeb9ff91"
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "notification",
-			"item": [
-				{
-					"name": "admin",
-					"item": [
-						{
-							"name": "notification",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/admin/notifications",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"notifications"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "unread count notification",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/admin/notifications/unread-count",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"notifications",
-										"unread-count"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "mark read all notification",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/admin/notifications/mark-all-as-read",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"admin",
-										"notifications",
-										"mark-all-as-read"
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "contact",
-			"item": [
-				{
-					"name": "contact",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\r\n  \"name\": \"John Doe\",\r\n  \"email\": \"john@example.com\",\r\n  \"subject\": \"Question about service\",\r\n  \"message\": \"I have a question...\"\r\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{base-url}}/contact",
-							"host": [
-								"{{base-url}}"
-							],
-							"path": [
-								"contact"
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "blogs",
-			"item": [
-				{
-					"name": "get all blogs",
-					"protocolProfileBehavior": {
-						"disableBodyPruning": true
-					},
-					"request": {
-						"method": "GET",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\r\n  \"name\": \"John Doe\",\r\n  \"email\": \"john@example.com\",\r\n  \"subject\": \"Question about service\",\r\n  \"message\": \"I have a question...\"\r\n}"
-						},
-						"url": {
-							"raw": "{{base-url}}/blogs",
-							"host": [
-								"{{base-url}}"
-							],
-							"path": [
-								"blogs"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "get single blogs",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base-url}}/blogs/691f7c48aba64c2ff47fa437",
-							"host": [
-								"{{base-url}}"
-							],
-							"path": [
-								"blogs",
-								"691f7c48aba64c2ff47fa437"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "create blog",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "formdata",
-							"formdata": [
-								{
-									"key": "title",
-									"value": "t",
-									"type": "text"
-								},
-								{
-									"key": "body",
-									"value": "The CAP Theorem is a fundamental concept in distributed system design, particularly relevant when building scalable applications with multiple database servers.\n\nIt states that a distributed data store can simultaneously provide at most two out of the following three guarantees:\n\nConsistency (C): Every read receives the most recent write or an error. All nodes see the same data at the same time.\n\nAvailability (A): Every request receives a non-error response, guaranteeing that the system is always operational, although the response might not contain the most recent data.\n\nPartition Tolerance (P): The system continues to operate despite arbitrary failures in network communications between nodes (a \"partition\").\n\nWhy is this important for a scanning system?\nImagine your product inventory system has databases spread across multiple geographical regions. A barcode scan generates a request to check or update a product's stock count.\n\nFor the scenario of adding a new product or updating inventory via a barcode scanner, Consistency (C) is usually the most critical factor—you cannot afford to sell something you don't have, or overwrite a current stock count with old data. This typically pushes the architecture toward CP (Consistent and Partition Tolerant) or CA (Consistent and Highly Available, if you can avoid network partitions).",
-									"type": "text"
-								},
-								{
-									"key": "coverImage",
-									"type": "file",
-									"src": "/C:/Users/Abdullah Shishir/Downloads/1149700.jpg"
-								}
-							]
-						},
-						"url": {
-							"raw": "{{base-url}}/blogs",
-							"host": [
-								"{{base-url}}"
-							],
-							"path": [
-								"blogs"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "update blog",
-					"request": {
-						"method": "PATCH",
-						"header": [],
-						"body": {
-							"mode": "formdata",
-							"formdata": [
-								{
-									"key": "title",
-									"value": "OPhjbern  jrrf e j cnklr rhbr",
-									"type": "text"
-								},
-								{
-									"key": "body",
-									"value": "The CAP Theorem is a fundamental concept in distributed system design, particularly relevant when building scalable applications with multiple database servers.\n\nIt states that a distributed data store can simultaneously provide at most two out of the following three guarantees:\n\nConsistency (C): Every read receives the most recent write or an error. All nodes see the same data at the same time.\n\nAvailability (A): Every request receives a non-error response, guaranteeing that the system is always operational, although the response might not contain the most recent data.\n\nPartition Tolerance (P): The system continues to operate despite arbitrary failures in network communications between nodes (a \"partition\").\n\nWhy is this important for a scanning system?\nImagine your product inventory system has databases spread across multiple geographical regions. A barcode scan generates a request to check or update a product's stock count.\n\nFor the scenario of adding a new product or updating inventory via a barcode scanner, Consistency (C) is usually the most critical factor—you cannot afford to sell something you don't have, or overwrite a current stock count with old data. This typically pushes the architecture toward CP (Consistent and Partition Tolerant) or CA (Consistent and Highly Available, if you can avoid network partitions).",
-									"type": "text"
-								},
-								{
-									"key": "coverImage",
-									"type": "file",
-									"src": "/C:/Users/Abdullah Shishir/Downloads/1149700.jpg"
-								}
-							]
-						},
-						"url": {
-							"raw": "{{base-url}}/blogs/691f7d76aba64c2ff47fa441",
-							"host": [
-								"{{base-url}}"
-							],
-							"path": [
-								"blogs",
-								"691f7d76aba64c2ff47fa441"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "delete blog",
-					"request": {
-						"method": "DELETE",
-						"header": [],
-						"url": {
-							"raw": "{{base-url}}/blogs/691f7d76aba64c2ff47fa441",
-							"host": [
-								"{{base-url}}"
-							],
-							"path": [
-								"blogs",
-								"691f7d76aba64c2ff47fa441"
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "legal-doc",
-			"item": [
-				{
-					"name": "about us",
-					"item": [
-						{
-							"name": "create by admin",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\r\n  \"content\": \"tyn ytyu 5ururturtbytr  rt y\"\r\n}\r\n",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/legal-docs/about-us",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"legal-docs",
-										"about-us"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "get",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/legal-docs/about-us",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"legal-docs",
-										"about-us"
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "privacy and policy",
-					"item": [
-						{
-							"name": "create by admin",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\r\n  \"content\": \"tyn ytyu 5ururturtbytr  rt y regryr4t6yrrju5yt  yy 4t y yer 4yerteart 52 5ye44hd52er er2er6tyer20 erterterertret v 34wertw we t wwrt 4\"\r\n}\r\n",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/legal-docs/privacy-policy",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"legal-docs",
-										"privacy-policy"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "get",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/legal-docs/privacy-policy",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"legal-docs",
-										"privacy-policy"
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "terms and consdition",
-					"item": [
-						{
-							"name": "create by admin",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\r\n  \"content\": \"tyn ytyu 5ururturtbytr  rt y rt   trrrtrtrt  4685484  erg ere 85 4er21df 4 \"\r\n}\r\n",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{base-url}}/legal-docs/terms-conditions",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"legal-docs",
-										"terms-conditions"
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "get",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base-url}}/legal-docs/terms-conditions",
-									"host": [
-										"{{base-url}}"
-									],
-									"path": [
-										"legal-docs",
-										"terms-conditions"
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "FAQ",
-			"item": [
-				{
-					"name": "create by admin",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "[\r\n  { \"question\": \"First question?\", \"answer\": \"First answer.\" },\r\n  { \"question\": \"Second question?\", \"answer\": \"Second answer.\" }\r\n]",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{base-url}}/faqs",
-							"host": [
-								"{{base-url}}"
-							],
-							"path": [
-								"faqs"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "get all",
-					"protocolProfileBehavior": {
-						"disableBodyPruning": true
-					},
-					"request": {
-						"method": "GET",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "[\r\n  { \"question\": \"First question?\", \"answer\": \"First answer.\" },\r\n  { \"question\": \"Second question?\", \"answer\": \"Second answer.\" }\r\n]",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{base-url}}/faqs",
-							"host": [
-								"{{base-url}}"
-							],
-							"path": [
-								"faqs"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "delete by admin",
-					"request": {
-						"method": "DELETE",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "[\r\n  { \"question\": \"First question?\", \"answer\": \"First answer.\" },\r\n  { \"question\": \"Second question?\", \"answer\": \"Second answer.\" }\r\n]",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{base-url}}/faqs/691faf025cd9ca482bb12315",
-							"host": [
-								"{{base-url}}"
-							],
-							"path": [
-								"faqs",
-								"691faf025cd9ca482bb12315"
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		}
-	]
+  "info": {
+    "_postman_id": "57e9f78d-5786-48e1-b857-18e0535a992b",
+    "name": "express-template",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "47395291",
+    "_collection_link": "https://shishir-sparktech-1006282.postman.co/workspace/Shishir's-Workspace~ec047363-3f0e-4e92-88a5-d830d350a0ed/collection/47395291-57e9f78d-5786-48e1-b857-18e0535a992b?action=share&source=collection_link&creator=47395291"
+  },
+  "item": [
+    {
+      "name": "User",
+      "item": [
+        {
+          "name": "Auth",
+          "item": [
+            {
+              "name": "forget pass",
+              "item": [
+                {
+                  "name": "otp-verify",
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"otp\": \"754601\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base-url}}/auth/verify-reset-otp",
+                      "host": ["{{base-url}}"],
+                      "path": ["auth", "verify-reset-otp"]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "reset-password",
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"newPassword\": \"123123\",\n  \"confirmPassword\": \"123123\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base-url}}/auth/reset-password",
+                      "host": ["{{base-url}}"],
+                      "path": ["auth", "reset-password"]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "forget-password",
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"ds0101@atomicmail.io\"\n\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base-url}}/auth/forgot-password",
+                      "host": ["{{base-url}}"],
+                      "path": ["auth", "forgot-password"]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "resend otp",
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"shishirds786@gmail.com\"\n\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base-url}}/auth/resend-reset-otp",
+                      "host": ["{{base-url}}"],
+                      "path": ["auth", "resend-reset-otp"]
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "sign up",
+              "item": [
+                {
+                  "name": "signup",
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "// {\n//   \"firstName\": \"DS\",\n//   \"lastName\": \"Shishir\",\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"mobile\": \"06 12 34 56 77\",\n//   \"password\": \"password123\"\n// }\n{\n  \"firstName\": \"Yo Yo\",\n  \"lastName\": \"Honey Singh\",\n  \"email\": \"az0001@atomicmail.io\",\n  \"mobile\": \"06 42 11 46 67\",\n  \"password\": \"123123\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base-url}}/auth/signup",
+                      "host": ["{{base-url}}"],
+                      "path": ["auth", "signup"]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "verify-signup-otp",
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n// User\n  \"email\": \"az0001@atomicmail.io\",\n  \"otp\": \"133909\"\n\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base-url}}/auth/verify-signup-otp",
+                      "host": ["{{base-url}}"],
+                      "path": ["auth", "verify-signup-otp"]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "resend-signup-otp",
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n\n  \"email\": \"az0001@atomicmail.io\"\n\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base-url}}/auth/resend-signup-otp",
+                      "host": ["{{base-url}}"],
+                      "path": ["auth", "resend-signup-otp"]
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "change-password",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "",
+                    "value": "",
+                    "type": "default"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"oldPassword\": \"123123\",\n    \"newPassword\": \"000000\"\n  }",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/auth/change-password",
+                  "host": ["{{base-url}}"],
+                  "path": ["auth", "change-password"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "current-user",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGRjNTE1M2EyNmI4MWVkYjIyMWY0ZWUiLCJlbWFpbCI6InNoaXNoaXJkczc4NkBnbWFpbC5jb20iLCJmdWxsbmFtZSI6IkRTIFNoaXNoaXIiLCJyb2xlIjoidXNlciIsImlhdCI6MTc1OTI3NTE3MywiZXhwIjoxNzU5MzYxNTczfQ.whGRa0QWD9qNtVBojrPcctv8ZXMU2-AVpmxHXJJ33wU",
+                    "type": "default"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base-url}}/auth/me",
+                  "host": ["{{base-url}}"],
+                  "path": ["auth", "me"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "login",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n// User\n  \"email\": \"az0001@atomicmail.io\",\n  \"password\": \"123123\"\n\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/auth/login",
+                  "host": ["{{base-url}}"],
+                  "path": ["auth", "login"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "logout",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "undefined",
+                      "type": "any"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/auth/logout",
+                  "host": ["{{base-url}}"],
+                  "path": ["auth", "logout"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "refresh access token",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"password\": \"121212\"\n\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"password\": \"123123\"\n\n  \"email\": \"shishir.sparktech@gmail.com\",\n  \"password\": \"password123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "text"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/auth/refresh-token",
+                  "host": ["{{base-url}}"],
+                  "path": ["auth", "refresh-token"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "user functionalities",
+          "item": [
+            {
+              "name": "get current user",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/users/current-user",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "current-user"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "update user",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "// {\n//   \"firstName\": \"YoYo\",\n//   \"lastName\": \"Honey Singh\"\n\n// }\n\n{\n  \"firstName\": \"Sara\",\n  \"lastName\": \"Khan\",\n  \"mobile\": \"+8801XXXXXXXXX\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/users/update-user",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "update-user"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "update user avatar",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "avatar",
+                      "type": "file",
+                      "src": "/C:/Users/Abdullah Shishir/Downloads/imagess.jpeg"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base-url}}/users/update-avatar",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "update-avatar"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "admin functionalities",
+          "item": [
+            {
+              "name": "Register by admin",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "// {\n//   \"firstName\": \"DS\",\n//   \"lastName\": \"Shishir\",\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"mobile\": \"06 12 34 56 77\",\n//   \"password\": \"password123\"\n// }\n{\n  \"firstName\": \"Yo Yo\",\n  \"lastName\": \"Honey Singh\",\n  \"email\": \"ds0101@atomicmail.io\",\n  \"mobile\": \"06 42 11 46 67\",\n  \"password\": \"123123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/auth/register",
+                  "host": ["{{base-url}}"],
+                  "path": ["auth", "register"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "delete user",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/users/691e115ef9f92d11cc767cc2",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "691e115ef9f92d11cc767cc2"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "search user",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/users/search?query=singh",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "search"],
+                  "query": [
+                    {
+                      "key": "query",
+                      "value": "singh"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "total user",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/users/total",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "total"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "all users export",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/users/export",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "export"],
+                  "query": [
+                    {
+                      "key": "isPremiumMember",
+                      "value": "true",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "all user",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/users/all",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "all"],
+                  "query": [
+                    {
+                      "key": "isPremiumMember",
+                      "value": "true",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "all blocked user",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/users/blocked",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "blocked"],
+                  "query": [
+                    {
+                      "key": "isPremiumMember",
+                      "value": "true",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "get single user",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/users/691e115ef9f92d11cc767cc2",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "691e115ef9f92d11cc767cc2"],
+                  "query": [
+                    {
+                      "key": "isPremiumMember",
+                      "value": "true",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "block user",
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/users/691e115ef9f92d11cc767cc2/block",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "691e115ef9f92d11cc767cc2", "block"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Unblock user",
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/users/691e115ef9f92d11cc767cc2/unblock",
+                  "host": ["{{base-url}}"],
+                  "path": ["users", "691e115ef9f92d11cc767cc2", "unblock"]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Auth",
+          "item": [
+            {
+              "name": "change-password",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "undefined",
+                      "type": "any"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "",
+                    "value": "",
+                    "type": "default"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"oldPassword\": \"Admin@12345\",\n    \"newPassword\": \"123123\"\n  }",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/change-password",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "change-password"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "current-user",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGRjNTE1M2EyNmI4MWVkYjIyMWY0ZWUiLCJlbWFpbCI6InNoaXNoaXJkczc4NkBnbWFpbC5jb20iLCJmdWxsbmFtZSI6IkRTIFNoaXNoaXIiLCJyb2xlIjoidXNlciIsImlhdCI6MTc1OTI3NTE3MywiZXhwIjoxNzU5MzYxNTczfQ.whGRa0QWD9qNtVBojrPcctv8ZXMU2-AVpmxHXJJ33wU",
+                    "type": "default"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base-url}}/admin/me",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "me"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "forget-password",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"abdullahshishir19@gmail.com\"\n\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/forgot-password",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "forgot-password"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "login",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n\n  \"email\": \"abdullahshishir19@gmail.com\",\n  \"password\": \"Admin@12345\"\n//   \"password\": \"123123\"\n\n//   \"email\": \"rj001@atomicmail.io\",\n//   \"password\": \"123123\"\n\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/login",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "login"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "logout",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/admin/logout",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "logout"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "otp-verify",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"otp\": \"276842\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/verify-reset-otp",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "verify-reset-otp"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "refresh access token",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/admin/refresh-token",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "refresh-token"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Register (super admin only)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "fullname",
+                      "value": "Singh",
+                      "type": "text"
+                    },
+                    {
+                      "key": "email",
+                      "value": "rj0002552231@atomicmail.io",
+                      "type": "text"
+                    },
+                    {
+                      "key": "mobile",
+                      "value": "06 42 11 46 67 20",
+                      "type": "text"
+                    },
+                    {
+                      "key": "password",
+                      "value": "123123",
+                      "type": "text"
+                    },
+                    {
+                      "key": "avatar",
+                      "type": "file",
+                      "src": "/C:/Users/Abdullah Shishir/Downloads/wp2038517-phenix-wallpapers.jpg"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/register",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "register"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "resend otp",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"abdullahshishir19@gmail.com\"\n\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/resend-otp",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "resend-otp"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "reset-password",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2OTFkZjdmMjI5NDNjM2M1ZmZmMGUzYTQiLCJlbWFpbCI6ImFiZHVsbGFoc2hpc2hpcjE5QGdtYWlsLmNvbSIsInB1cnBvc2UiOiJwYXNzd29yZC1yZXNldCIsImlhdCI6MTc2MzU3MzIzNSwiZXhwIjoxNzYzNTc0MTM1fQ._27-Wlp0jJBma1l4AsO5BAO17dN6RowcAUTQ2vz7W_8",
+                    "type": "default",
+                    "disabled": true
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"newPassword\": \"Admin@12345\",\n  \"confirmPassword\": \"Admin@12345\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/reset-password",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "reset-password"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "functionalities",
+          "item": [
+            {
+              "name": "update-own profile",
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "\r\n{\r\n  \"fullname\": \"Honey Singh 2\"\r\n\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/update-profile",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "update-profile"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "get all admin",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/admin/all-admins",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "all-admins"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "own avatar update",
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "avatar",
+                      "type": "file",
+                      "src": "/C:/Users/Abdullah Shishir/Downloads/1149700.jpg"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/update-avatar",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "update-avatar"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "edit admin by super admin",
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"fullname\": \"Yo Yo Honey Singh\",\r\n  \"mobile\": \"1234567890\",\r\n  \"role\": \"admin\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/edit-admin/691e26dfbed1cdbafeb9ff91",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "edit-admin", "691e26dfbed1cdbafeb9ff91"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "delete admin by super admin Copy",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"fullname\": \"New Name\",\r\n  \"mobile\": \"1234567890\",\r\n  \"role\": \"superadmin\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/admin/delete-admin/691e26dfbed1cdbafeb9ff91",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "delete-admin", "691e26dfbed1cdbafeb9ff91"]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "notification",
+      "item": [
+        {
+          "name": "admin",
+          "item": [
+            {
+              "name": "notification",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/admin/notifications",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "notifications"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "unread count notification",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/admin/notifications/unread-count",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "notifications", "unread-count"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "mark read all notification",
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/admin/notifications/mark-all-as-read",
+                  "host": ["{{base-url}}"],
+                  "path": ["admin", "notifications", "mark-all-as-read"]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "contact",
+      "item": [
+        {
+          "name": "contact",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"John Doe\",\r\n  \"email\": \"john@example.com\",\r\n  \"subject\": \"Question about service\",\r\n  \"message\": \"I have a question...\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base-url}}/contact",
+              "host": ["{{base-url}}"],
+              "path": ["contact"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "blogs",
+      "item": [
+        {
+          "name": "get all blogs",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"John Doe\",\r\n  \"email\": \"john@example.com\",\r\n  \"subject\": \"Question about service\",\r\n  \"message\": \"I have a question...\"\r\n}"
+            },
+            "url": {
+              "raw": "{{base-url}}/blogs",
+              "host": ["{{base-url}}"],
+              "path": ["blogs"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "get single blogs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base-url}}/blogs/691f7c48aba64c2ff47fa437",
+              "host": ["{{base-url}}"],
+              "path": ["blogs", "691f7c48aba64c2ff47fa437"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "create blog",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "t",
+                  "type": "text"
+                },
+                {
+                  "key": "body",
+                  "value": "The CAP Theorem is a fundamental concept in distributed system design, particularly relevant when building scalable applications with multiple database servers.\n\nIt states that a distributed data store can simultaneously provide at most two out of the following three guarantees:\n\nConsistency (C): Every read receives the most recent write or an error. All nodes see the same data at the same time.\n\nAvailability (A): Every request receives a non-error response, guaranteeing that the system is always operational, although the response might not contain the most recent data.\n\nPartition Tolerance (P): The system continues to operate despite arbitrary failures in network communications between nodes (a \"partition\").\n\nWhy is this important for a scanning system?\nImagine your product inventory system has databases spread across multiple geographical regions. A barcode scan generates a request to check or update a product's stock count.\n\nFor the scenario of adding a new product or updating inventory via a barcode scanner, Consistency (C) is usually the most critical factor—you cannot afford to sell something you don't have, or overwrite a current stock count with old data. This typically pushes the architecture toward CP (Consistent and Partition Tolerant) or CA (Consistent and Highly Available, if you can avoid network partitions).",
+                  "type": "text"
+                },
+                {
+                  "key": "coverImage",
+                  "type": "file",
+                  "src": "/C:/Users/Abdullah Shishir/Downloads/1149700.jpg"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base-url}}/blogs",
+              "host": ["{{base-url}}"],
+              "path": ["blogs"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update blog",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "OPhjbern  jrrf e j cnklr rhbr",
+                  "type": "text"
+                },
+                {
+                  "key": "body",
+                  "value": "The CAP Theorem is a fundamental concept in distributed system design, particularly relevant when building scalable applications with multiple database servers.\n\nIt states that a distributed data store can simultaneously provide at most two out of the following three guarantees:\n\nConsistency (C): Every read receives the most recent write or an error. All nodes see the same data at the same time.\n\nAvailability (A): Every request receives a non-error response, guaranteeing that the system is always operational, although the response might not contain the most recent data.\n\nPartition Tolerance (P): The system continues to operate despite arbitrary failures in network communications between nodes (a \"partition\").\n\nWhy is this important for a scanning system?\nImagine your product inventory system has databases spread across multiple geographical regions. A barcode scan generates a request to check or update a product's stock count.\n\nFor the scenario of adding a new product or updating inventory via a barcode scanner, Consistency (C) is usually the most critical factor—you cannot afford to sell something you don't have, or overwrite a current stock count with old data. This typically pushes the architecture toward CP (Consistent and Partition Tolerant) or CA (Consistent and Highly Available, if you can avoid network partitions).",
+                  "type": "text"
+                },
+                {
+                  "key": "coverImage",
+                  "type": "file",
+                  "src": "/C:/Users/Abdullah Shishir/Downloads/1149700.jpg"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base-url}}/blogs/691f7d76aba64c2ff47fa441",
+              "host": ["{{base-url}}"],
+              "path": ["blogs", "691f7d76aba64c2ff47fa441"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "delete blog",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base-url}}/blogs/691f7d76aba64c2ff47fa441",
+              "host": ["{{base-url}}"],
+              "path": ["blogs", "691f7d76aba64c2ff47fa441"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "legal-doc",
+      "item": [
+        {
+          "name": "about us",
+          "item": [
+            {
+              "name": "create by admin",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"content\": \"tyn ytyu 5ururturtbytr  rt y\"\r\n}\r\n",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/legal-docs/about-us",
+                  "host": ["{{base-url}}"],
+                  "path": ["legal-docs", "about-us"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "get",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/legal-docs/about-us",
+                  "host": ["{{base-url}}"],
+                  "path": ["legal-docs", "about-us"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "privacy and policy",
+          "item": [
+            {
+              "name": "create by admin",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"content\": \"tyn ytyu 5ururturtbytr  rt y regryr4t6yrrju5yt  yy 4t y yer 4yerteart 52 5ye44hd52er er2er6tyer20 erterterertret v 34wertw we t wwrt 4\"\r\n}\r\n",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/legal-docs/privacy-policy",
+                  "host": ["{{base-url}}"],
+                  "path": ["legal-docs", "privacy-policy"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "get",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/legal-docs/privacy-policy",
+                  "host": ["{{base-url}}"],
+                  "path": ["legal-docs", "privacy-policy"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "terms and consdition",
+          "item": [
+            {
+              "name": "create by admin",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"content\": \"tyn ytyu 5ururturtbytr  rt y rt   trrrtrtrt  4685484  erg ere 85 4er21df 4 \"\r\n}\r\n",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base-url}}/legal-docs/terms-conditions",
+                  "host": ["{{base-url}}"],
+                  "path": ["legal-docs", "terms-conditions"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "get",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base-url}}/legal-docs/terms-conditions",
+                  "host": ["{{base-url}}"],
+                  "path": ["legal-docs", "terms-conditions"]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FAQ",
+      "item": [
+        {
+          "name": "create by admin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[\r\n  { \"question\": \"First question?\", \"answer\": \"First answer.\" },\r\n  { \"question\": \"Second question?\", \"answer\": \"Second answer.\" }\r\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base-url}}/faqs",
+              "host": ["{{base-url}}"],
+              "path": ["faqs"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "get all",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[\r\n  { \"question\": \"First question?\", \"answer\": \"First answer.\" },\r\n  { \"question\": \"Second question?\", \"answer\": \"Second answer.\" }\r\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base-url}}/faqs",
+              "host": ["{{base-url}}"],
+              "path": ["faqs"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "delete by admin",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[\r\n  { \"question\": \"First question?\", \"answer\": \"First answer.\" },\r\n  { \"question\": \"Second question?\", \"answer\": \"Second answer.\" }\r\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base-url}}/faqs/691faf025cd9ca482bb12315",
+              "host": ["{{base-url}}"],
+              "path": ["faqs", "691faf025cd9ca482bb12315"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
 }
