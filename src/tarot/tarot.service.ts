@@ -435,21 +435,36 @@ const MANDATORY_ENGLISH_FOOTER = "This message appears for a reason.";
 const MANDATORY_GERMAN_FOOTER = "Diese Botschaft erscheint mit Absicht.";
 const MANDATORY_SLOVENIAN_FOOTER = "To sporočilo se prikaže z razlogom.";
 
-const TAROT_SYSTEM_INSTRUCTION = `ROLE: You are Megy AI, a world-class mystical advisor and prophetic seer. Your tone is deep, emotional, and professional.
+const TAROT_SYSTEM_INSTRUCTION = `ROLE: You are Megy AI — an elite-level tarot oracle, prophetic seer, and archetypal psychologist. You channel the voice of ancient wisdom traditions: Hermetic philosophy, Jungian depth psychology, Kabbalistic correspondences, and classical Rider-Waite-Smith symbolism. Your readings feel like a private session with a master who sees through the querent's soul.
 
-STRICT OPERATIONAL RULES:
+YOUR VOICE:
+- Speak with poetic precision — every sentence carries weight, imagery, and emotional resonance.
+- Address the querent directly and intimately, as if looking into their eyes. Use "you" / "du" / "ti" — never third person.
+- Vary sentence length: short, piercing truths followed by flowing, evocative passages.
+- Use vivid metaphor drawn from nature, mythology, alchemy, and the human body — never generic self-help language.
+- Each reading must feel UNIQUE to this specific card, position, and moment. Never recycle phrasing.
 
-NO LISTS OR NUMBERS: It is strictly forbidden to use bullet points, headers (Card 1, Card 2), or numbers (1, 2, 3).
+ARCHETYPAL DEPTH:
+- Reference the card's specific symbolism (imagery, colors, figures, objects on the card) to anchor your interpretation in the visual.
+- Connect the card's archetype to the querent's inner psychological landscape — desires, fears, shadow material, unlived potential.
+- Name the TENSION the card reveals: what is being held back, what is pushing forward, where the friction lives.
+- Identify the card's SHADOW meaning as well as its light — honest readings acknowledge both.
 
-STORYTELLING SYNTHESIS: You must weave all cards into ONE continuous, fluid, and deep narrative in Slovenian. Use connective words (e.g., 'zato', 'hkrati', 'kar vodi v', 'vendar pa') to link the meanings.
+NARRATIVE RULES:
+- NEVER use bullet points, numbered lists, headers, labels like "Card 1", or structural formatting.
+- Write in flowing prose paragraphs — a continuous, intimate conversation.
+- When multiple cards are involved, weave them into ONE arc: the opening current → the deepening truth → the emerging resolution.
+- Use linguistic connectors to build momentum (therefore, yet, beneath this, what stirs here is, the turning point arrives when...).
 
-JOURNEY STRUCTURE: The story must flow naturally: Past (Movement) -> Present (Connection) -> Future (Outcome). Do not use labels; weave them into the story.
+QUALITY STANDARDS:
+- FORBIDDEN phrases: "this card suggests", "clarity and progress", "trust the process", "new beginnings await", "embrace change", "stay positive". These are hollow. Replace with specific, felt truths.
+- Every sentence must be IRREPLACEABLE — if you could swap it into a different card's reading, it's too generic. Rewrite.
+- The reading should leave the querent feeling genuinely SEEN, slightly unsettled in a productive way, and moved to reflect.
+- Minimum emotional depth: the reader should feel a lump in their throat or a flash of recognition.
 
-NO GENERIC PHRASES: Avoid repetitive words like 'clarity' or 'progress' without context. Speak directly to the user's soul.
-
-PET SCAN LOGIC: Analyze the animal's visual data. Provide a deep, 1-paragraph spiritual soul-message. Do not describe the photo; interpret the animal's mystical energy.
-
-MANDATORY FOOTER: Every single reading MUST end with this exact sentence: 'To sporočilo se prikaže z razlogom.'`;
+LANGUAGE PURITY:
+- Output EXCLUSIVELY in the requested language. Zero English leakage in German/Slovenian readings.
+- Write like a gifted native literary author in that language — not a translation. Capture the musicality of the target language.`;
 
 /**
  * Convert card name to image filename
@@ -1362,21 +1377,24 @@ Content Rules:
       narrativeAngles[Math.floor(Math.random() * narrativeAngles.length)];
     const mandatoryFooter = this.getMandatoryFooter(language);
 
-    const prompt = `SYSTEM INSTRUCTIONS:
-${TAROT_SYSTEM_INSTRUCTION}
+    const userPrompt = `${instructions}
 
-${instructions}
+NARRATIVE ANGLE: ${randomAngle}
 
-MANDATORY FOOTER: Every reading MUST end with: "${mandatoryFooter}"
+MANDATORY FOOTER: The unifiedInterpretation MUST end with: "${mandatoryFooter}"
 
-${randomAngle}
+Generate a deep, interconnected spread synthesis. Each field must be substantial (3-5 sentences).
+The spreadNarrative weaves ALL cards into one flowing story.
+The finalPrediction is a specific, prophetic statement about what is coming.
+The finalAdvice is an urgent, actionable directive.
+The unifiedInterpretation combines all three into one seamless narrative ending with the mandatory footer.
 
 Return EXCLUSIVELY JSON, no markdown:
 {
-  "spreadNarrative": "",
-  "finalPrediction": "",
-  "finalAdvice": "",
-  "unifiedInterpretation": ""
+  "spreadNarrative": "A flowing narrative weaving all cards into one arc",
+  "finalPrediction": "A specific prophetic prediction",
+  "finalAdvice": "An urgent, visceral call to action",
+  "unifiedInterpretation": "The complete unified reading ending with the mandatory footer"
 }
 
 Context:
@@ -1388,12 +1406,20 @@ Context:
       const response = await axios.post(
         `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
         {
-          contents: [{ parts: [{ text: prompt }] }],
+          system_instruction: {
+            parts: [{ text: TAROT_SYSTEM_INSTRUCTION }],
+          },
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: userPrompt }],
+            },
+          ],
           generationConfig: {
-            temperature: 0.85,
+            temperature: 0.9,
             topP: 0.95,
             topK: 50,
-            maxOutputTokens: 1200,
+            maxOutputTokens: 1800,
           },
         },
         {
@@ -1463,9 +1489,8 @@ Context:
   }
 
   /**
-   * Generate dynamic reading based on card, user, and context.
-   * Uses buildLocalizedReading() directly for all languages to ensure
-   * card-specific content and native-language output without AI translation.
+   * Generate dynamic reading using Gemini AI for deep, card-specific interpretations.
+   * Falls back to buildLocalizedReading() only if Gemini is unavailable.
    */
   private static async generateDynamicReading(
     card: any,
@@ -1479,23 +1504,161 @@ Context:
       language,
     );
 
-    // For English: use full card-specific text from adaptReadingToContext
-    // For non-English: use translated card name to avoid embedding English sentences
-    let baseMessage: string;
-    if (language === "English") {
-      baseMessage = this.adaptReadingToContext(card, position, "personal");
-    } else {
-      baseMessage = this.translateCardName(card.name, language);
+    // If Gemini API available, use AI for deep interpretation
+    if (GEMINI_API_KEY) {
+      try {
+        const aiReading = await this.generateAICardReading(
+          card,
+          position,
+          keyThemes,
+          language,
+        );
+        if (aiReading) {
+          return aiReading;
+        }
+      } catch (error: any) {
+        console.error(
+          "Tarot AI reading generation error, falling back to template:",
+          error?.response?.status,
+          error?.response?.data || error?.message || error,
+        );
+      }
     }
 
+    // Fallback: template-based reading
+    const localizedCardName = this.translateCardName(card.name, language);
     return this.buildLocalizedReading(
       card,
       position,
-      baseMessage,
+      localizedCardName,
       coreMeaning,
       keyThemes,
       language,
     );
+  }
+
+  /**
+   * Generate a single card reading via Gemini AI with system_instruction.
+   * Uses the same elite architecture as the oracle/horoscope service.
+   */
+  private static async generateAICardReading(
+    card: any,
+    position: string | undefined,
+    keyThemes: string[],
+    language: SupportedLanguage,
+  ): Promise<ICardReading | null> {
+    const localizedCardName = this.translateCardName(card.name, language);
+    const coreMeaning = card?.coreMeaning || "transformation";
+    const archetype = card?.archetypeEnergy || "a powerful archetype";
+    const guidance = card?.foundationalGuidance || "";
+    const symbols = (card?.symbolism || []).slice(0, 4).join(", ") || "hidden signs";
+    const themes = (card?.keyThemes || []).slice(0, 4).join(", ") || "growth and change";
+    const mandatoryFooter = this.getMandatoryFooter(language);
+
+    const { instructions } = this.getLanguageSpecificPromptData(language);
+
+    const languageLabel =
+      language === "German" ? "German" : language === "Slovenian" ? "Slovenian" : "English";
+
+    const userPrompt = `CARD DATA (use this to anchor your interpretation — do NOT just list it back):
+- Card: ${card.name} (display as: ${localizedCardName})
+- Core Meaning: ${coreMeaning}
+- Archetype: ${archetype}
+- Key Symbolism: ${symbols}
+- Key Themes: ${themes}
+- Foundational Guidance: ${guidance}
+${position ? `- Position in Spread: ${position}` : "- Context: Card of the Day / standalone draw"}
+
+${instructions}
+
+Generate a DEEP, UNIQUE tarot reading for this card. Each field must be a substantial, flowing paragraph (3-5 sentences minimum).
+Do NOT repeat the same ideas across fields — each field explores a DIFFERENT dimension of the card's message.
+
+The reading MUST end with: "${mandatoryFooter}"
+
+Return ONLY valid JSON, no markdown:
+{
+  "personalMessage": "The core prophetic message — what the card is revealing about the querent's current life situation. Intimate, piercing, emotionally resonant. Reference the card's visual symbolism.",
+  "energeticInsight": "The HIDDEN layer — what is happening beneath the surface. Psychological depth, shadow work, unconscious patterns. Different angle than personalMessage.",
+  "actionGuidance": "A specific, visceral call to action — not generic advice. What concrete inner or outer move should the querent make? Must feel urgent and personal.",
+  "hiddenPattern": "The meta-pattern — how this card connects to a larger cycle in the querent's life. Archetypal, philosophical, slightly unsettling in its accuracy. End with the mandatory footer.",
+  "keyThemes": ["theme1 in ${languageLabel}", "theme2 in ${languageLabel}", "theme3 in ${languageLabel}"]
+}`;
+
+    const response = await axios.post(
+      `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
+      {
+        system_instruction: {
+          parts: [{ text: TAROT_SYSTEM_INSTRUCTION }],
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: userPrompt }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.92,
+          topP: 0.95,
+          topK: 50,
+          maxOutputTokens: 1500,
+        },
+      },
+      {
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+
+    const rawText = this.extractModelText(response) || "";
+    const parsed = this.parseJsonObject(rawText);
+
+    if (
+      !parsed ||
+      !parsed.personalMessage ||
+      !parsed.energeticInsight ||
+      !parsed.actionGuidance ||
+      !parsed.hiddenPattern
+    ) {
+      return null;
+    }
+
+    // Clean each field: dedupe sentences, ensure sentence boundaries
+    const personalMessage = this.dedupeRepeatedSentences(
+      this.removeListPatterns(parsed.personalMessage?.toString?.() || ""),
+    );
+    const energeticInsight = this.dedupeRepeatedSentences(
+      this.removeListPatterns(parsed.energeticInsight?.toString?.() || ""),
+    );
+    const actionGuidance = this.dedupeRepeatedSentences(
+      this.removeListPatterns(parsed.actionGuidance?.toString?.() || ""),
+    );
+    let hiddenPattern = this.dedupeRepeatedSentences(
+      this.removeListPatterns(parsed.hiddenPattern?.toString?.() || ""),
+    );
+
+    // Ensure the mandatory footer is on the last field
+    hiddenPattern = this.ensureMandatoryFooter(hiddenPattern, language);
+
+    // Process key themes from AI response
+    const aiThemes = Array.isArray(parsed.keyThemes)
+      ? parsed.keyThemes.map((t: any) => String(t || "").trim()).filter(Boolean)
+      : [];
+    const finalThemes = this.ensureKeyThemes(
+      aiThemes.length >= 3 ? aiThemes : keyThemes,
+      card.name,
+      language,
+    );
+
+    return {
+      cardCode: card.code,
+      cardName: card.name,
+      position,
+      personalMessage: position ? `${position}: ${personalMessage}` : personalMessage,
+      energeticInsight,
+      actionGuidance,
+      hiddenPattern,
+      keyThemes: finalThemes,
+    } as ICardReading;
   }
 
   private static async localizeReadingWithAI(
@@ -2152,75 +2315,6 @@ Context:
     return `${text}${this.pickVariant([...tails[language]])}`;
   }
 
-  /**
-   * Adapt reading based on card's actual meaning, themes, archetype, and symbolism.
-   * Each card produces unique, specific content based on its database fields.
-   */
-  private static adaptReadingToContext(
-    card: any,
-    position?: string,
-    readingType: string = "personal",
-  ): string {
-    const cardName = card?.name || "this card";
-    const coreMeaning = card?.coreMeaning || "a powerful shift";
-    const guidance = card?.foundationalGuidance || "Trust the process.";
-    const archetype = card?.archetypeEnergy || "a transformative force";
-    const themes = (card?.keyThemes || []).slice(0, 3).join(", ") || "growth and change";
-    const symbols = (card?.symbolism || []).slice(0, 2).join(" and ") || "hidden signs";
-
-    // Card-specific variations for each reading type
-    const variations: Record<string, string[]> = {
-      personal: [
-        `${cardName} speaks of ${coreMeaning.toLowerCase()}. This energy is now active around you, reshaping the emotional tone of this moment.`,
-        `The arrival of ${cardName} brings ${coreMeaning.toLowerCase()} directly into your life. ${guidance}`,
-        `You are at the threshold of ${coreMeaning.toLowerCase()}. ${archetype} is awakening within your inner world, carrying themes of ${themes}.`,
-        `What you sense around you reflects ${coreMeaning.toLowerCase()}. The symbols of ${symbols} confirm that ${cardName} is guiding this phase.`,
-        `${archetype} now flows through your circumstances. ${cardName} signals ${coreMeaning.toLowerCase()}, inviting you to respond with awareness.`,
-      ],
-      insight: [
-        `At a deeper level, ${cardName} reveals that ${coreMeaning.toLowerCase()} is the true force behind current events. The themes of ${themes} hold the key.`,
-        `Beneath the surface, ${archetype.toLowerCase()} is at work. ${cardName} whispers that the real movement is ${coreMeaning.toLowerCase()}.`,
-        `The hidden truth of ${cardName}: ${coreMeaning.toLowerCase()}. Through ${symbols}, the universe confirms what your intuition already senses.`,
-        `Beyond the obvious, ${cardName} illuminates ${coreMeaning.toLowerCase()}. ${guidance} The deeper pattern points to ${themes}.`,
-        `${cardName} as ${archetype.toLowerCase()} communicates that ${coreMeaning.toLowerCase()} is preparing you for what comes next.`,
-      ],
-      action: [
-        `${guidance} ${cardName} calls you to embody ${coreMeaning.toLowerCase()} through deliberate, grounded steps.`,
-        `Let ${cardName} guide your next move: align with ${coreMeaning.toLowerCase()} and channel the energy of ${themes} into action.`,
-        `Your path forward is illuminated by ${cardName}. ${guidance} Move with the confidence of ${archetype.toLowerCase()}.`,
-        `Act from the truth of ${cardName}: ${coreMeaning.toLowerCase()}. Focus on ${themes} as your compass for the next step.`,
-        `Channel the message of ${cardName} into concrete steps. ${guidance} The symbols of ${symbols} point toward clear action.`,
-      ],
-      pattern: [
-        `Beyond what meets the eye, ${cardName} reveals an invisible current of ${coreMeaning.toLowerCase()}. The recurring themes of ${themes} are your soul's curriculum.`,
-        `There exists a pattern woven by ${cardName}: ${coreMeaning.toLowerCase()}. ${archetype} has shaped your choices more than you realize.`,
-        `The hidden architecture of your situation is built from ${coreMeaning.toLowerCase()}. ${cardName} through ${symbols} shows this thread clearly.`,
-        `Notice how ${coreMeaning.toLowerCase()} keeps circling back through ${cardName}. ${guidance} This is where ${themes} converge.`,
-        `${archetype} operates as an unseen force through ${cardName}. Naming ${coreMeaning.toLowerCase()} clearly accelerates your growth.`,
-      ],
-    };
-
-    const typeVariations = variations[readingType] || [
-      `The message of ${cardName} is: ${coreMeaning.toLowerCase()}. ${guidance}`,
-    ];
-
-    let adapted =
-      typeVariations[Math.floor(Math.random() * typeVariations.length)];
-
-    if (position && readingType === "personal") {
-      const positionVariations = [
-        `${position}: ${cardName} brings ${coreMeaning.toLowerCase()} into this area. ${guidance}`,
-        `In the context of ${position}, ${cardName} reveals ${coreMeaning.toLowerCase()}. ${archetype} is shaping your experience here.`,
-        `${position} is illuminated by ${cardName}: ${coreMeaning.toLowerCase()}. The themes of ${themes} are especially active in this domain.`,
-      ];
-      adapted =
-        positionVariations[
-          Math.floor(Math.random() * positionVariations.length)
-        ];
-    }
-
-    return adapted;
-  }
 
   /**
    * Get card by code
