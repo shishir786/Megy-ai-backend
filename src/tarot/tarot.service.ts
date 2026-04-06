@@ -429,7 +429,7 @@ const TAROT_CARD_TRANSLATIONS: Record<
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_API_URL =
-  "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-pro:generateContent";
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
 const MANDATORY_ENGLISH_FOOTER = "This message appears for a reason.";
 const MANDATORY_GERMAN_FOOTER = "Diese Botschaft erscheint mit Absicht.";
@@ -537,8 +537,23 @@ export class TarotService {
             "English") as SupportedLanguage;
           let readingToReturn = freeDraw.reading;
 
-          // If language changed, regenerate reading in new language
-          if (storedLanguage !== userLanguage) {
+          // Detect stale readings: old generic text, English mixed into non-English, etc.
+          const msg = readingToReturn?.personalMessage || "";
+          const isStaleReading =
+            msg.includes("archetypal energy") ||
+            readingToReturn?.energeticInsight?.includes("archetypal energy") ||
+            (userLanguage !== "English" && (
+              /\u00bb[A-Z][a-z]/.test(msg) ||
+              /^(What|The |You |In your|This |Your )/i.test(msg) ||
+              msg.includes("the symbols of") ||
+              msg.includes("reflects ") ||
+              msg.includes("archetypal")
+            )) ||
+            false;
+          const needsRegeneration =
+            storedLanguage !== userLanguage || isStaleReading;
+
+          if (needsRegeneration) {
             const card = await TarotCard.findOne({ code: freeDraw.cardCode });
 
             if (card) {
@@ -577,17 +592,37 @@ export class TarotService {
         }
       }
 
-      // User can draw - select random card
-      const randomCards = await TarotCard.aggregate([{ $sample: { size: 1 } }]);
+      // User can draw - select random card, excluding the previous card to ensure variety
+      const excludeCode = freeDraw?.cardCode || null;
+      const pipeline: any[] = [];
+      if (excludeCode) {
+        pipeline.push({ $match: { code: { $ne: excludeCode } } });
+      }
+      pipeline.push({ $sample: { size: 1 } });
+      const randomCards = await TarotCard.aggregate(pipeline);
 
       if (!randomCards || randomCards.length === 0) {
-        throw new ApiError(500, "No cards available");
+        // Fallback: if exclusion yields nothing (impossible with 78 cards, but safe)
+        const fallbackCards = await TarotCard.aggregate([{ $sample: { size: 1 } }]);
+        if (!fallbackCards || fallbackCards.length === 0) {
+          throw new ApiError(500, "No cards available");
+        }
+        randomCards.push(fallbackCards[0]);
       }
 
       const card = randomCards[0];
+
+      // Free card gets a localized "Card of the Day" position
+      const freeCardPosition =
+        userLanguage === "German"
+          ? "Tageskarte"
+          : userLanguage === "Slovenian"
+            ? "Karta dneva"
+            : "Card of the Day";
+
       const cardReading = await this.generateDynamicReading(
         card,
-        undefined,
+        freeCardPosition,
         userLanguage,
       );
 
@@ -661,12 +696,13 @@ export class TarotService {
       // Determine number of cards based on spread type
       const cardCount = this.getCardCountForSpread(spreadType);
 
-      // Draw random cards
-      const randomCards = await TarotCard.aggregate([
-        { $sample: { size: cardCount } },
-      ]);
+      // Draw unique random cards using Fisher-Yates shuffle
+      // MongoDB $sample can return duplicates when size < 5% of collection
+      const allCards = await TarotCard.find({}).lean();
+      const shuffled = this.shuffleArray([...allCards]);
+      const randomCards = shuffled.slice(0, cardCount);
 
-      if (!randomCards || randomCards.length < cardCount) {
+      if (randomCards.length < cardCount) {
         throw new ApiError(500, "Not enough cards available");
       }
 
@@ -746,6 +782,18 @@ export class TarotService {
     } catch (error) {
       throw error;
     }
+  }
+
+  /**
+   * Fisher-Yates shuffle — guarantees every element is equally likely in every position
+   * and all elements are unique (no duplicates possible)
+   */
+  private static shuffleArray<T>(arr: T[]): T[] {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
   }
 
   /**
@@ -1144,7 +1192,7 @@ Content Rules:
   ): string[] {
     const cleaned = (rawThemes || [])
       .map((theme) => String(theme || "").trim())
-      .filter((theme) => theme.length >= 8)
+      .filter((theme) => theme.length >= 3)
       .slice(0, 5);
 
     const unique: string[] = [];
@@ -1415,49 +1463,38 @@ Context:
   }
 
   /**
-   * Generate dynamic reading based on card, user, and context
+   * Generate dynamic reading based on card, user, and context.
+   * Uses buildLocalizedReading() directly for all languages to ensure
+   * card-specific content and native-language output without AI translation.
    */
   private static async generateDynamicReading(
     card: any,
     position?: string,
     language: SupportedLanguage = "English",
   ): Promise<ICardReading> {
-    const personalMessage = this.adaptReadingToContext(
-      card,
-      position,
-      "personal",
+    const coreMeaning = card?.coreMeaning || "this card's energy";
+    const keyThemes = this.ensureKeyThemes(
+      card.keyThemes || [],
+      card.name,
+      language,
     );
-    const energeticInsight = this.adaptReadingToContext(
-      card,
-      position,
-      "insight",
-    );
-    const actionGuidance = this.adaptReadingToContext(card, position, "action");
-    const hiddenPattern = this.adaptReadingToContext(card, position, "pattern");
 
-    const englishReading: ICardReading = {
-      cardCode: card.code,
-      cardName: card.name,
-      position,
-      personalMessage,
-      energeticInsight,
-      actionGuidance,
-      hiddenPattern,
-      keyThemes: this.ensureKeyThemes(
-        card.keyThemes || [],
-        card.name,
-        "English",
-      ),
-    };
-
+    // For English: use full card-specific text from adaptReadingToContext
+    // For non-English: use translated card name to avoid embedding English sentences
+    let baseMessage: string;
     if (language === "English") {
-      return englishReading;
+      baseMessage = this.adaptReadingToContext(card, position, "personal");
+    } else {
+      baseMessage = this.translateCardName(card.name, language);
     }
 
-    return this.localizeReadingWithAI(
-      englishReading,
+    return this.buildLocalizedReading(
+      card,
+      position,
+      baseMessage,
+      coreMeaning,
+      keyThemes,
       language,
-      englishReading.keyThemes || [],
     );
   }
 
@@ -1729,7 +1766,8 @@ Context:
     keyThemes: string[],
     language: SupportedLanguage,
   ): ICardReading {
-    const themeList = this.formatThemeList(keyThemes, language);
+    const localizedThemes = language === "English" ? keyThemes : this.translateThemes(keyThemes, language);
+    const themeList = this.formatThemeList(localizedThemes, language);
     let personalMessage = "";
     let energeticInsight = "";
     let actionGuidance = "";
@@ -1740,30 +1778,30 @@ Context:
         personalMessage = this.pickVariant(
           position
             ? [
-                `${position}: ${baseMessage} ${coreMeaning} manifestieren sich in diesem Bereich.`,
-                `${position}: ${baseMessage} In diesem Bereich wirkt jetzt besonders ${coreMeaning}.`,
-                `${position}: ${baseMessage} Die Energien von ${coreMeaning} entfalten sich hier deutlich.`,
+                `${position}: Die Karte ${baseMessage} öffnet in diesem Bereich eine tiefe Strömung, die dich einlädt, aufmerksam hinzuspüren und bewusst zu handeln.`,
+                `${position}: ${baseMessage} bringt hier eine Energie ins Spiel, die dich herausfordert, ehrlich mit dir selbst zu sein und neue Wege zu erkunden.`,
+                `${position}: Die Botschaft von ${baseMessage} manifestiert sich in diesem Lebensbereich mit besonderer Deutlichkeit und ruft dich zur Aktion.`,
               ]
             : [
-                `${baseMessage} In deiner aktuellen Situation zeigt dies, dass ${coreMeaning} Gestalt annimmt.`,
-                `${baseMessage} Gerade jetzt kündigt sich ${coreMeaning} in deinem Leben an.`,
-                `${baseMessage} Im Moment deutet alles darauf hin, dass ${coreMeaning} an Kraft gewinnt.`,
+                `Die Karte ${baseMessage} spricht in deine aktuelle Situation hinein und zeigt eine Dynamik, die gerade an Kraft gewinnt.`,
+                `${baseMessage} ist in deinem Leben jetzt aktiv und bringt eine Einladung, dich der eigenen Wahrheit zu stellen.`,
+                `Im Moment wirkt die Energie von ${baseMessage} als leise, aber bestimmte Führung durch deine aktuellen Umstände.`,
               ],
         );
         energeticInsight = this.pickVariant([
-          `Das tiefere Muster hier zeigt, dass ${coreMeaning}. Dies ist deine Einladung, diese Wahrheit jetzt zu erkennen.`,
-          `Unter der Oberfläche wirkt ${coreMeaning}. Jetzt ist der Moment, dieses Muster bewusst wahrzunehmen.`,
-          `Energetisch betrachtet weist alles auf ${coreMeaning} hin. Erkenne, was sich dir gerade offenbart.`,
+          `Das tiefere Muster zeigt, dass ${baseMessage} dich auffordert, unter die Oberfläche zu blicken und das Wesentliche zu erkennen.`,
+          `Unter der Oberfläche arbeitet die Energie von ${baseMessage} an einer Wahrheit, die bereit ist, ans Licht zu kommen.`,
+          `Energetisch betrachtet offenbart ${baseMessage} verborgene Kräfte, die deine Situation stärker beeinflussen als sichtbar.`,
         ]);
         actionGuidance = this.pickVariant([
-          `Richte deine nächsten Schritte danach aus, dass ${baseMessage.toLowerCase()}. Diese Energie lädt dich ein, dich auf ${coreMeaning} einzulassen.`,
-          `Handle so, dass ${baseMessage.toLowerCase()}. Lass dich dabei von ${coreMeaning} führen.`,
-          `Für den nächsten Schritt hilft es, wenn du ${baseMessage.toLowerCase()}. Vertraue dabei auf ${coreMeaning}.`,
+          `Richte deine nächsten Schritte an der Botschaft von ${baseMessage} aus. Diese Energie lädt dich ein, dich auf ${themeList || "innere Klarheit"} einzulassen.`,
+          `Handle im Einklang mit ${baseMessage}. Lass dich dabei von den Themen ${themeList || "Wachstum und Wandel"} leiten.`,
+          `Für den nächsten Schritt vertraue auf ${baseMessage} und fokussiere dich auf ${themeList || "das, was jetzt wichtig ist"}.`,
         ]);
         hiddenPattern = this.pickVariant([
-          `Jenseits des Offensichtlichen wirkt ${coreMeaning} als unsichtbare Strömung. Dies anzuerkennen beschleunigt dein Wachstum.`,
-          `Hinter den sichtbaren Ereignissen arbeitet ${coreMeaning} im Verborgenen. Wenn du das erkennst, öffnet sich Entwicklung.`,
-          `Im Hintergrund webt ${coreMeaning} ein stilles Muster. Dieses Bewusstsein bringt dich schneller voran.`,
+          `Jenseits des Offensichtlichen wirkt ${baseMessage} als unsichtbare Strömung. Dies anzuerkennen beschleunigt dein Wachstum.`,
+          `Hinter den sichtbaren Ereignissen arbeitet die Energie von ${baseMessage} im Verborgenen an ${themeList || "einem tieferen Wandel"}.`,
+          `Im Hintergrund webt ${baseMessage} ein stilles Muster. Dieses Bewusstsein bringt dich schneller voran.`,
         ]);
         break;
 
@@ -1771,30 +1809,30 @@ Context:
         personalMessage = this.pickVariant(
           position
             ? [
-                `${position}: ${baseMessage} V tej sferi se zdaj jasno odpira tema »${coreMeaning}«.`,
-                `${position}: ${baseMessage} Ta položaj osvetljuje energijo »${coreMeaning}« in njen vpliv nate.`,
-                `${position}: ${baseMessage} Tukaj se najmočneje pokaže sporočilo »${coreMeaning}«.`,
+                `${position}: Karta ${baseMessage} odpira v tej sferi globok tok energije, ki te vabi k pozornemu opazovanju in zavestnemu delovanju.`,
+                `${position}: ${baseMessage} prinaša v ta položaj energijo, ki te izziva, da se soočiš s svojo resnico in odpreš nove poti.`,
+                `${position}: Sporočilo karte ${baseMessage} se tukaj kaže z izjemno jasnostjo in te kliče k dejanju.`,
               ]
             : [
-                `${baseMessage} V tvoji trenutni situaciji se kot osrednja nit kaže »${coreMeaning}«.`,
-                `${baseMessage} Prav zdaj v tvoje življenje vstopa energija »${coreMeaning}« z večjo močjo.`,
-                `${baseMessage} Ta trenutek potrjuje, da se proces »${coreMeaning}« jasno razvija.`,
+                `Karta ${baseMessage} govori v tvojo trenutno situacijo in razkriva dinamiko, ki zdaj pridobiva na moči.`,
+                `${baseMessage} je v tvojem življenju zdaj aktivna in prinaša povabilo, da se soočiš z lastno notranjostjo.`,
+                `V tem trenutku deluje energija karte ${baseMessage} kot tiha, a odločna vodnica skozi tvoje okoliščine.`,
               ],
         );
         energeticInsight = this.pickVariant([
-          `Globlji vzorec tukaj razkriva energijo »${coreMeaning}«. To je povabilo, da prepoznaš, kaj je resnično pripravljeno na premik.`,
-          `Pod površjem deluje tema »${coreMeaning}«, ki usmerja dogodke bolj, kot je videti na prvi pogled.`,
-          `Energijsko ozadje kaže na »${coreMeaning}«; ko to jasno prepoznaš, dobiš več notranje jasnosti in moči.`,
+          `Globlji vzorec razkriva, da te ${baseMessage} poziva, da pogledaš pod površje in prepoznaš bistveno.`,
+          `Pod površjem deluje energija karte ${baseMessage}, ki usmerja dogodke bolj, kot je videti na prvi pogled.`,
+          `Energijsko ozadje kaže, da ${baseMessage} odkriva skrite sile, ki vplivajo na tvojo situacijo močneje, kot se zdi.`,
         ]);
         actionGuidance = this.pickVariant([
-          `Naslednji korak uskladi s sporočilom karte: ${baseMessage.toLowerCase()} Pri odločitvah se opiraj na energijo »${coreMeaning}«.`,
-          `Deluj mirno in odločno: ${baseMessage.toLowerCase()} Naj te pri tem vodi tema »${coreMeaning}«.`,
-          `Za najboljši napredek ostani zvest_a sporočilu »${coreMeaning}« in ga pretvori v konkreten, vsakodneven korak.`,
+          `Naslednji korak uskladi s sporočilom karte ${baseMessage}. Pri odločitvah se opiraj na energijo tem ${themeList || "notranje jasnosti"}.`,
+          `Deluj mirno in odločno v skladu s karto ${baseMessage}. Naj te pri tem vodijo teme ${themeList || "rasti in spremembe"}.`,
+          `Za najboljši napredek ostani zvest/a sporočilu karte ${baseMessage} in ga pretvori v konkreten, vsakodneven korak.`,
         ]);
         hiddenPattern = this.pickVariant([
-          `Onkraj očitnega deluje neviden tok »${coreMeaning}«; ko ga ozavestiš, se odpre hitrejši napredek.`,
-          `Za vidnimi dogodki se tiho plete vzorec »${coreMeaning}«, ki povezuje tvoje odločitve z dolgoročnim izidom.`,
-          `V ozadju se gradi subtilna dinamika »${coreMeaning}«; zavedanje tega ti pomaga delovati bolj modro in pravočasno.`,
+          `Onkraj očitnega deluje neviden tok karte ${baseMessage}; ko ga ozavestiš, se odpre hitrejši napredek.`,
+          `Za vidnimi dogodki se tiho plete vzorec karte ${baseMessage}, ki povezuje tvoje odločitve z dolgoročnim izidom.`,
+          `V ozadju se gradi subtilna dinamika ${baseMessage}, povezana s temami ${themeList || "globoke preobrazbe"}; zavedanje tega ti pomaga delovati bolj modro.`,
         ]);
         break;
 
@@ -1850,7 +1888,7 @@ Context:
       energeticInsight,
       actionGuidance,
       hiddenPattern,
-      keyThemes,
+      keyThemes: localizedThemes,
     } as ICardReading;
   }
 
@@ -1858,6 +1896,210 @@ Context:
     return (
       variants[Math.floor(Math.random() * variants.length)] || variants[0] || ""
     );
+  }
+
+  /**
+   * Translate theme keywords to Slovenian or German
+   */
+  private static translateThemes(
+    themes: string[],
+    language: SupportedLanguage,
+  ): string[] {
+    const themeTranslations: Record<string, Record<string, string>> = {
+      // A
+      Abundance: { German: "Fülle", Slovenian: "Izobilje" },
+      Achievement: { German: "Erfolg", Slovenian: "Dosežek" },
+      Action: { German: "Aktion", Slovenian: "Dejanje" },
+      Adaptation: { German: "Anpassung", Slovenian: "Prilagoditev" },
+      Addiction: { German: "Abhängigkeit", Slovenian: "Zasvojenost" },
+      Adventure: { German: "Abenteuer", Slovenian: "Pustolovščina" },
+      Alignment: { German: "Ausrichtung", Slovenian: "Usklajenost" },
+      Anxiety: { German: "Angst", Slovenian: "Tesnoba" },
+      Assessment: { German: "Bewertung", Slovenian: "Ocena" },
+      Authority: { German: "Autorität", Slovenian: "Avtoriteta" },
+      Avoidance: { German: "Vermeidung", Slovenian: "Izogibanje" },
+      Awareness: { German: "Bewusstsein", Slovenian: "Zavedanje" },
+      // B
+      Balance: { German: "Gleichgewicht", Slovenian: "Ravnovesje" },
+      Bondage: { German: "Bindung", Slovenian: "Suženjstvo" },
+      Breakthrough: { German: "Durchbruch", Slovenian: "Preboj" },
+      Building: { German: "Aufbau", Slovenian: "Gradnja" },
+      // C
+      "Calm power": { German: "Ruhige Kraft", Slovenian: "Mirna moč" },
+      Care: { German: "Fürsorge", Slovenian: "Skrb" },
+      Celebration: { German: "Feier", Slovenian: "Praznovanje" },
+      Change: { German: "Wandel", Slovenian: "Sprememba" },
+      Charisma: { German: "Charisma", Slovenian: "Karizma" },
+      Charity: { German: "Wohltätigkeit", Slovenian: "Dobrodelnost" },
+      Choice: { German: "Wahl", Slovenian: "Izbira" },
+      Clarity: { German: "Klarheit", Slovenian: "Jasnost" },
+      Cleverness: { German: "Klugheit", Slovenian: "Bistrost" },
+      Collaboration: { German: "Zusammenarbeit", Slovenian: "Sodelovanje" },
+      Completion: { German: "Vollendung", Slovenian: "Dokončanje" },
+      Confidence: { German: "Selbstvertrauen", Slovenian: "Samozavest" },
+      Connection: { German: "Verbindung", Slovenian: "Povezava" },
+      Control: { German: "Kontrolle", Slovenian: "Nadzor" },
+      Courage: { German: "Mut", Slovenian: "Pogum" },
+      Craft: { German: "Handwerk", Slovenian: "Obrt" },
+      Creation: { German: "Schöpfung", Slovenian: "Ustvarjanje" },
+      Cunning: { German: "List", Slovenian: "Zvitost" },
+      Curiosity: { German: "Neugier", Slovenian: "Radovednost" },
+      Cycle: { German: "Zyklus", Slovenian: "Krog" },
+      // D
+      Deception: { German: "Täuschung", Slovenian: "Prevara" },
+      "Decisive action": { German: "Entschlossenes Handeln", Slovenian: "Odločno dejanje" },
+      Dedication: { German: "Hingabe", Slovenian: "Predanost" },
+      Despair: { German: "Verzweiflung", Slovenian: "Obup" },
+      Destiny: { German: "Schicksal", Slovenian: "Usoda" },
+      Diligence: { German: "Fleiß", Slovenian: "Marljivost" },
+      Dreams: { German: "Träume", Slovenian: "Sanje" },
+      Duality: { German: "Dualität", Slovenian: "Dvojnost" },
+      // E
+      Emotion: { German: "Gefühl", Slovenian: "Čustvo" },
+      "Emotional mastery": { German: "Emotionale Meisterschaft", Slovenian: "Čustvena obvladanost" },
+      Ending: { German: "Ende", Slovenian: "Konec" },
+      Energy: { German: "Energie", Slovenian: "Energija" },
+      Enterprise: { German: "Unternehmung", Slovenian: "Podjetnost" },
+      Escape: { German: "Flucht", Slovenian: "Pobeg" },
+      Expansion: { German: "Ausdehnung", Slovenian: "Širitev" },
+      Exploration: { German: "Erkundung", Slovenian: "Raziskovanje" },
+      // F
+      Fairness: { German: "Gerechtigkeit", Slovenian: "Pravičnost" },
+      Family: { German: "Familie", Slovenian: "Družina" },
+      Fear: { German: "Furcht", Slovenian: "Strah" },
+      Fertility: { German: "Fruchtbarkeit", Slovenian: "Plodnost" },
+      Flexibility: { German: "Flexibilität", Slovenian: "Prilagodljivost" },
+      "Focus shift": { German: "Fokuswechsel", Slovenian: "Premik fokusa" },
+      Friendship: { German: "Freundschaft", Slovenian: "Prijateljstvo" },
+      Fruition: { German: "Verwirklichung", Slovenian: "Uresničenje" },
+      // G
+      Gathering: { German: "Sammlung", Slovenian: "Zbiranje" },
+      Generosity: { German: "Großzügigkeit", Slovenian: "Radodarnost" },
+      Gift: { German: "Gabe", Slovenian: "Dar" },
+      Grief: { German: "Trauer", Slovenian: "Žalost" },
+      Growth: { German: "Wachstum", Slovenian: "Rast" },
+      Guidance: { German: "Führung", Slovenian: "Vodstvo" },
+      // H
+      Harmony: { German: "Harmonie", Slovenian: "Harmonija" },
+      Healing: { German: "Heilung", Slovenian: "Zdravljenje" },
+      "Heavy lifting": { German: "Schwere Arbeit", Slovenian: "Težko breme" },
+      "Hidden truth": { German: "Verborgene Wahrheit", Slovenian: "Skrita resnica" },
+      "Higher principles": { German: "Höhere Prinzipien", Slovenian: "Višja načela" },
+      Hope: { German: "Hoffnung", Slovenian: "Upanje" },
+      // I
+      Illusion: { German: "Illusion", Slovenian: "Iluzija" },
+      Imagination: { German: "Fantasie", Slovenian: "Domišljija" },
+      Independence: { German: "Unabhängigkeit", Slovenian: "Neodvisnost" },
+      Inheritance: { German: "Erbe", Slovenian: "Dediščina" },
+      Insight: { German: "Einsicht", Slovenian: "Vpogled" },
+      Inspiration: { German: "Inspiration", Slovenian: "Navdih" },
+      Integration: { German: "Integration", Slovenian: "Integracija" },
+      Intellect: { German: "Verstand", Slovenian: "Razum" },
+      Intuition: { German: "Intuition", Slovenian: "Intuicija" },
+      Investment: { German: "Investition", Slovenian: "Naložba" },
+      // J
+      Joy: { German: "Freude", Slovenian: "Veselje" },
+      Juggling: { German: "Jonglieren", Slovenian: "Žongliranje" },
+      Justice: { German: "Gerechtigkeit", Slovenian: "Pravica" },
+      // L
+      Leadership: { German: "Führung", Slovenian: "Vodenje" },
+      Learning: { German: "Lernen", Slovenian: "Učenje" },
+      Legacy: { German: "Vermächtnis", Slovenian: "Zapuščina" },
+      "Letting go": { German: "Loslassen", Slovenian: "Izpuščanje" },
+      Logic: { German: "Logik", Slovenian: "Logika" },
+      Loss: { German: "Verlust", Slovenian: "Izguba" },
+      Luck: { German: "Glück", Slovenian: "Sreča" },
+      Luxury: { German: "Luxus", Slovenian: "Razkošje" },
+      // M
+      Magnetism: { German: "Anziehung", Slovenian: "Magnetizem" },
+      Manifestation: { German: "Manifestation", Slovenian: "Manifestacija" },
+      Mastery: { German: "Meisterschaft", Slovenian: "Mojstrstvo" },
+      Materialism: { German: "Materialismus", Slovenian: "Materializem" },
+      "Mental edge": { German: "Mentale Schärfe", Slovenian: "Miselna ostrina" },
+      Momentum: { German: "Schwung", Slovenian: "Zagon" },
+      Movement: { German: "Bewegung", Slovenian: "Gibanje" },
+      "Moving forward": { German: "Vorwärtsbewegung", Slovenian: "Napredovanje" },
+      Mystery: { German: "Mysterium", Slovenian: "Skrivnost" },
+      // N
+      "New approach": { German: "Neuer Ansatz", Slovenian: "Nov pristop" },
+      "New love": { German: "Neue Liebe", Slovenian: "Nova ljubezen" },
+      "New vision": { German: "Neue Vision", Slovenian: "Nova vizija" },
+      Nightmare: { German: "Alptraum", Slovenian: "Nočna mora" },
+      Nurture: { German: "Pflege", Slovenian: "Nega" },
+      // O
+      Options: { German: "Optionen", Slovenian: "Možnosti" },
+      Order: { German: "Ordnung", Slovenian: "Red" },
+      Overload: { German: "Überlastung", Slovenian: "Preobremenitev" },
+      Overthinking: { German: "Überdenken", Slovenian: "Pretirano razmišljanje" },
+      // P
+      Partnership: { German: "Partnerschaft", Slovenian: "Partnerstvo" },
+      Passion: { German: "Leidenschaft", Slovenian: "Strast" },
+      Patience: { German: "Geduld", Slovenian: "Potrpežljivost" },
+      Pause: { German: "Pause", Slovenian: "Premor" },
+      Potential: { German: "Potenzial", Slovenian: "Potencial" },
+      Praise: { German: "Lob", Slovenian: "Pohvala" },
+      Progress: { German: "Fortschritt", Slovenian: "Napredek" },
+      Projection: { German: "Projektion", Slovenian: "Projekcija" },
+      Prosperity: { German: "Wohlstand", Slovenian: "Blaginja" },
+      "Pure feeling": { German: "Reines Gefühl", Slovenian: "Čisto čustvo" },
+      // R
+      "Rapid alignment": { German: "Schnelle Ausrichtung", Slovenian: "Hitra uskladitev" },
+      Rebirth: { German: "Wiedergeburt", Slovenian: "Preporod" },
+      Reciprocity: { German: "Gegenseitigkeit", Slovenian: "Vzajemnost" },
+      Recognition: { German: "Anerkennung", Slovenian: "Priznanje" },
+      Reflection: { German: "Reflexion", Slovenian: "Razmislek" },
+      Release: { German: "Loslassen", Slovenian: "Sprostitev" },
+      Relief: { German: "Erleichterung", Slovenian: "Olajšanje" },
+      Renewal: { German: "Erneuerung", Slovenian: "Prenova" },
+      Resilience: { German: "Widerstandskraft", Slovenian: "Odpornost" },
+      Responsibility: { German: "Verantwortung", Slovenian: "Odgovornost" },
+      Results: { German: "Ergebnisse", Slovenian: "Rezultati" },
+      // S
+      Searching: { German: "Suche", Slovenian: "Iskanje" },
+      Shadow: { German: "Schatten", Slovenian: "Senca" },
+      Sharing: { German: "Teilen", Slovenian: "Deljenje" },
+      Shift: { German: "Wandel", Slovenian: "Premik" },
+      Silence: { German: "Stille", Slovenian: "Tišina" },
+      Skill: { German: "Fähigkeit", Slovenian: "Veščina" },
+      Solitude: { German: "Einsamkeit", Slovenian: "Samota" },
+      Speed: { German: "Geschwindigkeit", Slovenian: "Hitrost" },
+      Stability: { German: "Stabilität", Slovenian: "Stabilnost" },
+      Strategy: { German: "Strategie", Slovenian: "Strategija" },
+      Study: { German: "Studium", Slovenian: "Študij" },
+      "Subconscious awareness": { German: "Unterbewusstes Bewusstsein", Slovenian: "Podzavestno zavedanje" },
+      Success: { German: "Erfolg", Slovenian: "Uspeh" },
+      Surrender: { German: "Hingabe", Slovenian: "Predaja" },
+      Suspension: { German: "Aufhebung", Slovenian: "Prekinitev" },
+      Swiftness: { German: "Schnelligkeit", Slovenian: "Hitrost" },
+      "System values": { German: "Systemwerte", Slovenian: "Sistemske vrednote" },
+      // T
+      Teaching: { German: "Lehre", Slovenian: "Poučevanje" },
+      Teamwork: { German: "Teamarbeit", Slovenian: "Skupinsko delo" },
+      Tradition: { German: "Tradition", Slovenian: "Tradicija" },
+      Transition: { German: "Übergang", Slovenian: "Prehod" },
+      Travel: { German: "Reise", Slovenian: "Potovanje" },
+      Truth: { German: "Wahrheit", Slovenian: "Resnica" },
+      "Turning point": { German: "Wendepunkt", Slovenian: "Prelomnica" },
+      // U
+      "Ultimate joy": { German: "Höchste Freude", Slovenian: "Največje veselje" },
+      Union: { German: "Vereinigung", Slovenian: "Združitev" },
+      // V
+      Victory: { German: "Sieg", Slovenian: "Zmaga" },
+      Vision: { German: "Vision", Slovenian: "Vizija" },
+      Vitality: { German: "Vitalität", Slovenian: "Vitalnost" },
+      // W
+      Warmth: { German: "Wärme", Slovenian: "Toplina" },
+      Wholeness: { German: "Ganzheit", Slovenian: "Celovitost" },
+      Wisdom: { German: "Weisheit", Slovenian: "Modrost" },
+      Wonder: { German: "Staunen", Slovenian: "Čudenje" },
+      // Y
+      Youth: { German: "Jugend", Slovenian: "Mladost" },
+    };
+
+    return themes.map((theme) => {
+      const translation = themeTranslations[theme]?.[language];
+      return translation || theme;
+    });
   }
 
   private static formatThemeList(
@@ -1911,7 +2153,8 @@ Context:
   }
 
   /**
-   * Adapt reading based on card meaning, user context, and reading type
+   * Adapt reading based on card's actual meaning, themes, archetype, and symbolism.
+   * Each card produces unique, specific content based on its database fields.
    */
   private static adaptReadingToContext(
     card: any,
@@ -1919,42 +2162,46 @@ Context:
     readingType: string = "personal",
   ): string {
     const cardName = card?.name || "this card";
-    const energy = `the archetypal energy of ${cardName}`;
+    const coreMeaning = card?.coreMeaning || "a powerful shift";
+    const guidance = card?.foundationalGuidance || "Trust the process.";
+    const archetype = card?.archetypeEnergy || "a transformative force";
+    const themes = (card?.keyThemes || []).slice(0, 3).join(", ") || "growth and change";
+    const symbols = (card?.symbolism || []).slice(0, 2).join(" and ") || "hidden signs";
 
-    // Multiple variations for each reading type to prevent templates
+    // Card-specific variations for each reading type
     const variations: Record<string, string[]> = {
       personal: [
-        `In your current situation, ${energy} is becoming active and shaping the emotional tone of this phase.`,
-        `You are being called to meet ${energy} as it awakens within your inner landscape.`,
-        `The presence of ${energy} is now undeniable in how your life is unfolding.`,
-        `What you are experiencing reflects ${energy} working through your consciousness.`,
-        `${energy} is the invisible conductor of your current circumstances.`,
+        `${cardName} speaks of ${coreMeaning.toLowerCase()}. This energy is now active around you, reshaping the emotional tone of this moment.`,
+        `The arrival of ${cardName} brings ${coreMeaning.toLowerCase()} directly into your life. ${guidance}`,
+        `You are at the threshold of ${coreMeaning.toLowerCase()}. ${archetype} is awakening within your inner world, carrying themes of ${themes}.`,
+        `What you sense around you reflects ${coreMeaning.toLowerCase()}. The symbols of ${symbols} confirm that ${cardName} is guiding this phase.`,
+        `${archetype} now flows through your circumstances. ${cardName} signals ${coreMeaning.toLowerCase()}, inviting you to respond with awareness.`,
       ],
       insight: [
-        `At a deeper level, ${energy} reveals what is driving events beneath the surface and invites conscious awareness.`,
-        `The profound truth whispered by ${energy} is that transformation happens through surrender to necessity.`,
-        `Beyond the obvious, ${energy} speaks of forces gathering in the unseen realms.`,
-        `The secret layer of meaning holds that ${energy} is preparing you for something imminent.`,
-        `Intuitively, ${energy} communicates that you possess more power than you realize.`,
+        `At a deeper level, ${cardName} reveals that ${coreMeaning.toLowerCase()} is the true force behind current events. The themes of ${themes} hold the key.`,
+        `Beneath the surface, ${archetype.toLowerCase()} is at work. ${cardName} whispers that the real movement is ${coreMeaning.toLowerCase()}.`,
+        `The hidden truth of ${cardName}: ${coreMeaning.toLowerCase()}. Through ${symbols}, the universe confirms what your intuition already senses.`,
+        `Beyond the obvious, ${cardName} illuminates ${coreMeaning.toLowerCase()}. ${guidance} The deeper pattern points to ${themes}.`,
+        `${cardName} as ${archetype.toLowerCase()} communicates that ${coreMeaning.toLowerCase()} is preparing you for what comes next.`,
       ],
       action: [
-        `Align your next steps with ${energy}, choosing clear and grounded action over impulsive reactions.`,
-        `The guidance is to embody ${energy} through deliberate, conscious choices moving forward.`,
-        `Let ${energy} inform your decisions: move with intention, not habit or fear.`,
-        `Your path forward requires honoring ${energy} by acting from your deepest truth.`,
-        `Channel ${energy} into concrete steps that reflect who you are becoming.`,
+        `${guidance} ${cardName} calls you to embody ${coreMeaning.toLowerCase()} through deliberate, grounded steps.`,
+        `Let ${cardName} guide your next move: align with ${coreMeaning.toLowerCase()} and channel the energy of ${themes} into action.`,
+        `Your path forward is illuminated by ${cardName}. ${guidance} Move with the confidence of ${archetype.toLowerCase()}.`,
+        `Act from the truth of ${cardName}: ${coreMeaning.toLowerCase()}. Focus on ${themes} as your compass for the next step.`,
+        `Channel the message of ${cardName} into concrete steps. ${guidance} The symbols of ${symbols} point toward clear action.`,
       ],
       pattern: [
-        `Beyond what meets the eye, ${energy} operates as an invisible current; naming it clearly accelerates your growth.`,
-        `The recurring cycle at work here is ${energy} teaching you about yourself through repetition.`,
-        `There exists a pattern—${energy}—that has shaped your choices more than you know.`,
-        `The underlying architecture of your situation is woven from ${energy}.`,
-        `Notice how ${energy} keeps circling back; this is your soul's curriculum.`,
+        `Beyond what meets the eye, ${cardName} reveals an invisible current of ${coreMeaning.toLowerCase()}. The recurring themes of ${themes} are your soul's curriculum.`,
+        `There exists a pattern woven by ${cardName}: ${coreMeaning.toLowerCase()}. ${archetype} has shaped your choices more than you realize.`,
+        `The hidden architecture of your situation is built from ${coreMeaning.toLowerCase()}. ${cardName} through ${symbols} shows this thread clearly.`,
+        `Notice how ${coreMeaning.toLowerCase()} keeps circling back through ${cardName}. ${guidance} This is where ${themes} converge.`,
+        `${archetype} operates as an unseen force through ${cardName}. Naming ${coreMeaning.toLowerCase()} clearly accelerates your growth.`,
       ],
     };
 
     const typeVariations = variations[readingType] || [
-      `The message of ${cardName} is active in your current cycle.`,
+      `The message of ${cardName} is: ${coreMeaning.toLowerCase()}. ${guidance}`,
     ];
 
     let adapted =
@@ -1962,9 +2209,9 @@ Context:
 
     if (position && readingType === "personal") {
       const positionVariations = [
-        `${position}: ${energy} is manifesting clearly in this area of your life.`,
-        `In the context of ${position}, ${energy} shapes your experience directly.`,
-        `${position} reveals itself through ${energy}, which is now active here.`,
+        `${position}: ${cardName} brings ${coreMeaning.toLowerCase()} into this area. ${guidance}`,
+        `In the context of ${position}, ${cardName} reveals ${coreMeaning.toLowerCase()}. ${archetype} is shaping your experience here.`,
+        `${position} is illuminated by ${cardName}: ${coreMeaning.toLowerCase()}. The themes of ${themes} are especially active in this domain.`,
       ];
       adapted =
         positionVariations[
