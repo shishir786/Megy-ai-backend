@@ -22,6 +22,7 @@ import { rateLimit } from "express-rate-limit";
 import { PaymentController } from "./payments/payment.controller.js";
 import horoscopeRouter from "./horoscope/index.js";
 import tarotRouter from "./tarot/index.js";
+import oracleRouter from "./oracle/index.js";
 
 // Helper function to convert time strings to milliseconds
 const parseTimeToMs = (timeStr: string): number => {
@@ -65,7 +66,7 @@ app.post(
   PaymentController.handleWebhook,
 );
 
-app.use(express.json({ limit: "16kb" }));
+app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(express.static("public"));
 
@@ -116,6 +117,7 @@ app.use(`${prefix}/wishlist`, wishlistRoutes);
 app.use(`${prefix}/pet-scanner`, petScannerRouter);
 app.use(`${prefix}/horoscope`, horoscopeRouter);
 app.use(`${prefix}/tarot`, tarotRouter);
+app.use(`${prefix}/oracle`, oracleRouter);
 
 // Global error handler - MUST be after all routes
 app.use(globalErrorHandler);

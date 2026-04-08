@@ -25,6 +25,8 @@ declare global {
       // Payment redirect URLs
       PAYMENT_SUCCESS_URL: string;
       PAYMENT_CANCEL_URL: string;
+      // Gemini AI configuration
+      GEMINI_API_KEY?: string;
     }
   }
 }
