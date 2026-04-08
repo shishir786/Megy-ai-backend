@@ -9,6 +9,10 @@ const oracleService = new OracleService();
 /**
  * POST /api/v1/oracle/chat
  * Main Oracle Wisdom chat endpoint.
+ * Accepts multipart/form-data with:
+ *   - message (text field, required)
+ *   - image (file field, optional)
+ *   - audio (file field, optional)
  */
 export const chat = asyncHandler(async (req: Request, res: Response) => {
   const user = req.user as IUser;
@@ -16,24 +20,33 @@ export const chat = asyncHandler(async (req: Request, res: Response) => {
     throw new ApiError(401, "Unauthorized");
   }
 
-  const { message, image } = req.body;
+  const { message } = req.body;
 
   if (!message || typeof message !== "string" || message.trim().length === 0) {
     throw new ApiError(400, "Message is required");
   }
 
+  // Extract uploaded files from multer
+  const files = req.files as {
+    [fieldname: string]: Express.Multer.File[];
+  } | undefined;
+
+  const imageFile = files?.image?.[0] || null;
+  const audioFile = files?.audio?.[0] || null;
+
   const result = await oracleService.chat(
     user._id.toString(),
     message.trim(),
-    image,
+    imageFile,
+    audioFile,
   );
 
   res.status(200).json({
     success: true,
     data: {
       text: result.text,
-      audio: result.audio,
-      isSpeaking: result.audio.length > 0,
+      audio: result.audioUrl,
+      isSpeaking: result.audioUrl.length > 0,
     },
   });
 });

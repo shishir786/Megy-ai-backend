@@ -1,4 +1,7 @@
 import axios from "axios";
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import { User } from "../users/schema/user.model.js";
 import { NatalChart } from "../horoscope/schema/natal-chart.model.js";
 import { OracleChat } from "./schema/oracle-chat.model.js";
@@ -14,6 +17,9 @@ const GEMINI_TTS_URL =
 // Number of recent messages to send as context to Gemini
 const CHAT_HISTORY_LIMIT = 20;
 
+// Directory for generated oracle audio files
+const ORACLE_AUDIO_DIR = path.join(process.cwd(), "public", "oracle-audio");
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Prompt Parts (exact from spec)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -27,11 +33,10 @@ const FORMATTING_RULES = `FORMATTING RULES: You MUST respond in plain text ONLY.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Wraps raw PCM audio data (base64) in a WAV container so it's directly playable.
+ * Wraps raw PCM audio data in a WAV container so it's directly playable.
  * Gemini TTS returns 24kHz, 16-bit, mono PCM by default.
  */
-function wrapPcmInWav(pcmBase64: string): string {
-  const pcmBuffer = Buffer.from(pcmBase64, "base64");
+function buildWavBuffer(pcmBuffer: Buffer): Buffer {
   const sampleRate = 24000;
   const numChannels = 1;
   const bitsPerSample = 16;
@@ -61,8 +66,16 @@ function wrapPcmInWav(pcmBase64: string): string {
   header.write("data", 36);
   header.writeUInt32LE(dataSize, 40);
 
-  const wavBuffer = Buffer.concat([header, pcmBuffer]);
-  return wavBuffer.toString("base64");
+  return Buffer.concat([header, pcmBuffer]);
+}
+
+/**
+ * Ensure the oracle audio output directory exists.
+ */
+function ensureAudioDir(): void {
+  if (!fs.existsSync(ORACLE_AUDIO_DIR)) {
+    fs.mkdirSync(ORACLE_AUDIO_DIR, { recursive: true });
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -72,12 +85,14 @@ function wrapPcmInWav(pcmBase64: string): string {
 export class OracleService {
   /**
    * Main chat method — orchestrates the full Oracle Wisdom flow.
+   * Accepts optional multer file objects for image and audio input.
    */
   async chat(
     userId: string,
     message: string,
-    image?: string,
-  ): Promise<{ text: string; audio: string }> {
+    imageFile?: Express.Multer.File | null,
+    audioFile?: Express.Multer.File | null,
+  ): Promise<{ text: string; audioUrl: string }> {
     // 1. Fetch user profile
     const user = await User.findById(userId).select(
       "-password -refreshToken",
@@ -102,29 +117,38 @@ export class OracleService {
       user.language || "English",
     );
 
-    // 5. Call Gemini LLM (text generation)
+    // 5. Convert uploaded files to base64 for Gemini API
+    const imageBase64 = imageFile ? imageFile.buffer.toString("base64") : undefined;
+    const imageMimeType = imageFile ? imageFile.mimetype : undefined;
+    const audioBase64 = audioFile ? audioFile.buffer.toString("base64") : undefined;
+    const audioMimeType = audioFile ? audioFile.mimetype : undefined;
+
+    // 6. Call Gemini LLM (text generation)
     const textResponse = await this.callGeminiChat(
       systemPrompt,
       recentMessages,
       message,
-      image,
+      imageBase64,
+      imageMimeType,
+      audioBase64,
+      audioMimeType,
     );
 
-    // 6. Call Gemini TTS (voice generation) — non-blocking failure
-    let audioBase64 = "";
+    // 7. Call Gemini TTS (voice generation) — save as WAV file
+    let audioUrl = "";
     try {
-      audioBase64 = await this.callGeminiTTS(textResponse);
+      audioUrl = await this.callGeminiTTS(textResponse, userId);
     } catch (ttsError: any) {
       console.error("TTS generation failed (non-blocking):", ttsError.message);
     }
 
-    // 7. Save conversation to DB (upsert)
+    // 8. Save conversation to DB (upsert)
     await this.saveConversation(userId, message, textResponse);
 
-    // 8. Return response
+    // 9. Return response
     return {
       text: textResponse,
-      audio: audioBase64,
+      audioUrl,
     };
   }
 
@@ -312,12 +336,16 @@ ${userContext}`;
 
   /**
    * Calls Gemini 2.5 Flash with system instruction + chat history + new message.
+   * Supports optional image and audio as inline data parts.
    */
   async callGeminiChat(
     systemPrompt: string,
     chatHistory: Array<{ role: string; content: string }>,
     userMessage: string,
-    image?: string,
+    imageBase64?: string,
+    imageMimeType?: string,
+    audioBase64?: string,
+    audioMimeType?: string,
   ): Promise<string> {
     if (!GEMINI_API_KEY) {
       throw new Error("GEMINI_API_KEY is not configured");
@@ -337,16 +365,26 @@ ${userContext}`;
       });
     }
 
-    // Add new user message
+    // Add new user message with optional media
     const userParts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> =
       [{ text: userMessage }];
 
-    // If image is provided, add it as inline data
-    if (image) {
+    // Attach image if provided
+    if (imageBase64 && imageMimeType) {
       userParts.push({
         inlineData: {
-          mimeType: "image/jpeg",
-          data: image,
+          mimeType: imageMimeType,
+          data: imageBase64,
+        },
+      });
+    }
+
+    // Attach audio if provided
+    if (audioBase64 && audioMimeType) {
+      userParts.push({
+        inlineData: {
+          mimeType: audioMimeType,
+          data: audioBase64,
         },
       });
     }
@@ -394,9 +432,9 @@ ${userContext}`;
 
   /**
    * Calls Gemini TTS to generate speech audio from text.
-   * Returns base64-encoded WAV audio.
+   * Saves the result as a WAV file and returns the public URL path.
    */
-  async callGeminiTTS(text: string): Promise<string> {
+  async callGeminiTTS(text: string, userId: string): Promise<string> {
     if (!GEMINI_API_KEY) {
       console.error("TTS skipped: GEMINI_API_KEY is not configured");
       return "";
@@ -437,14 +475,52 @@ ${userContext}`;
         return "";
       }
 
-      // Wrap raw PCM in WAV header for direct playability
-      return wrapPcmInWav(audioBase64);
+      // Convert raw PCM base64 to WAV buffer
+      const pcmBuffer = Buffer.from(audioBase64, "base64");
+      const wavBuffer = buildWavBuffer(pcmBuffer);
+
+      // Save WAV file to public directory
+      ensureAudioDir();
+      const filename = `oracle_${userId}_${Date.now()}_${crypto.randomBytes(4).toString("hex")}.wav`;
+      const filePath = path.join(ORACLE_AUDIO_DIR, filename);
+      fs.writeFileSync(filePath, wavBuffer);
+
+      // Cleanup old audio files for this user (keep only latest 5)
+      this.cleanupOldAudioFiles(userId);
+
+      // Return the public URL path (served by express.static)
+      return `/oracle-audio/${filename}`;
     } catch (error: any) {
       console.error(
         "Gemini TTS error:",
         error?.response?.data || error.message,
       );
       return "";
+    }
+  }
+
+  /**
+   * Remove old audio files for a user to prevent disk bloat.
+   * Keeps only the 5 most recent files.
+   */
+  private cleanupOldAudioFiles(userId: string): void {
+    try {
+      if (!fs.existsSync(ORACLE_AUDIO_DIR)) return;
+
+      const userPrefix = `oracle_${userId}_`;
+      const files = fs
+        .readdirSync(ORACLE_AUDIO_DIR)
+        .filter((f) => f.startsWith(userPrefix) && f.endsWith(".wav"))
+        .sort()
+        .reverse();
+
+      // Keep latest 5, delete the rest
+      const toDelete = files.slice(5);
+      for (const file of toDelete) {
+        fs.unlinkSync(path.join(ORACLE_AUDIO_DIR, file));
+      }
+    } catch (err: any) {
+      console.error("Audio cleanup error:", err.message);
     }
   }
 

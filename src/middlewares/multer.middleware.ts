@@ -66,3 +66,35 @@ export const videoUpload = multer({
     }
   },
 });
+
+// Oracle chat upload middleware — accepts optional image and audio files
+const oracleStorage: StorageEngine = multer.memoryStorage();
+
+export const oracleUpload = multer({
+  storage: oracleStorage,
+  limits: {
+    fileSize: 25 * 1024 * 1024, // 25MB per file
+  },
+  fileFilter: function (_req: Request, file: Express.Multer.File, cb) {
+    const imageTypes = /jpeg|jpg|png|gif|bmp|webp|heic|heif/;
+    const audioTypes = /mp3|wav|ogg|m4a|aac|flac|webm|mpeg/;
+
+    const ext = path.extname(file.originalname).toLowerCase();
+
+    if (file.fieldname === "image") {
+      if (imageTypes.test(ext) || imageTypes.test(file.mimetype)) {
+        return cb(null, true);
+      }
+      return cb(new Error("Only image files are allowed for the image field!"));
+    }
+
+    if (file.fieldname === "audio") {
+      if (audioTypes.test(ext) || audioTypes.test(file.mimetype)) {
+        return cb(null, true);
+      }
+      return cb(new Error("Only audio files are allowed for the audio field!"));
+    }
+
+    cb(new Error("Unexpected file field"));
+  },
+});
