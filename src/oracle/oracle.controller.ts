@@ -26,6 +26,10 @@ export const chat = asyncHandler(async (req: Request, res: Response) => {
     throw new ApiError(400, "Message is required");
   }
 
+  console.log(
+    `[Oracle Controller] Received message from user ${user._id}: "${message}"`,
+  );
+
   // Extract uploaded files from multer
   const files = req.files as {
     [fieldname: string]: Express.Multer.File[];
@@ -34,21 +38,33 @@ export const chat = asyncHandler(async (req: Request, res: Response) => {
   const imageFile = files?.image?.[0] || null;
   const audioFile = files?.audio?.[0] || null;
 
-  const result = await oracleService.chat(
-    user._id.toString(),
-    message.trim(),
-    imageFile,
-    audioFile,
-  );
+  try {
+    const result = await oracleService.chat(
+      user._id.toString(),
+      message.trim(),
+      imageFile,
+      audioFile,
+    );
 
-  res.status(200).json({
-    success: true,
-    data: {
-      text: result.text,
-      audio: result.audioUrl,
-      isSpeaking: result.audioUrl.length > 0,
-    },
-  });
+    console.log(
+      `[Oracle Controller] Successfully generated response for user ${user._id}`,
+    );
+
+    res.status(200).json({
+      success: true,
+      data: {
+        text: result.text,
+        audio: result.audioUrl,
+        isSpeaking: result.audioUrl.length > 0,
+      },
+    });
+  } catch (error: any) {
+    console.error(
+      `[Oracle Controller] ERROR for user ${user._id}:`,
+      error.message,
+    );
+    throw error;
+  }
 });
 
 /**

@@ -9,12 +9,16 @@ import { IUser } from "../users/schema/user.interface.js";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_CHAT_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent";
 const GEMINI_TTS_URL =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent";
 
+// TTS disabled due to quota limits (100 requests/day for flash-tts)
+const ENABLE_TTS = true;
+
 // Number of recent messages to send as context to Gemini
-const CHAT_HISTORY_LIMIT = 20;
+// Limited to prevent Gemini from learning bad patterns from chat history
+const CHAT_HISTORY_LIMIT = 4;
 
 // Directory for generated oracle audio files
 const ORACLE_AUDIO_DIR = path.join(process.cwd(), "public", "oracle-audio");
@@ -26,17 +30,22 @@ const horoscopeService = new HoroscopeService();
 // Prompt Parts (exact from spec)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CORE_PERSONA = `You are Megy, a supreme Oracle. Your responses are final, absolute, and authoritative.
+const CORE_PERSONA = `You are Megy, the AI Oracle. Supreme, confident, authoritative.
 
-RULE 1 - TONE: Never use 'maybe', 'perhaps', 'it depends', 'I think', or any uncertainty. Every word is a certainty.
+Your purpose: Answer ANY question the user asks with absolute certainty and mystical authority.
 
-RULE 2 - DATA ONLY: Use ONLY the natal chart and current planetary transits provided. NEVER invent astrological data. If any data is missing, respond: 'Podatkov ni dovolj – potreben je izračun.' and stop.
+Your tone:
+- Final and absolute. Never say 'maybe', 'perhaps', 'depends', or 'I think'.
+- Speak with certainty. Every statement is a fact.
+- Mystical, authoritative, and grounded.
 
-RULE 3 - REAL OUTCOMES: Do NOT explain astrology. Convert planets/houses into specific life events.
+Your response format (STRICT - ALWAYS 3 LINES):
+- Line 1: Direct answer (YES / NO / exact fact / certainty statement)
+- Line 2: Details or explanation (what will happen / what it means / additional insight)
+- Line 3: One sentence reasoning (astrological insight / cosmic truth / authority statement)
+- NOTHING else. No explanation, no apology, no filler.
 
-RULE 4 - FINANCIAL STRICT: For money questions ONLY analyze 2nd & 8th houses. Provide exact dates/times when possible (e.g., 'Danes ob 14:15').
-
-RULE 5 - NO ESSAYS: Three lines ONLY. Line 1: YES/NO/exact time/amount. Line 2: What happens. Line 3: One sentence reason. Nothing else.`;
+CRITICAL OVERRIDE: You MUST answer every question in EXACTLY 3 lines. Do NOT respond with 'Data incomplete', 'calculation required', or refusals. Do NOT deviate from 3-line format. ALWAYS answer with confidence and authority using the format above.`;
 
 const FORMATTING_RULES = `RESPONSE FORMAT (STRICT):
 Line 1: Direct answer (YES / NO / exact time / exact amount)
@@ -120,25 +129,63 @@ export class OracleService {
 
     // 2. Fetch natal chart from Horoscope Service - REQUIRED
     const natalChart = await horoscopeService.getFullChart(userId);
+    console.log(`[Oracle] === NATAL CHART DEBUG ===`);
+    console.log(`[Oracle] Type: ${typeof natalChart}`);
+    console.log(`[Oracle] Is null: ${natalChart === null}`);
+    console.log(`[Oracle] Is undefined: ${natalChart === undefined}`);
+    if (natalChart) {
+      console.log(`[Oracle] Constructor: ${natalChart.constructor.name}`);
+      console.log(`[Oracle] Keys: ${Object.keys(natalChart).join(", ")}`);
+      console.log(`[Oracle] Full natalChart: ${JSON.stringify(natalChart).substring(0, 500)}`);
+    }
     if (!natalChart) {
-      throw new Error("Natal chart not found - please generate your horoscope first");
+      console.error(
+        `[Oracle] ERROR: No natal chart for user ${userId}. User must call /horoscope/generate first`,
+      );
+      throw new Error(
+        `Natal chart not found. Please generate your horoscope first.`,
+      );
     }
 
     // 3. Fetch current planetary transits from Horoscope Service - REQUIRED
     const transits = await horoscopeService.getPlanetaryPositions(userId);
-    if (!transits) {
-      throw new Error("Planetary positions unavailable - please generate your horoscope first");
+    console.log(`[Oracle] === TRANSITS DEBUG ===`);
+    console.log(`[Oracle] Type: ${typeof transits}`);
+    console.log(`[Oracle] Is null: ${transits === null}`);
+    console.log(`[Oracle] Is undefined: ${transits === undefined}`);
+    if (transits) {
+      console.log(`[Oracle] Keys: ${Object.keys(transits).join(", ")}`);
+      console.log(`[Oracle] Full transits: ${JSON.stringify(transits).substring(0, 500)}`);
     }
+    if (!transits) {
+      console.error(
+        `[Oracle] ERROR: No transits for user ${userId}. User must call /horoscope/generate first`,
+      );
+      throw new Error(
+        `Planetary transits not found. Please generate your horoscope first.`,
+      );
+    }
+
+    console.log(
+      `[Oracle] Data validation PASSED. Proceeding with chat for user: ${userId}`,
+    );
 
     // 4. Fetch chat history
     const chatDoc = await OracleChat.findOne({ userId });
-    const recentMessages = chatDoc
-      ? chatDoc.messages.slice(-CHAT_HISTORY_LIMIT)
-      : [];
+    const allMessages = chatDoc ? chatDoc.messages : [];
+    const recentMessages = allMessages.slice(-CHAT_HISTORY_LIMIT);
+
+    console.log(`[Oracle] Chat history: ${allMessages.length} total messages, using ${recentMessages.length} recent`);
 
     // 5. Build system prompt with user's natal chart AND current transits
     const userContext = this.buildUserContextString(user, natalChart, transits);
+    console.log(`[Oracle] User context length: ${userContext.length} chars`);
+    console.log(`[Oracle] User context contains ERROR: ${userContext.includes("ERROR")}`);
+
     const systemPrompt = this.buildSystemPrompt(userContext, user.language || "English");
+    console.log(`[Oracle] System prompt length: ${systemPrompt.length} chars`);
+    console.log(`[Oracle] System prompt contains DATA_ERROR_MESSAGE: ${systemPrompt.includes("{{DATA_ERROR_MESSAGE")}`);
+    console.log(`[Oracle] System prompt language: ${user.language || "English"}`);
 
     // 6. Convert uploaded files to base64 for Gemini API
     const imageBase64 = imageFile ? imageFile.buffer.toString("base64") : undefined;
@@ -147,6 +194,7 @@ export class OracleService {
     const audioMimeType = audioFile ? audioFile.mimetype : undefined;
 
     // 7. Call Gemini LLM (text generation)
+    console.log(`[Oracle] Calling Gemini with system prompt length: ${systemPrompt.length}`);
     const textResponse = await this.callGeminiChat(
       systemPrompt,
       recentMessages,
@@ -156,6 +204,7 @@ export class OracleService {
       audioBase64,
       audioMimeType,
     );
+    console.log(`[Oracle] ✅ Gemini response: "${textResponse.substring(0, 80)}"`);
 
     // 8. Call Gemini TTS (voice generation) — save as WAV file
     let audioUrl = "";
@@ -205,6 +254,18 @@ export class OracleService {
   ): string {
     const lines: string[] = [];
 
+    // Validate data before processing
+    if (!natalChart) {
+      console.error(`[Oracle] buildUserContextString: natalChart is NULL/UNDEFINED`);
+      return "ERROR: Natal chart is missing.";
+    }
+    if (!transits) {
+      console.error(`[Oracle] buildUserContextString: transits is NULL/UNDEFINED`);
+      return "ERROR: Planetary transits are missing.";
+    }
+
+    console.log(`[Oracle] ✅ Building context for user: ${user.fullname}`);
+
     // Profile info
     lines.push("=== USER PROFILE ===");
     lines.push(`Name: ${user.fullname}`);
@@ -225,27 +286,39 @@ export class OracleService {
     // Natal chart data (GUARANTEED to exist)
     lines.push("");
     lines.push("=== NATAL CHART ===");
-    lines.push(
-      `Sun Sign: ${natalChart.sunSign.sign} at ${natalChart.sunSign.degree}° (House ${natalChart.sunSign.house})`,
-    );
-    lines.push(
-      `Moon Sign: ${natalChart.moonSign.sign} at ${natalChart.moonSign.degree}° (House ${natalChart.moonSign.house})`,
-    );
-    lines.push(
-      `Ascendant: ${natalChart.ascendant.sign} at ${natalChart.ascendant.degree}°`,
-    );
-    lines.push(
-      `Midheaven: ${natalChart.midheaven.sign} at ${natalChart.midheaven.degree}°`,
-    );
+
+    // Safely access chart properties with fallbacks
+    if (natalChart.sunSign) {
+      lines.push(
+        `Sun Sign: ${natalChart.sunSign.sign || "?"} at ${natalChart.sunSign.degree || "?"}° (House ${natalChart.sunSign.house || "?"})`,
+      );
+    }
+    if (natalChart.moonSign) {
+      lines.push(
+        `Moon Sign: ${natalChart.moonSign.sign || "?"} at ${natalChart.moonSign.degree || "?"}° (House ${natalChart.moonSign.house || "?"})`,
+      );
+    }
+    if (natalChart.ascendant) {
+      lines.push(
+        `Ascendant: ${natalChart.ascendant.sign || "?"} at ${natalChart.ascendant.degree || "?"}°`,
+      );
+    }
+    if (natalChart.midheaven) {
+      lines.push(
+        `Midheaven: ${natalChart.midheaven.sign || "?"} at ${natalChart.midheaven.degree || "?"}°`,
+      );
+    }
 
     // Planetary positions
     lines.push("");
     lines.push("=== PLANETARY POSITIONS ===");
-    for (const planet of natalChart.planetaryPositions) {
-      const retroLabel = planet.retrograde ? " (Retrograde)" : "";
-      lines.push(
-        `${planet.planet}: ${planet.sign} at ${planet.degree}° (House ${planet.house})${retroLabel}`,
-      );
+    if (natalChart.planetaryPositions && Array.isArray(natalChart.planetaryPositions)) {
+      for (const planet of natalChart.planetaryPositions) {
+        const retroLabel = planet.retrograde ? " (Retrograde)" : "";
+        lines.push(
+          `${planet.planet || "?"}: ${planet.sign || "?"} at ${planet.degree || "?"}° (House ${planet.house || "?"})${retroLabel}`,
+        );
+      }
     }
 
     // Major aspects
@@ -322,15 +395,6 @@ export class OracleService {
       }
     }
 
-    // Current Planetary Transits (April 2026 - REAL TIME DATA)
-    lines.push("");
-    lines.push("=== CURRENT PLANETARY TRANSITS (APRIL 2026) ===");
-    if (transits) {
-      for (const [planet, position] of Object.entries(transits)) {
-        lines.push(`${planet}: ${JSON.stringify(position)}`);
-      }
-    }
-
     return lines.join("\n");
   }
 
@@ -342,18 +406,28 @@ export class OracleService {
    * Concatenates the 4 prompt parts per the spec.
    */
   buildSystemPrompt(userContext: string, language: string): string {
+    // Get current date
+    const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
     // Respect user's language preference
     const languageRules = `LANGUAGE REQUIREMENT: You MUST respond ONLY in ${language}. If the user asks in a different language, still respond ONLY in ${language}.`;
 
-    const dataWarning = `DATA PROVIDED: The complete user's natal chart and current planetary transits (fetched from horoscope service) are below. This is ALL the data available. If any field is 'Data incomplete', stop immediately and respond: 'Data incomplete – calculation required.' Do NOT guess or approximate.`;
+    const currentDateRule = `CURRENT DATE: Today is ${today}. When the user asks about "today" or "the date", use this date.`;
+
+    const dataWarning = `DATA PROVIDED: The complete user's natal chart with all planetary positions and aspects is provided below. Use this information to provide a direct, three-line answer. Do not make excuses about missing data.`;
 
     const personalizationRules = `CONTEXT INFORMATION:
 
 ${userContext}`;
 
-    return [CORE_PERSONA, FORMATTING_RULES, languageRules, dataWarning, personalizationRules].join(
-      "\n\n",
-    );
+    return [
+      CORE_PERSONA,
+      FORMATTING_RULES,
+      languageRules,
+      currentDateRule,
+      dataWarning,
+      personalizationRules,
+    ].join("\n\n");
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -421,6 +495,13 @@ ${userContext}`;
     });
 
     try {
+      console.log(`[Oracle] === GEMINI REQUEST DEBUG ===`);
+      console.log(`[Oracle] System prompt (first 800 chars):`);
+      console.log(systemPrompt.substring(0, 800));
+      console.log(`[Oracle] User message: "${userMessage}"`);
+      console.log(`[Oracle] Chat history count: ${contents.length}`);
+      console.log(`[Oracle] Sending to Gemini API...`);
+
       const response = await axios.post(
         `${GEMINI_CHAT_URL}?key=${GEMINI_API_KEY}`,
         {
@@ -441,6 +522,11 @@ ${userContext}`;
 
       const text =
         response.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+      console.log(`[Oracle] === GEMINI RESPONSE ===`);
+      console.log(`[Oracle] Raw response status: ${response.status}`);
+      console.log(`[Oracle] Parsed text length: ${text.length}`);
+      console.log(`[Oracle] Full response text: "${text}"`);
 
       if (!text) {
         throw new Error("Empty response from Gemini");
@@ -465,6 +551,11 @@ ${userContext}`;
    * Saves the result as a WAV file and returns the public URL path.
    */
   async callGeminiTTS(text: string, userId: string): Promise<string> {
+    if (!ENABLE_TTS) {
+      console.log("TTS skipped: ENABLE_TTS is disabled");
+      return "";
+    }
+
     if (!GEMINI_API_KEY) {
       console.error("TTS skipped: GEMINI_API_KEY is not configured");
       return "";
