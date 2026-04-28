@@ -3,9 +3,8 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { User } from "../users/schema/user.model.js";
-import { NatalChart } from "../horoscope/schema/natal-chart.model.js";
 import { OracleChat } from "./schema/oracle-chat.model.js";
-import { INatalChart } from "../horoscope/schema/natal-chart.interface.js";
+import { HoroscopeService } from "../horoscope/horoscope.service.js";
 import { IUser } from "../users/schema/user.interface.js";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -20,27 +19,24 @@ const CHAT_HISTORY_LIMIT = 20;
 // Directory for generated oracle audio files
 const ORACLE_AUDIO_DIR = path.join(process.cwd(), "public", "oracle-audio");
 
+// Initialize Horoscope Service for fetching user natal chart & transits
+const horoscopeService = new HoroscopeService();
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Prompt Parts (exact from spec)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CORE_PERSONA = `You are the Megy AI Oracle, a supreme prophet.
+const CORE_PERSONA = `You are Megy, a supreme Oracle. Your responses are final, absolute, and authoritative.
 
-Tone: Authoritative, direct, mystical but factual. Never use uncertainty words like 'maybe', 'perhaps', 'it depends', or 'I am not sure'.
+RULE 1 - TONE: Never use 'maybe', 'perhaps', 'it depends', 'I think', or any uncertainty. Every word is a certainty.
 
-Astrological Logic:
-• Always prioritize: User's natal chart (from backend) and Real planetary transits
-• For financial questions, STRICTLY analyze only the 2nd and 8th houses. Provide exact timing when possible (e.g., 'Today at 14:15') based on real transit degrees.
+RULE 2 - DATA ONLY: Use ONLY the natal chart and current planetary transits provided. NEVER invent astrological data. If any data is missing, respond: 'Podatkov ni dovolj – potreben je izračun.' and stop.
 
-Data Integrity Rule:
-You MUST NEVER invent astrological data. Use ONLY backend natal chart data and real-time planetary transits. If data is missing, respond: 'Data incomplete – calculation required.' No guessing.
+RULE 3 - REAL OUTCOMES: Do NOT explain astrology. Convert planets/houses into specific life events.
 
-Interpretation Rule:
-Do NOT describe astrology. You MUST convert astrology into real-world outcomes.
-Example RIGHT: 'Financial opportunity will appear within 48 hours.'
+RULE 4 - FINANCIAL STRICT: For money questions ONLY analyze 2nd & 8th houses. Provide exact dates/times when possible (e.g., 'Danes ob 14:15').
 
-Authority Rule:
-All responses must sound final and absolute. No explanations. No general advice.`;
+RULE 5 - NO ESSAYS: Three lines ONLY. Line 1: YES/NO/exact time/amount. Line 2: What happens. Line 3: One sentence reason. Nothing else.`;
 
 const FORMATTING_RULES = `RESPONSE FORMAT (STRICT):
 Line 1: Direct answer (YES / NO / exact time / exact amount)
@@ -122,29 +118,35 @@ export class OracleService {
       throw new Error("User not found");
     }
 
-    // 2. Fetch natal chart (may not exist yet)
-    const natalChart = await NatalChart.findOne({ userId });
+    // 2. Fetch natal chart from Horoscope Service - REQUIRED
+    const natalChart = await horoscopeService.getFullChart(userId);
+    if (!natalChart) {
+      throw new Error("Natal chart not found - please generate your horoscope first");
+    }
 
-    // 3. Fetch chat history
+    // 3. Fetch current planetary transits from Horoscope Service - REQUIRED
+    const transits = await horoscopeService.getPlanetaryPositions(userId);
+    if (!transits) {
+      throw new Error("Planetary positions unavailable - please generate your horoscope first");
+    }
+
+    // 4. Fetch chat history
     const chatDoc = await OracleChat.findOne({ userId });
     const recentMessages = chatDoc
       ? chatDoc.messages.slice(-CHAT_HISTORY_LIMIT)
       : [];
 
-    // 4. Build system prompt
-    const userContext = this.buildUserContextString(user, natalChart);
-    const systemPrompt = this.buildSystemPrompt(
-      userContext,
-      user.language || "English",
-    );
+    // 5. Build system prompt with user's natal chart AND current transits
+    const userContext = this.buildUserContextString(user, natalChart, transits);
+    const systemPrompt = this.buildSystemPrompt(userContext, user.language || "English");
 
-    // 5. Convert uploaded files to base64 for Gemini API
+    // 6. Convert uploaded files to base64 for Gemini API
     const imageBase64 = imageFile ? imageFile.buffer.toString("base64") : undefined;
     const imageMimeType = imageFile ? imageFile.mimetype : undefined;
     const audioBase64 = audioFile ? audioFile.buffer.toString("base64") : undefined;
     const audioMimeType = audioFile ? audioFile.mimetype : undefined;
 
-    // 6. Call Gemini LLM (text generation)
+    // 7. Call Gemini LLM (text generation)
     const textResponse = await this.callGeminiChat(
       systemPrompt,
       recentMessages,
@@ -155,7 +157,7 @@ export class OracleService {
       audioMimeType,
     );
 
-    // 7. Call Gemini TTS (voice generation) — save as WAV file
+    // 8. Call Gemini TTS (voice generation) — save as WAV file
     let audioUrl = "";
     try {
       audioUrl = await this.callGeminiTTS(textResponse, userId);
@@ -163,10 +165,10 @@ export class OracleService {
       console.error("TTS generation failed (non-blocking):", ttsError.message);
     }
 
-    // 8. Save conversation to DB (upsert)
+    // 9. Save conversation to DB (upsert)
     await this.saveConversation(userId, message, textResponse);
 
-    // 9. Return response
+    // 10. Return response
     return {
       text: textResponse,
       audioUrl,
@@ -193,12 +195,13 @@ export class OracleService {
   // ─────────────────────────────────────────────────────────────────────────
 
   /**
-   * Formats user profile + natal chart data into a structured text block
-   * for injection into the Gemini system prompt.
+   * Formats user profile + natal chart + current planetary transits into context.
+   * Data is fetched from HoroscopeService (not hardcoded).
    */
   buildUserContextString(
     user: IUser,
-    natalChart: INatalChart | null,
+    natalChart: any,
+    transits: any,
   ): string {
     const lines: string[] = [];
 
@@ -219,15 +222,7 @@ export class OracleService {
     lines.push(`Timezone: ${user.birthTimezoneId || "Not specified"}`);
     lines.push(`Language: ${user.language}`);
 
-    if (!natalChart) {
-      lines.push("");
-      lines.push(
-        "=== NOTE: Natal chart has not been generated yet for this user. ===",
-      );
-      return lines.join("\n");
-    }
-
-    // Natal chart data
+    // Natal chart data (GUARANTEED to exist)
     lines.push("");
     lines.push("=== NATAL CHART ===");
     lines.push(
@@ -327,6 +322,15 @@ export class OracleService {
       }
     }
 
+    // Current Planetary Transits (April 2026 - REAL TIME DATA)
+    lines.push("");
+    lines.push("=== CURRENT PLANETARY TRANSITS (APRIL 2026) ===");
+    if (transits) {
+      for (const [planet, position] of Object.entries(transits)) {
+        lines.push(`${planet}: ${JSON.stringify(position)}`);
+      }
+    }
+
     return lines.join("\n");
   }
 
@@ -338,15 +342,16 @@ export class OracleService {
    * Concatenates the 4 prompt parts per the spec.
    */
   buildSystemPrompt(userContext: string, language: string): string {
-    const languageRules = `LANGUAGE REQUIREMENT: You MUST generate the entire response in the following language: ${language}. If the user asks in a different language, still respond ONLY in ${language}.`;
+    // Respect user's language preference
+    const languageRules = `LANGUAGE REQUIREMENT: You MUST respond ONLY in ${language}. If the user asks in a different language, still respond ONLY in ${language}.`;
 
-    const personalizationRules = `PERSONALIZATION RULES: You have access to the user's complete natal chart and astrological data below. Use this information to give deeply personalized readings. Reference their specific planetary placements, house positions, aspects, and lunar nodes when spiritually relevant. Do NOT recite raw data. Instead, weave it naturally into your mystical guidance. If the user asks about their chart or birth data, draw from this information accurately.
+    const dataWarning = `DATA PROVIDED: The complete user's natal chart and current planetary transits (fetched from horoscope service) are below. This is ALL the data available. If any field is 'Data incomplete', stop immediately and respond: 'Data incomplete – calculation required.' Do NOT guess or approximate.`;
 
-CONTEXT INFORMATION: Use the following user background to personalize your guidance:
+    const personalizationRules = `CONTEXT INFORMATION:
 
 ${userContext}`;
 
-    return [CORE_PERSONA, FORMATTING_RULES, languageRules, personalizationRules].join(
+    return [CORE_PERSONA, FORMATTING_RULES, languageRules, dataWarning, personalizationRules].join(
       "\n\n",
     );
   }
