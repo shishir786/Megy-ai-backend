@@ -1,5 +1,8 @@
 import { SubscriptionPricing } from "./schema/subscription-pricing.model.js";
+import { IapTransaction } from "./schema/iap-transaction.model.js";
 import ApiError from "../utility/api-error.js";
+import { RevenueCatService } from "./revenuecat.service.js";
+import { User } from "../users/schema/user.model.js";
 
 export class SubscriptionService {
   private static readonly DEFAULT_SUBSCRIPTION_PRICE_CENTS = 10000;
@@ -202,4 +205,193 @@ export class SubscriptionService {
       currency: "EUR",
     };
   }
+
+  // ==================== RevenueCat Integration Methods ====================
+
+  /**
+   * Initialize user with RevenueCat
+   * Call this when user signs up
+   */
+  static async initializeRevenueCat(userId: string) {
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new ApiError(404, "User not found");
+    }
+
+    // Initialize customer in RevenueCat
+    await RevenueCatService.initializeCustomer(userId);
+
+    // Store RevenueCat ID in user document (optional)
+    // Could use user._id as the RevenueCat app user ID
+
+    await user.save();
+  }
+
+  /**
+   * Link RevenueCat customer ID to user
+   * Call this after mobile app has RevenueCat customer ID
+   */
+  static async linkRevenueCatId(userId: string, revenueCatId: string) {
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new ApiError(404, "User not found");
+    }
+
+    // Store RevenueCat ID in user profile
+    (user as any).revenueCatId = revenueCatId;
+    await user.save();
+
+    return user;
+  }
+
+  /**
+   * Get user by RevenueCat ID
+   * Used by webhook handler
+   */
+  static async getUserByRevenueCatId(revenueCatId: string) {
+    return await User.findOne({ revenueCatId });
+  }
+
+  /**
+   * Check subscription status using RevenueCat
+   */
+  static async checkRevenueCatSubscription(revenueCatId: string) {
+    if (!revenueCatId) {
+      throw new ApiError(400, "RevenueCat ID is required");
+    }
+
+    const hasSubscription =
+      await RevenueCatService.hasActiveSubscription(revenueCatId);
+    const expiryDate =
+      await RevenueCatService.getSubscriptionExpiryDate(revenueCatId);
+
+    return {
+      hasActiveSubscription: hasSubscription,
+      expiryDate,
+      daysRemaining: expiryDate
+        ? Math.ceil(
+            (expiryDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+          )
+        : 0,
+    };
+  }
+
+  /**
+   * Get user's entitlements from RevenueCat
+   */
+  static async getRevenueCatEntitlements(revenueCatId: string) {
+    if (!revenueCatId) {
+      throw new ApiError(400, "RevenueCat ID is required");
+    }
+
+    return await RevenueCatService.getActiveEntitlements(revenueCatId);
+  }
+
+  /**
+   * Create transaction record from RevenueCat event
+   * Called by webhook handler
+   */
+  static async createRevenueCatTransaction(
+    userId: string,
+    data: {
+      appUserId: string;
+      platform: string;
+      productId: string;
+      transactionId: string;
+      purchaseDate: Date;
+      expiryDate: Date;
+      autoRenewing: boolean;
+      eventType: string;
+    },
+  ) {
+    // Check for duplicate
+    const existing = await IapTransaction.findOne({
+      userId,
+      transactionId: data.transactionId,
+    });
+
+    if (existing) {
+      // Update existing record with new data
+      existing.status = "active";
+      existing.expiryDate = data.expiryDate;
+      existing.autoRenewing = data.autoRenewing;
+      existing.metadata = {
+        ...existing.metadata,
+        eventType: data.eventType,
+        lastUpdated: new Date(),
+      };
+      await existing.save();
+      return existing;
+    }
+
+    // Create new transaction
+    const transaction = new IapTransaction({
+      userId,
+      platform: data.platform,
+      productId: data.productId,
+      transactionId: data.transactionId,
+      purchaseDate: data.purchaseDate,
+      expiryDate: data.expiryDate,
+      status: "active",
+      autoRenewing: data.autoRenewing,
+      metadata: {
+        appUserId: data.appUserId,
+        eventType: data.eventType,
+        validatedAt: new Date(),
+      },
+    });
+
+    await transaction.save();
+    return transaction;
+  }
+
+  /**
+   * Activate subscription for user
+   */
+  static async activateSubscription(userId: string) {
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new ApiError(404, "User not found");
+    }
+
+    user.isPremiumMember = true;
+    user.subscriptionStatus = "active";
+    user.everSubscribed = true;
+    await user.save();
+
+    return user;
+  }
+
+  /**
+   * Deactivate subscription (expiry)
+   */
+  static async deactivateSubscription(userId: string) {
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new ApiError(404, "User not found");
+    }
+
+    user.isPremiumMember = false;
+    user.subscriptionStatus = "canceled";
+    await user.save();
+
+    return user;
+  }
+
+  /**
+   * Cancel subscription (user action)
+   */
+  static async cancelSubscription(userId: string) {
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new ApiError(404, "User not found");
+    }
+
+    user.isPremiumMember = false;
+    user.subscriptionStatus = "canceled";
+    await user.save();
+
+    return user;
+  }
 }
+
