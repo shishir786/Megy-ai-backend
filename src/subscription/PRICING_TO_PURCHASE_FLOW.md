@@ -798,9 +798,9 @@ RevenueCat → POST /api/subscription/webhook/revenuecat
 ### Webhook Processing Flow
 
 ```
-1. Verify webhook signature
-   └─ Using REVENUECAT_WEBHOOK_SECRET
-   └─ Compare HMAC-SHA256 hash
+1. Verify webhook authorization header
+  └─ Using REVENUECAT_WEBHOOK_AUTH
+  └─ Compare Authorization header value
 
 2. Find user by RevenueCat ID
    └─ Query: User.findOne({ revenueCatId: "user_123456" })
@@ -1050,10 +1050,10 @@ User purchases
 - JWT verified via `verifyJWT` middleware
 - User ID extracted from token payload
 
-### 2. Webhook Signature Verification
+### 2. Webhook Authorization Verification
 
-- RevenueCat signs each webhook with HMAC-SHA256
-- Backend verifies signature using `REVENUECAT_WEBHOOK_SECRET`
+- RevenueCat sends configured Authorization header for each webhook
+- Backend verifies it using `REVENUECAT_WEBHOOK_AUTH`
 - Prevents unauthorized webhook spoofing
 
 ### 3. RevenueCat Data Flow
@@ -1085,7 +1085,7 @@ Purchases.setup(
 ```bash
 curl -X POST http://localhost:3000/api/subscription/webhook/revenuecat \
   -H "Content-Type: application/json" \
-  -H "x-revenuecat-signature: test_sig" \
+  -H "Authorization: Bearer your_webhook_auth_token_here" \
   -d '{
     "event": { "type": "INITIAL_PURCHASE" },
     "subscriber": {

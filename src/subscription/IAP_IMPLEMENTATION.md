@@ -64,14 +64,14 @@ This implementation uses **RevenueCat** to handle in-app purchases for both iOS 
 1. Go to [RevenueCat.com](https://www.revenuecat.com)
 2. Sign up and create an app
 3. Get your **API Key** from Settings → API Keys
-4. Set your **Webhook Secret** from Settings → Webhooks
+4. Set a webhook **Authorization header value** in Settings → Integrations → Webhooks
 
 ### 2. Configure Environment Variables
 
 ```bash
 # RevenueCat API
 REVENUECAT_API_KEY=your_api_key_here
-REVENUECAT_WEBHOOK_SECRET=your_webhook_secret_here
+REVENUECAT_WEBHOOK_AUTH=Bearer your_webhook_auth_token_here
 ```
 
 ### 3. Set Webhook URL in RevenueCat
@@ -439,12 +439,12 @@ If you were using direct Apple/Google validation:
 
 - Allow 2-3 seconds for webhook delivery
 - Check webhook URL is publicly accessible
-- Verify webhook secret matches
+- Verify webhook authorization header value matches
 
-### "Invalid signature"
+### "Invalid webhook authorization"
 
-- Check `REVENUECAT_WEBHOOK_SECRET` is set
-- Verify exact webhook secret from RevenueCat dashboard
+- Check `REVENUECAT_WEBHOOK_AUTH` is set
+- Verify exact Authorization header value from RevenueCat dashboard webhook config
 
 ## References
 
@@ -691,7 +691,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 ```bash
 # RevenueCat API (this is all you need!)
 REVENUECAT_API_KEY=your_api_key_here
-REVENUECAT_WEBHOOK_SECRET=your_webhook_secret_here
+REVENUECAT_WEBHOOK_AUTH=Bearer your_webhook_auth_token_here
 ```
 
 That's it! No need for App Store secrets or Google Service Accounts.

@@ -4,7 +4,6 @@
  */
 
 import { Request, Response } from "express";
-import crypto from "crypto";
 import ApiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import { RevenueCatService } from "./revenuecat.service.js";
@@ -12,23 +11,22 @@ import { SubscriptionService } from "./subscription.service.js";
 
 export class RevenueCatWebhookController {
   /**
-   * Verify RevenueCat webhook signature
-   * RevenueCat signs webhooks with a signature header for security
+   * Verify RevenueCat webhook authorization header.
+   * Configure this value in RevenueCat dashboard webhook integration.
    */
-  private static verifySignature(
-    body: string,
-    signature: string | undefined,
+  private static verifyAuthorization(
+    authorization: string | undefined,
   ): boolean {
-    if (!signature) return false;
+    const expected = process.env.REVENUECAT_WEBHOOK_AUTH?.trim() || "";
 
-    const secret = process.env.REVENUECAT_WEBHOOK_SECRET || "";
-    if (!secret) {
-      console.warn("REVENUECAT_WEBHOOK_SECRET not set - skipping signature verification");
-      return true; // Allow in development if secret not set
+    if (!expected) {
+      console.warn(
+        "REVENUECAT_WEBHOOK_AUTH not set - skipping webhook auth verification",
+      );
+      return true; // Allow in development if auth is not configured
     }
 
-    const hash = crypto.createHmac("sha256", secret).update(body).digest("hex");
-    return hash === signature;
+    return authorization === expected;
   }
 
   /**
@@ -37,14 +35,13 @@ export class RevenueCatWebhookController {
    */
   static handleWebhook = asyncHandler(
     async (req: Request, res: Response) => {
-      const signature = req.headers["x-revenuecat-signature"] as string;
-      const body = JSON.stringify(req.body);
+      const authorization = req.headers.authorization;
 
-      // Verify signature
-      if (!this.verifySignature(body, signature)) {
+      // Verify authorization header configured in RevenueCat webhook settings
+      if (!this.verifyAuthorization(authorization)) {
         return res
           .status(401)
-          .json(new ApiResponse(401, null, "Invalid signature"));
+          .json(new ApiResponse(401, null, "Invalid webhook authorization"));
       }
 
       const event = req.body.event;
