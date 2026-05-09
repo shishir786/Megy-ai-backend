@@ -1,16 +1,16 @@
 export interface ITarotCard {
   _id?: string;
-  code: string; // SE-00, SE-01, etc.
-  name: string; // THE FOOL, THE MAGICIAN, etc.
-  suit?: string; // MAJOR_ARCANA, WANDS, CUPS, SWORDS, PENTACLES
-  number?: number; // 0-21 for Major, 0-13 for Minor + Court
+  code: string;
+  name: string;
+  suit?: string;
+  number?: number;
   coreMeaning: string;
   keyThemes: string[];
   archetypeEnergy: string;
   symbolism: string[];
   foundationalGuidance: string;
-  imagePath: string; // Path to card image in public/cards/
-  isPremium: boolean; // Some cards require premium
+  imagePath: string;
+  isPremium: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -18,7 +18,7 @@ export interface ITarotCard {
 export interface ITarotReading {
   _id?: string;
   userId: string;
-  cards: string[]; // Array of card codes
+  cards: string[];
   spreadType:
     | "free"
     | "three_card"
@@ -37,19 +37,19 @@ export interface ITarotReading {
 export interface ICardReading {
   cardCode: string;
   cardName: string;
-  position?: string; // For spreads like Celtic Cross
+  position?: string;
   personalMessage: string;
   energeticInsight: string;
   actionGuidance: string;
   hiddenPattern: string;
-  keyThemes?: string[];
+  keyThemes?: string[]; // ← was missing from schema, caused keyThemes to never persist
 }
 
 export interface IFreeDraw {
   _id?: string;
   userId: string;
   lastDrawDate: Date;
-  cardCode: string; // The card they drew
+  cardCode: string;
   cardName: string;
   reading: ICardReading;
   canDrawAgain: boolean;

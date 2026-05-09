@@ -13,8 +13,8 @@ export class GetReadingDTO {
     | "celtic_cross"
     | "relationship_spread"
     | "career_path";
-  lifeArea?: string; // Optional: for personalized readings (love, career, health, etc.)
-  question?: string; // Optional: user's specific question
+  lifeArea?: string;
+  question?: string;
 
   constructor(
     userId: string,
@@ -92,5 +92,71 @@ export class FreeDrawResponseDTO {
     this.card = card;
     this.canDrawAgain = canDrawAgain;
     this.nextDrawTime = nextDrawTime;
+  }
+}
+
+// FIX: Added SpreadCardDTO to carry full reading content per card in spread responses
+export class SpreadCardDTO {
+  code: string;
+  name: string;
+  imagePath: string;
+  position: string;
+  personalMessage: string;
+  energeticInsight: string;
+  actionGuidance: string;
+  hiddenPattern: string;
+  keyThemes: string[];
+
+  constructor(
+    code: string,
+    name: string,
+    imagePath: string,
+    position: string,
+    personalMessage: string,
+    energeticInsight: string,
+    actionGuidance: string,
+    hiddenPattern: string,
+    keyThemes: string[],
+  ) {
+    this.code = code;
+    this.name = name;
+    this.imagePath = imagePath;
+    this.position = position;
+    this.personalMessage = personalMessage;
+    this.energeticInsight = energeticInsight;
+    this.actionGuidance = actionGuidance;
+    this.hiddenPattern = hiddenPattern;
+    this.keyThemes = keyThemes;
+  }
+}
+
+export class SpreadReadingResponseDTO {
+  _id: string;
+  cards: SpreadCardDTO[]; // FIX: renamed from cardImages, now includes full reading content
+  spreadType: string;
+  spreadNarrative: string;
+  finalPrediction: string;
+  finalAdvice: string;
+  unifiedInterpretation: string;
+  drawnAt: Date;
+
+  constructor(
+    _id: string,
+    cards: SpreadCardDTO[],
+    spreadType: string,
+    spreadNarrative: string,
+    finalPrediction: string,
+    finalAdvice: string,
+    unifiedInterpretation: string,
+    drawnAt: Date,
+  ) {
+    this._id = _id;
+    this.cards = cards;
+    this.spreadType = spreadType;
+    this.spreadNarrative = spreadNarrative;
+    this.finalPrediction = finalPrediction;
+    this.finalAdvice = finalAdvice;
+    this.unifiedInterpretation = unifiedInterpretation;
+    this.drawnAt = drawnAt;
   }
 }

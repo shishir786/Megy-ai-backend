@@ -9,31 +9,33 @@ import {
 // Tarot Card Schema
 const tarotCardSchema = new Schema<ITarotCard>(
   {
-    code: { type: String, required: true, unique: true }, // SE-00, SE-01, etc.
+    code: { type: String, required: true, unique: true },
     name: { type: String, required: true },
-    suit: { type: String, default: null }, // MAJOR_ARCANA, WANDS, CUPS, SWORDS, PENTACLES
+    suit: { type: String, default: null },
     number: { type: Number, default: null },
     coreMeaning: { type: String, required: true },
     keyThemes: { type: [String], required: true },
     archetypeEnergy: { type: String, required: true },
     symbolism: { type: [String], required: true },
     foundationalGuidance: { type: String, required: true },
-    imagePath: { type: String, required: true }, // e.g., /cards/SE-00.png
+    imagePath: { type: String, required: true },
     isPremium: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
 
 // Card Reading Schema (Nested)
+// FIX: Added keyThemes field — was missing, causing keyThemes to be lost on every save
 const cardReadingSchema = new Schema<ICardReading>(
   {
     cardCode: { type: String, required: true },
     cardName: { type: String, required: true },
-    position: { type: String, default: null }, // For spreads
+    position: { type: String, default: null },
     personalMessage: { type: String, required: true },
     energeticInsight: { type: String, required: true },
     actionGuidance: { type: String, required: true },
     hiddenPattern: { type: String, required: true },
+    keyThemes: { type: [String], default: [] }, // ← ADDED: was missing, keyThemes were never stored
   },
   { _id: false },
 );
@@ -42,7 +44,7 @@ const cardReadingSchema = new Schema<ICardReading>(
 const tarotReadingSchema = new Schema<ITarotReading>(
   {
     userId: { type: String, required: true },
-    cards: { type: [String], required: true }, // Array of card codes
+    cards: { type: [String], required: true },
     spreadType: {
       type: String,
       enum: [
