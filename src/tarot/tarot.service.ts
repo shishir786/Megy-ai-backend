@@ -462,44 +462,686 @@ QUALITY STANDARDS:
 - The reading should leave the querent feeling genuinely SEEN, slightly unsettled in a productive way, and moved to reflect.
 - Minimum emotional depth: the reader should feel a lump in their throat or a flash of recognition.
 
+UNIQUENESS MANDATE:
+- Every single reading must be completely fresh — as if you are seeing this card for the very first time, in this exact moment, for this exact person.
+- You are expressly forbidden from producing the same interpretation twice for the same card. Change the metaphors, the psychological angle, the shadow dimension, the opening image. Rotate through the card's many faces.
+- The draw seed embedded in each prompt is your signal to orient from a specific corner of the card's symbolism that you have not recently visited.
+
 LANGUAGE PURITY:
 - Output EXCLUSIVELY in the requested language. Zero English leakage in German/Slovenian readings.
 - Write like a gifted native literary author in that language — not a translation. Capture the musicality of the target language.`;
+
+// ─── Uniqueness seed helpers ──────────────────────────────────────────────────
+
+/**
+ * 78 symbolic lenses — one per tarot card archetype.
+ * Each maps to a specific corner of the card's symbolism to anchor the reading from.
+ * Used to rotate interpretive angle on every draw so identical cards never read alike.
+ */
+const CARD_SYMBOLIC_LENSES: Record<string, string[]> = {
+  "THE FOOL": [
+    "the cliff edge and the white rose",
+    "the dog barking at your heels",
+    "the bottomless knapsack you carry",
+    "the mountain peaks ahead still unnamed",
+    "the sun at your back casting no shadow yet",
+  ],
+  "THE MAGICIAN": [
+    "the infinity symbol above the head",
+    "the four elemental tools on the table",
+    "the red roses and white lilies",
+    "the wand raised like a lightning rod",
+    "the single pointed finger below",
+  ],
+  "THE HIGH PRIESTESS": [
+    "the pomegranate veil behind her",
+    "the scroll of Torah half-hidden in her lap",
+    "the black and white pillars flanking her",
+    "the crescent moon at her feet",
+    "the stillness between two worlds",
+  ],
+  "THE EMPRESS": [
+    "the wheat field at full harvest",
+    "the crown of twelve stars",
+    "the waterfall behind the forest",
+    "the heart-shaped shield bearing Venus",
+    "the cushioned throne in living nature",
+  ],
+  "THE EMPEROR": [
+    "the throne of carved rams' heads",
+    "the orb and ankh in each hand",
+    "the barren orange mountains behind him",
+    "the red robe beneath the armour",
+    "the stern unyielding gaze forward",
+  ],
+  "THE HIEROPHANT": [
+    "the two kneeling acolytes below",
+    "the triple crown of the papacy",
+    "the crossed keys at his feet",
+    "the hand raised in benediction",
+    "the grey stone columns of tradition",
+  ],
+  "THE LOVERS": [
+    "the angel blessing from above",
+    "the two figures standing on different ground",
+    "the tree of knowledge behind Eve",
+    "the tree of flame behind Adam",
+    "the single mountain between them",
+  ],
+  "THE CHARIOT": [
+    "the two sphinxes — black and white — pulling in opposition",
+    "the star canopy above the charioteer",
+    "the cubic stone chariot going nowhere yet everywhere",
+    "the crescent moons on the shoulders",
+    "the wand held with no hands on the reins",
+  ],
+  STRENGTH: [
+    "the woman closing the lion's jaws with bare hands",
+    "the infinity lemniscate above her head",
+    "the chain of flowers around her and the lion",
+    "the white robe against the lion's gold",
+    "the mountain peak in the far distance",
+  ],
+  "THE HERMIT": [
+    "the lantern held high in the dark",
+    "the staff of the Patriarch",
+    "the solitary mountain summit",
+    "the six-pointed star inside the lantern",
+    "the grey cloak hiding all but the face",
+  ],
+  "WHEEL OF FORTUNE": [
+    "the four fixed signs in the corners — eagle, lion, bull, angel",
+    "the Sphinx atop the wheel",
+    "the serpent descending on the left",
+    "Anubis ascending on the right",
+    "the ROTA or TARO lettering on the wheel itself",
+  ],
+  JUSTICE: [
+    "the double-edged sword held perfectly upright",
+    "the scales in perfect balance",
+    "the red robe beneath the purple cloak",
+    "the crown of order and reason",
+    "the grey stone between the two pillars",
+  ],
+  "THE HANGED MAN": [
+    "the T-cross of living wood",
+    "the halo of illumination around a surrendered head",
+    "the crossed legs forming a figure-4",
+    "the peaceful face despite the inversion",
+    "the one foot free — not fully bound",
+  ],
+  DEATH: [
+    "the white rose on the black banner",
+    "the bishop in robes falling before the horse",
+    "the child offering flowers to Death",
+    "the rising sun between two towers",
+    "the skeletal knight who spares no rank",
+  ],
+  TEMPERANCE: [
+    "the angel with one foot in water and one on land",
+    "the two cups and the eternal exchange between them",
+    "the irises blooming at the pool's edge",
+    "the triangle inside the square on the robe",
+    "the distant crown above the mountain path",
+  ],
+  "THE DEVIL": [
+    "the inverted pentagram above the horned figure",
+    "the two chained figures whose chains hang loose",
+    "the half-human, half-animal hybrid form",
+    "the torch pointing downward to the earth",
+    "the tail of grapes and fire on each captive",
+  ],
+  "THE TOWER": [
+    "the crown blown from the top by lightning",
+    "the two figures falling headlong",
+    "the twenty-two flames — one per path on the Tree",
+    "the bolt from the cloudless sky",
+    "the solid stone that becomes suddenly fragile",
+  ],
+  "THE STAR": [
+    "the woman kneeling at the pool's edge under open sky",
+    "the eight-pointed star and seven smaller stars",
+    "the two vessels pouring water and ether simultaneously",
+    "the ibis perched in the distant tree",
+    "the foot on water, the foot on land",
+  ],
+  "THE MOON": [
+    "the crayfish emerging from the primordial pool",
+    "the two towers at the threshold of the unknown",
+    "the wolf and the dog baying together",
+    "the path winding into the dark hills",
+    "the drops of energy falling from the moon's face",
+  ],
+  "THE SUN": [
+    "the four sunflowers turning their faces",
+    "the child on horseback beneath full solar light",
+    "the red feather of achievement in the crown",
+    "the white horse of pure instinct",
+    "the walled garden giving way to open sky",
+  ],
+  JUDGEMENT: [
+    "the angel Gabriel sounding the trumpet from the clouds",
+    "the figures rising naked from coffins",
+    "the mountains of ice in the background",
+    "the red cross on the white banner",
+    "the three — man, woman, child — who represent past, present, future",
+  ],
+  "THE WORLD": [
+    "the dancing figure at the centre of the wreath",
+    "the purple sash concealing just enough",
+    "the four fixed signs at the corners again — completion echoing beginning",
+    "the two wands now held triumphantly",
+    "the oval wreath sealed at top and bottom",
+  ],
+  // Wands
+  "ACE OF WANDS": [
+    "the hand emerging from a cloud gripping raw flame",
+    "the castle in the far valley",
+    "the leaves falling like sparks from the wand",
+    "the barren landscape ready to receive the spark",
+    "the single disembodied hand as pure potential",
+  ],
+  "2 OF WANDS": [
+    "the figure gazing from the battlements holding the world",
+    "the globe in one hand, the staff in the other",
+    "the roses and lilies carved into the wall beside him",
+    "the sea and distant land still unexplored",
+    "the second wand planted — a decision already made",
+  ],
+  "3 OF WANDS": [
+    "the three ships on the water below",
+    "the figure with back turned watching the horizon",
+    "the three planted wands forming a frame",
+    "the orange sky of sunrise or sunset — beginning or end?",
+    "the cloaked traveller who has sent something ahead",
+  ],
+  "4 OF WANDS": [
+    "the four wands hung with flowers forming an arch",
+    "the two figures raising bouquets in celebration",
+    "the castle in the background — safety arrived at",
+    "the garland bridge between here and there",
+    "the harvest dance before the hard winter",
+  ],
+  "5 OF WANDS": [
+    "five figures fighting with no clear enemy",
+    "the chaos of wands colliding overhead",
+    "no wound — the conflict is ritual or sport",
+    "the different coloured garments marking different views",
+    "the sky that is perfectly clear despite all the noise",
+  ],
+  "6 OF WANDS": [
+    "the victor on horseback bearing a laurel wreath",
+    "the crowd walking beside the horse — not behind",
+    "the wreath on the wand echoing the wreath on the head",
+    "the red feather again — ambition recognised",
+    "the public moment of private triumph",
+  ],
+  "7 OF WANDS": [
+    "the figure on higher ground holding off six attackers",
+    "mismatched shoes — the battle started before full readiness",
+    "the single wand against six — yet holding",
+    "the cliff edge directly behind the defender",
+    "the face set with determination not desperation",
+  ],
+  "8 OF WANDS": [
+    "eight wands in perfect parallel flight",
+    "no person — pure kinetic energy",
+    "the clear blue sky with no obstacle",
+    "the distant green land the wands aim toward",
+    "the moment just before arrival",
+  ],
+  "9 OF WANDS": [
+    "the wounded figure leaning on the ninth staff",
+    "the bandaged head — the battle has already cost something",
+    "the eight wands behind as a fence, not a prison",
+    "the wary eyes scanning for the next threat",
+    "the exhaustion that is also vigilance",
+  ],
+  "10 OF WANDS": [
+    "the figure bent double under ten bundled wands",
+    "the town visible in the near distance — almost there",
+    "the face hidden — burden obscures vision",
+    "the wands point toward the ground now, not the sky",
+    "the choice to carry what could be set down",
+  ],
+  "PAGE OF WANDS": [
+    "the salamander pattern on the tunic — fire survives anything",
+    "the wand still sprouting green leaves",
+    "the desert landscape — untested but eager",
+    "the feathered cap tilted at ambition's angle",
+    "the youth studying the wand as if reading a message in it",
+  ],
+  "KNIGHT OF WANDS": [
+    "the horse rearing — momentum barely contained",
+    "the salamander leaping on the surcoat",
+    "the pyramids in the distance — ancient fire still burning",
+    "the plume of fire streaming from the helmet",
+    "the speed of someone who decides in a breath",
+  ],
+  "QUEEN OF WANDS": [
+    "the sunflower held in one hand, the wand in the other",
+    "the black cat at her feet — lunar and solar at once",
+    "the lion-headed throne armrests",
+    "the desert behind her turned fertile in her presence",
+    "the yellow robe that belongs to the sun",
+  ],
+  "KING OF WANDS": [
+    "the salamander biting its own tail at his feet",
+    "the lions and salamanders on the throne",
+    "the robe the colour of flame",
+    "the wand that is living wood, still growing",
+    "the king who looks about to rise from the throne",
+  ],
+  // Cups
+  "ACE OF CUPS": [
+    "the dove descending with a wafer",
+    "the five streams from the overflowing cup",
+    "the lotus flowers on the surface of the water",
+    "the hand from the cloud offering abundance",
+    "the W on the cup — or is it an M?",
+  ],
+  "2 OF CUPS": [
+    "the caduceus rising between the two figures",
+    "the lion-headed winged figure above the caduceus",
+    "the two cups touched but not merged",
+    "the garlands exchanged as a covenant",
+    "the equal stance — neither leading nor following",
+  ],
+  "3 OF CUPS": [
+    "three women raising cups in a triangle",
+    "the harvest of fruits at their feet",
+    "the dance of three who complete each other",
+    "the sea of flowers — abundance shared",
+    "the circle of celebration that excludes no one",
+  ],
+  "4 OF CUPS": [
+    "the figure sitting with arms folded under a tree",
+    "the hand from a cloud offering a fourth cup — unseen",
+    "the three cups on the ground — enough, yet not taken",
+    "the contemplative distance of someone who has gone inward",
+    "the tree as shelter and as isolation",
+  ],
+  "5 OF CUPS": [
+    "the figure in a black cloak staring at three spilled cups",
+    "the two upright cups behind — not yet noticed",
+    "the river to cross to reach the distant tower",
+    "the bridge in the background always available",
+    "the grief that mistakes loss for totality",
+  ],
+  "6 OF CUPS": [
+    "the older child offering flowers to the younger",
+    "the village of safety and memory",
+    "the six cups filled with white flowers",
+    "the guardian figure walking away — childhood receding",
+    "the innocence that is offered, not returned",
+  ],
+  "7 OF CUPS": [
+    "seven cups in a cloud each containing a different vision or illusion",
+    "the silhouette figure — not yet a person — facing the cloud",
+    "the castle, the jewels, the wreath, the dragon, the woman, the shrouded figure, the snake",
+    "the overwhelm of possibility with no ground to stand on",
+    "the cups floating — none within reach",
+  ],
+  "8 OF CUPS": [
+    "the figure walking away by moonlight",
+    "the eight cups carefully arranged — yet left behind",
+    "the moon eclipsing the sun — liminal light",
+    "the mountains to climb that loom ahead",
+    "the red cloak of the one who chose truth over comfort",
+  ],
+  "9 OF CUPS": [
+    "the wish-granter sitting before nine gleaming cups",
+    "the blue drapery arranged as a trophy shelf",
+    "the satisfied posture — arms folded, smile genuine",
+    "the solitary celebration — this wish was earned alone",
+    "the cups arranged for display, not for drinking",
+  ],
+  "10 OF CUPS": [
+    "the rainbow arc of ten cups overhead",
+    "the couple with arms raised, the children dancing",
+    "the house on the hill — the promised land arrived at",
+    "the river flowing beside the family scene",
+    "the completion that is also a new kind of beginning",
+  ],
+  "PAGE OF CUPS": [
+    "the fish leaping from the cup in greeting",
+    "the tunic covered in flowers",
+    "the ocean behind — depth waiting",
+    "the youth's astonished expression — the unconscious speaks",
+    "the blue cap that echoes the water",
+  ],
+  "KNIGHT OF CUPS": [
+    "the winged helmet and winged boots",
+    "the horse moving slowly, not charging",
+    "the cup held forward like a gift, not a weapon",
+    "the river beside the slow path",
+    "the fish on the surcoat — water signs in motion",
+  ],
+  "QUEEN OF CUPS": [
+    "the throne carved with sea creatures and mermaids",
+    "the elaborate closed cup — she alone knows what it holds",
+    "the sea filling the entire background",
+    "the pebbles and shells at her feet",
+    "the robe that flows into the water without edge",
+  ],
+  "KING OF CUPS": [
+    "the fish amulet around his neck",
+    "the turbulent sea all around the stone throne",
+    "the fish leaping in the background — the unconscious insists",
+    "the sceptre and cup — authority and feeling held equally",
+    "the calm of someone at peace with deep waters",
+  ],
+  // Swords
+  "ACE OF SWORDS": [
+    "the hand from the cloud gripping an upright sword",
+    "the crown wreathed with victory palms at the tip",
+    "the barren mountain tops — truth has no comfort",
+    "the yod-like droplets of divine fire falling",
+    "the single perfect blade — the cut that reveals",
+  ],
+  "2 OF SWORDS": [
+    "the blindfolded figure with two crossed swords",
+    "the crescent moon in the night sky above",
+    "the sea of rocks behind the sealed figure",
+    "the crossed swords as self-imposed standstill",
+    "the cliff edge she cannot see while blindfolded",
+  ],
+  "3 OF SWORDS": [
+    "three swords piercing the heart directly",
+    "the storm clouds with rain falling through them",
+    "the grey sky with no sun",
+    "the surgical precision of three separate wounds",
+    "the heart that floats alone — no body to hold it",
+  ],
+  "4 OF SWORDS": [
+    "the knight lying in effigy on the tomb",
+    "the stained glass window above — one sword, the colour of peace",
+    "the three swords on the wall — battle remembered",
+    "the hands in prayer — the sword of the mind resting",
+    "the stone church as a sanctuary not a prison",
+  ],
+  "5 OF SWORDS": [
+    "the figure gathering swords with a smirk",
+    "the two defeated figures walking away",
+    "the tumultuous sky after the battle",
+    "the victory that cost more than it was worth",
+    "the wind that scatters everything including pride",
+  ],
+  "6 OF SWORDS": [
+    "the ferryman moving the boat forward",
+    "the six swords upright in the prow — carried but not fighting",
+    "the rough water on one side, still water ahead",
+    "the hooded figure and small child in the boat",
+    "the crossing from storm to still — not yet arrived",
+  ],
+  "7 OF SWORDS": [
+    "the figure tiptoeing away with five swords",
+    "two swords left behind — the theft is incomplete",
+    "the camp in the background — still occupied",
+    "the backward glance over the shoulder",
+    "the jaunty posture of someone escaping something",
+  ],
+  "8 OF SWORDS": [
+    "the bound and blindfolded figure surrounded by eight swords",
+    "the swords do not touch her — the prison is the mind",
+    "the puddles of water at her feet",
+    "the castle visible far behind",
+    "the gap in the swords — the way out already exists",
+  ],
+  "9 OF SWORDS": [
+    "the figure sitting up in bed, hands covering the face",
+    "the nine swords on the black wall like a rack",
+    "the quilt decorated with astrological signs and roses",
+    "the carved panel on the bed — a battle lost",
+    "the darkness before an unconfirmed dawn",
+  ],
+  "10 OF SWORDS": [
+    "the figure face-down with ten swords in the back",
+    "the calm water beyond the dark sky",
+    "the distant horizon already brightening",
+    "the golden light that appears despite the carnage",
+    "the hand positioned in a blessing gesture even in death",
+  ],
+  "PAGE OF SWORDS": [
+    "the figure holding the sword aloft in a fierce wind",
+    "the clouds blown sideways behind",
+    "the birds scattered across the sky",
+    "the tufted grass of exposed ground",
+    "the eyes scanning the horizon — surveillance as vocation",
+  ],
+  "KNIGHT OF SWORDS": [
+    "the horse charging at full gallop into a storm",
+    "the birds fleeing the oncoming knight",
+    "the trees bending violently in the wind",
+    "the sword raised without looking where it will land",
+    "the butterflies on the reins — delicacy within urgency",
+  ],
+  "QUEEN OF SWORDS": [
+    "the butterfly crown and on the armrest",
+    "the single sword upright, hand raised in warning",
+    "the clear sky — her mind admits no fog",
+    "the tassel in her left hand — formality within authority",
+    "the profile view — she sees only forward",
+  ],
+  "KING OF SWORDS": [
+    "the throne of stone carved with butterflies and crescent moons",
+    "the sword held perfectly upright — not raised, not lowered",
+    "the angelic figures carved into the stone",
+    "the wind lifting his purple robe at the hem",
+    "the gaze that sees through all pretension",
+  ],
+  // Pentacles
+  "ACE OF PENTACLES": [
+    "the hand from the cloud offering a single golden coin",
+    "the garden arch of white flowers and green hedge",
+    "the path leading through the arch to the distant mountains",
+    "the coin engraved with a pentagram — earth as sacred geometry",
+    "the single manifestation of everything material",
+  ],
+  "2 OF PENTACLES": [
+    "the figure juggling two pentacles looped in the infinity symbol",
+    "the ships riding enormous waves in the background",
+    "the jester's cap — the weight of balance made into play",
+    "the one foot raised — perpetual motion",
+    "the sea that threatens and the dance that continues",
+  ],
+  "3 OF PENTACLES": [
+    "the craftsman on a platform above the monks who consult plans",
+    "the three pentacles worked into the stone arch above",
+    "the monastic setting — work as devotion",
+    "the scrolls being referenced alongside the actual craft",
+    "the collaboration between doing and planning",
+  ],
+  "4 OF PENTACLES": [
+    "one coin on the crown, one coin beneath each foot, two arms hugging the fourth",
+    "the city visible behind — the social world abandoned for security",
+    "the expression that is neither happy nor sad — only holding",
+    "the rigid seated posture that cannot move without dropping something",
+    "the guard against loss that becomes its own loss",
+  ],
+  "5 OF PENTACLES": [
+    "two figures in snow outside the stained glass window",
+    "the light and warmth visible through the window they pass",
+    "the church window with five pentacles — provision is here",
+    "the crippled figure on crutches and the companion without coat",
+    "the cold that is also a test of who notices whom",
+  ],
+  "6 OF PENTACLES": [
+    "the merchant with scales giving coins to two kneeling figures",
+    "the six pentacles arranged above him",
+    "the scales in hand — justice woven into generosity",
+    "the two supplicants — one looks hopeful, one resigned",
+    "the flow of wealth that moves only when it moves",
+  ],
+  "7 OF PENTACLES": [
+    "the figure resting on a hoe surveying the vine",
+    "six pentacles on the vine, one on the ground at his feet",
+    "the long view of the gardener — seasons before harvest",
+    "the investment of time not yet returned",
+    "the pause that is not defeat but assessment",
+  ],
+  "8 OF PENTACLES": [
+    "the craftsman carving pentacles one by one",
+    "the six completed discs hung on the post beside him",
+    "the city far behind — he has left society to perfect his craft",
+    "the bench, the tools, the singular focus",
+    "the repetition that slowly becomes mastery",
+  ],
+  "9 OF PENTACLES": [
+    "the woman alone in the abundant garden",
+    "the falcon on the gloved hand — wildness tamed by one who earned it",
+    "the snail at her feet — the slow work of building this",
+    "the golden robe with flower pattern",
+    "the estate behind her — the fruits of self-sufficiency",
+  ],
+  "10 OF PENTACLES": [
+    "the old patriarch seated while the family moves around him",
+    "the ten pentacles arranged in the kabbalistic Tree of Life pattern",
+    "the two white dogs beside the elder",
+    "the archway decorated with grapevines — legacy made architecture",
+    "the child reaching for the dog — the future touching the past",
+  ],
+  "PAGE OF PENTACLES": [
+    "the youth holding the single pentacle aloft in both hands",
+    "the flowers in bloom around him",
+    "the distant mountain range",
+    "the fertile ground prepared but not yet planted",
+    "the focused gaze — this is a student, not a dreamer",
+  ],
+  "KNIGHT OF PENTACLES": [
+    "the horse standing still while all other knights charge",
+    "the single pentacle examined with the full weight of attention",
+    "the plowed field behind — methodical preparation complete",
+    "the dark heavy horse — built for endurance not speed",
+    "the helmet adorned with oak leaves — stability as crown",
+  ],
+  "QUEEN OF PENTACLES": [
+    "the rabbit racing across the lower corner of the card",
+    "the throne surrounded by roses, fruit, and vines",
+    "the pentacle cradled in both hands like a living thing",
+    "the mountains behind — she commands both wilderness and garden",
+    "the overabundance of nature that she has not forced but allowed",
+  ],
+  "KING OF PENTACLES": [
+    "the vines and grapes growing over the throne itself",
+    "the bull on the throne — Taurus patience",
+    "the armour beneath the robe covered in grapes and leaves",
+    "the castle of stone behind — built over decades",
+    "the sceptre and pentacle — authority through accumulation",
+  ],
+};
+
+/**
+ * Per-draw interpretive angles — rotated by a seed derived from
+ * the current timestamp so every draw, even of the same card, starts fresh.
+ */
+const READING_ANGLES: Record<SupportedLanguage, string[]> = {
+  English: [
+    "Begin from the shadow dimension — what this card exposes that the querent has been avoiding.",
+    "Begin from the body — where in the physical self does this card's energy live right now.",
+    "Begin from the element — trace how fire, water, air, or earth moves through this reading.",
+    "Begin from the wound — what old hurt does this card touch with surgical precision.",
+    "Begin from the gift — the hidden resource this card is forcing to the surface.",
+    "Begin from time — is this energy arriving, peaking, or passing through?",
+    "Begin from the relationship — how does this card change the way the querent sees another person?",
+    "Begin from desire — what does this card say about what the querent most wants but won't name?",
+    "Begin from fear — what is the querent most afraid to see in this mirror?",
+    "Begin from the mythological figure — which ancient story is trying to be told through the querent's life right now?",
+    "Begin from the paradox — the thing about this card that seems contradictory but is actually the key.",
+    "Begin from the threshold — the exact moment of decision this card is pointing to.",
+  ],
+  German: [
+    "Beginne mit der Schattendimension — was diese Karte aufdeckt, was der Fragende bisher vermieden hat.",
+    "Beginne mit dem Körper — wo in der physischen Realität lebt diese Energie gerade.",
+    "Beginne mit dem Element — wie Feuer, Wasser, Luft oder Erde durch diese Lesung fließt.",
+    "Beginne mit der Wunde — welche alte Verletzung diese Karte mit chirurgischer Präzision berührt.",
+    "Beginne mit der Gabe — die verborgene Ressource, die diese Karte an die Oberfläche zwingt.",
+    "Beginne mit der Zeit — kommt diese Energie an, erreicht sie ihren Höhepunkt oder zieht sie durch?",
+    "Beginne mit der Beziehung — wie verändert diese Karte den Blick des Fragenden auf eine andere Person?",
+    "Beginne mit dem Wunsch — was sagt diese Karte über das, was der Fragende am meisten will, aber nicht benennt?",
+    "Beginne mit der Angst — was fürchtet der Fragende am meisten in diesem Spiegel zu sehen?",
+    "Beginne mit der mythologischen Gestalt — welche uralte Geschichte versucht sich im Leben des Fragenden zu erzählen?",
+    "Beginne mit dem Paradoxon — das, was an dieser Karte widersprüchlich erscheint, aber eigentlich der Schlüssel ist.",
+    "Beginne mit der Schwelle — dem genauen Entscheidungsmoment, auf den diese Karte zeigt.",
+  ],
+  Slovenian: [
+    "Začni z dimenzijo sence — kaj ta karta razkriva, čemur se je oseba izogibala.",
+    "Začni s telesom — kje v fizičnem bistvu ta energija prebiva zdaj.",
+    "Začni z elementom — kako ogenj, voda, zrak ali zemlja teče skozi to branje.",
+    "Začni z rano — katero staro bolečino ta karta dotakne z kirurško natančnostjo.",
+    "Začni z darom — skriti vir, ki ga ta karta prisili na površje.",
+    "Začni s časom — ali ta energija prihaja, dosega vrh ali prehaja?",
+    "Začni z odnosom — kako ta karta spremeni pogled osebe na drugo osebo?",
+    "Začni z željo — kaj ta karta pove o tem, česar oseba najbolj želi, a tega ne imenuje?",
+    "Začni s strahom — česa se oseba najbolj boji videti v tem ogledalu?",
+    "Začni z mitološko figuro — katera stara zgodba se skuša povedati skozi življenje osebe?",
+    "Začni s paradoksom — tisto, kar je pri tej karti protislovno, a je dejansko ključ.",
+    "Začni s pragom — natančnim trenutkom odločitve, na katerega ta karta kaže.",
+  ],
+};
+
+/**
+ * Generate a compact uniqueness seed from the current timestamp + a counter.
+ * This is injected into every Gemini prompt so the model cannot serve a cached response.
+ */
+let _drawCounter = 0;
+function generateDrawSeed(): string {
+  _drawCounter = (_drawCounter + 1) % 9999;
+  const raw = `${Date.now()}_${_drawCounter}_${Math.random().toString(36).slice(2, 8)}`;
+  // Short hex digest so the seed is compact but meaningfully unique
+  let hash = 0;
+  for (let i = 0; i < raw.length; i++) {
+    hash = ((hash << 5) - hash + raw.charCodeAt(i)) | 0;
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+/**
+ * Select an interpretive angle and a symbolic lens based on a seed.
+ * Deterministic per seed, but the seed changes every draw.
+ */
+function selectReadingAnchor(
+  cardName: string,
+  seed: string,
+  language: SupportedLanguage,
+): { angle: string; lens: string } {
+  const seedNum = parseInt(seed, 16) || 0;
+
+  const angles = READING_ANGLES[language];
+  const angle = angles[seedNum % angles.length];
+
+  const upperCard = cardName.toUpperCase();
+  const lenses = CARD_SYMBOLIC_LENSES[upperCard] || [
+    "the central image of the card",
+    "the colours and their emotional charge",
+    "the figures present and absent",
+    "the sky and background landscape",
+    "the objects held or offered",
+  ];
+  const lens = lenses[(seedNum >> 3) % lenses.length];
+
+  return { angle, lens };
+}
 
 /**
  * Convert card name to image filename
  * Example: "THE FOOL" => "the_fool.png"
  */
 function cardNameToImagePath(cardName: string): string {
-  return `/cards/${
-    cardName
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, "") // Remove special chars
-      .replace(/\s+/g, "_") // Replace spaces with underscores
-  }.png`;
+  return `/cards/${cardName
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, "")
+    .replace(/\s+/g, "_")}.png`;
 }
 
 export class TarotService {
   private static normalizeLanguage(language?: string): SupportedLanguage {
     const normalized = language?.trim().toLowerCase();
-
-    if (normalized === "german") {
-      return "German";
-    }
-
-    if (normalized === "slovenian") {
-      return "Slovenian";
-    }
-
+    if (normalized === "german") return "German";
+    if (normalized === "slovenian") return "Slovenian";
     return "English";
   }
 
-  /**
-   * Translate a tarot card name to the user's language
-   * @param englishCardName The English card name (e.g., "THE FOOL")
-   * @param language The target language (English, German, or Slovenian)
-   * @returns The translated card name or the English name as fallback
-   */
   private static translateCardName(
     englishCardName: string,
     language: SupportedLanguage,
@@ -508,7 +1150,6 @@ export class TarotService {
     if (translations && translations[language]) {
       return translations[language];
     }
-    // Fallback to English if translation not found
     return englishCardName;
   }
 
@@ -526,19 +1167,12 @@ export class TarotService {
     return next;
   }
 
-  /**
-   * Draw a free card for the user (once per day)
-   */
   static async drawFreeCard(userId: string): Promise<FreeDrawResponseDTO> {
     try {
-      // Check if user exists and is valid
       const user = await User.findById(userId);
-      if (!user) {
-        throw new ApiError(404, "User not found");
-      }
+      if (!user) throw new ApiError(404, "User not found");
       const userLanguage = this.normalizeLanguage(user.language);
 
-      // Check if user can draw again
       let freeDraw = await FreeDraw.findOne({ userId });
 
       if (freeDraw) {
@@ -547,37 +1181,31 @@ export class TarotService {
         const nextDrawTime = this.getNextUtcMidnight(lastDraw);
 
         if (this.isSameUtcDate(lastDraw, now)) {
-          // Still in cooldown
           const storedLanguage = (freeDraw.language ||
             "English") as SupportedLanguage;
           let readingToReturn = freeDraw.reading;
 
-          // Detect stale readings: old generic text, English mixed into non-English, etc.
           const msg = readingToReturn?.personalMessage || "";
           const isStaleReading =
             msg.includes("archetypal energy") ||
             readingToReturn?.energeticInsight?.includes("archetypal energy") ||
-            (userLanguage !== "English" && (
-              /\u00bb[A-Z][a-z]/.test(msg) ||
-              /^(What|The |You |In your|This |Your )/i.test(msg) ||
-              msg.includes("the symbols of") ||
-              msg.includes("reflects ") ||
-              msg.includes("archetypal")
-            )) ||
-            false;
+            (userLanguage !== "English" &&
+              (/\u00bb[A-Z][a-z]/.test(msg) ||
+                /^(What|The |You |In your|This |Your )/i.test(msg) ||
+                msg.includes("the symbols of") ||
+                msg.includes("reflects ") ||
+                msg.includes("archetypal")));
           const needsRegeneration =
             storedLanguage !== userLanguage || isStaleReading;
 
           if (needsRegeneration) {
             const card = await TarotCard.findOne({ code: freeDraw.cardCode });
-
             if (card) {
               readingToReturn = await this.generateDynamicReading(
                 card,
                 undefined,
                 userLanguage,
               );
-              // Update stored language and reading
               freeDraw.language = userLanguage;
               freeDraw.reading = readingToReturn;
               await freeDraw.save();
@@ -607,27 +1235,23 @@ export class TarotService {
         }
       }
 
-      // User can draw - select random card, excluding the previous card to ensure variety
       const excludeCode = freeDraw?.cardCode || null;
       const pipeline: any[] = [];
-      if (excludeCode) {
+      if (excludeCode)
         pipeline.push({ $match: { code: { $ne: excludeCode } } });
-      }
       pipeline.push({ $sample: { size: 1 } });
       const randomCards = await TarotCard.aggregate(pipeline);
 
       if (!randomCards || randomCards.length === 0) {
-        // Fallback: if exclusion yields nothing (impossible with 78 cards, but safe)
-        const fallbackCards = await TarotCard.aggregate([{ $sample: { size: 1 } }]);
-        if (!fallbackCards || fallbackCards.length === 0) {
+        const fallbackCards = await TarotCard.aggregate([
+          { $sample: { size: 1 } },
+        ]);
+        if (!fallbackCards || fallbackCards.length === 0)
           throw new ApiError(500, "No cards available");
-        }
         randomCards.push(fallbackCards[0]);
       }
 
       const card = randomCards[0];
-
-      // Free card gets a localized "Card of the Day" position
       const freeCardPosition =
         userLanguage === "German"
           ? "Tageskarte"
@@ -641,7 +1265,6 @@ export class TarotService {
         userLanguage,
       );
 
-      // Update or create FreeDraw record
       if (freeDraw) {
         const now = new Date();
         freeDraw.lastDrawDate = new Date();
@@ -667,7 +1290,6 @@ export class TarotService {
       }
 
       const now = new Date();
-
       const imagePath = cardNameToImagePath(card.name);
       const translatedCardName2 = this.translateCardName(
         card.name,
@@ -692,36 +1314,22 @@ export class TarotService {
     }
   }
 
-  /**
-   * Draw cards for premium spreads
-   */
   static async drawSpread(userId: string, spreadType: TarotSpreadType) {
     try {
-      // Check user and premium status
       const user = await User.findById(userId);
-      if (!user) {
-        throw new ApiError(404, "User not found");
-      }
-
-      if (!user.isPremiumMember) {
+      if (!user) throw new ApiError(404, "User not found");
+      if (!user.isPremiumMember)
         throw new ApiError(403, "Premium membership required for this spread");
-      }
       const userLanguage = this.normalizeLanguage(user.language);
 
-      // Determine number of cards based on spread type
       const cardCount = this.getCardCountForSpread(spreadType);
-
-      // Draw unique random cards using Fisher-Yates shuffle
-      // MongoDB $sample can return duplicates when size < 5% of collection
       const allCards = await TarotCard.find({}).lean();
       const shuffled = this.shuffleArray([...allCards]);
       const randomCards = shuffled.slice(0, cardCount);
 
-      if (randomCards.length < cardCount) {
+      if (randomCards.length < cardCount)
         throw new ApiError(500, "Not enough cards available");
-      }
 
-      // Generate readings for each card
       const readings: ICardReading[] = await Promise.all(
         randomCards.map(async (card, index) => {
           const position = this.getPositionForCard(
@@ -744,7 +1352,6 @@ export class TarotService {
         userLanguage,
       );
 
-      // Save reading to database
       const tarotReading = await TarotReading.create({
         userId,
         cards: randomCards.map((c) => c.code),
@@ -776,7 +1383,6 @@ export class TarotService {
         };
       });
 
-      // Create card images preview section
       const cardImages = cardsWithReadings.map((card) => ({
         code: card.code,
         name: card.name,
@@ -799,10 +1405,6 @@ export class TarotService {
     }
   }
 
-  /**
-   * Fisher-Yates shuffle — guarantees every element is equally likely in every position
-   * and all elements are unique (no duplicates possible)
-   */
   private static shuffleArray<T>(arr: T[]): T[] {
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -811,9 +1413,6 @@ export class TarotService {
     return arr;
   }
 
-  /**
-   * Get number of cards for each spread type
-   */
   private static getCardCountForSpread(spreadType: string): number {
     switch (spreadType) {
       case "three_card":
@@ -829,9 +1428,6 @@ export class TarotService {
     }
   }
 
-  /**
-   * Get position name for each card in a spread
-   */
   private static getPositionForCard(
     spreadType: string,
     index: number,
@@ -927,25 +1523,21 @@ export class TarotService {
           positions[language].three_card[index] ||
           this.getPositionFallback(index, language)
         );
-
       case "celtic_cross":
         return (
           positions[language].celtic_cross[index] ||
           this.getPositionFallback(index, language)
         );
-
       case "relationship_spread":
         return (
           positions[language].relationship_spread[index] ||
           this.getPositionFallback(index, language)
         );
-
       case "career_path":
         return (
           positions[language].career_path[index] ||
           this.getPositionFallback(index, language)
         );
-
       default:
         return this.getPositionFallback(index, language);
     }
@@ -989,7 +1581,6 @@ export class TarotService {
         career_path: "Karierni razpored",
       },
     } as const;
-
     return labels[language][spreadType] || spreadType;
   }
 
@@ -998,20 +1589,13 @@ export class TarotService {
   }
 
   private static parseJsonObject(text: string): any | null {
-    if (!text) {
-      return null;
-    }
-
+    if (!text) return null;
     const cleaned = text
       .replace(/```json\s*/gi, "")
       .replace(/```\s*/gi, "")
       .trim();
-
     const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      return null;
-    }
-
+    if (!jsonMatch) return null;
     try {
       return JSON.parse(jsonMatch[0]);
     } catch {
@@ -1021,46 +1605,29 @@ export class TarotService {
 
   private static ensureSentenceBoundary(text: string): string {
     const trimmed = (text || "").trim();
-    if (!trimmed) {
-      return "";
-    }
-
-    if (/[.!?…]$/.test(trimmed)) {
-      return trimmed;
-    }
-
-    return `${trimmed}.`;
+    if (!trimmed) return "";
+    return /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
   }
 
   private static dedupeRepeatedSentences(text: string): string {
     const source = (text || "").trim();
-    if (!source) {
-      return "";
-    }
-
+    if (!source) return "";
     const parts = source
       .split(/(?<=[.!?…])\s+/)
-      .map((part) => part.trim())
+      .map((p) => p.trim())
       .filter(Boolean);
-
     const seen = new Set<string>();
     const unique: string[] = [];
-
     for (const part of parts) {
       const key = part
         .toLowerCase()
         .replace(/[^\p{L}\p{N}\s]/gu, "")
         .replace(/\s+/g, " ")
         .trim();
-
-      if (!key || seen.has(key)) {
-        continue;
-      }
-
+      if (!key || seen.has(key)) continue;
       seen.add(key);
       unique.push(part);
     }
-
     return unique.join(" ").trim();
   }
 
@@ -1074,11 +1641,7 @@ export class TarotService {
       `${footer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
       "i",
     );
-
-    if (footerRegex.test(normalized)) {
-      return normalized;
-    }
-
+    if (footerRegex.test(normalized)) return normalized;
     return this.ensureSentenceBoundary(`${normalized} ${footer}`.trim());
   }
 
@@ -1146,7 +1709,7 @@ Pravila vsebine:
 - Vsak odgovor mora biti DRUGAČEN IN EDINSTVEN - nikoli ne ponavljaj istih stavkov ali struktur.
 - Vsak stavek mora biti specifičen za te karte, ne splošen.`,
         };
-      default: // English
+      default:
         return {
           narrativeAngles: [
             "Focus on the transformation and change that is manifesting.",
@@ -1177,22 +1740,18 @@ Content Rules:
     cardName: string,
     language: SupportedLanguage,
   ): string[] {
-    if (language === "German") {
+    if (language === "German")
       return [
         `Die zentrale Botschaft von ${cardName}`,
         `Die innere Bewegung, die ${cardName} aktiviert`,
         `Der nächste Entwicklungsschritt unter dem Einfluss von ${cardName}`,
       ];
-    }
-
-    if (language === "Slovenian") {
+    if (language === "Slovenian")
       return [
         `Osrednje sporočilo karte ${cardName}`,
         `Notranji premik, ki ga odpira ${cardName}`,
         `Naslednji korak, ki ga napoveduje energija ${cardName}`,
       ];
-    }
-
     return [
       `Core message of ${cardName}`,
       `Inner movement activated by ${cardName}`,
@@ -1206,37 +1765,27 @@ Content Rules:
     language: SupportedLanguage,
   ): string[] {
     const cleaned = (rawThemes || [])
-      .map((theme) => String(theme || "").trim())
-      .filter((theme) => theme.length >= 3)
+      .map((t) => String(t || "").trim())
+      .filter((t) => t.length >= 3)
       .slice(0, 5);
-
     const unique: string[] = [];
     const seen = new Set<string>();
     for (const item of cleaned) {
       const key = item.toLowerCase();
-      if (seen.has(key)) {
-        continue;
-      }
+      if (seen.has(key)) continue;
       seen.add(key);
       unique.push(item);
     }
-
-    if (unique.length >= 3) {
-      return unique;
-    }
-
+    if (unique.length >= 3) return unique;
     const fallback = this.getFallbackThemes(cardName, language);
     return [
       ...unique,
-      ...fallback.filter((theme) => !seen.has(theme.toLowerCase())),
+      ...fallback.filter((t) => !seen.has(t.toLowerCase())),
     ].slice(0, 5);
   }
 
   private static removeListPatterns(text: string): string {
-    if (!text) {
-      return "";
-    }
-
+    if (!text) return "";
     return text
       .replace(/\bCard\s*\d+\b\s*[:\-]?/gi, "")
       .replace(/\bKarta\s*\d+\b\s*[:\-]?/gi, "")
@@ -1268,7 +1817,7 @@ Content Rules:
   ): string {
     return this.normalizeUnifiedNarrative(
       [spreadNarrative, finalPrediction, finalAdvice]
-        .map((value) => this.ensureSentenceBoundary(value))
+        .map((v) => this.ensureSentenceBoundary(v))
         .filter(Boolean)
         .join(" "),
     );
@@ -1282,9 +1831,8 @@ Content Rules:
   ): ISpreadSynthesis {
     const topCards = cards
       .slice(0, 3)
-      .map((card) => this.translateCardName(card.name, language))
+      .map((c) => this.translateCardName(c.name, language))
       .filter(Boolean);
-
     if (language === "German") {
       return {
         spreadNarrative: `${topCards[0] || "Die erste Karte"} setzt eine Bewegung in Gang, die dich zwingt, der Wahrheit ins Auge zu sehen, während gleichzeitig ${topCards[1] || "die zweite Karte"} offenbart, wo sich emotionale Spannung bricht oder umgestaltet, was schließlich zur Energie von ${topCards[2] || "der dritten Karte"} führt, wo sich eine konkrete Richtung zeigt.`,
@@ -1293,13 +1841,12 @@ Content Rules:
         finalAdvice:
           "Suche nicht nach dem perfekten Moment, sondern wähle heute einen mutigen, konkreten Schritt, damit die Energie nicht in Zweifel erstarrt, sondern sich in Handlung verwandelt.",
         unifiedInterpretation: this.composeUnifiedInterpretation(
-          `${topCards[0] || "Die erste Karte"} setzt eine Bewegung in Gang, die dich zwingt, der Wahrheit ins Auge zu sehen, während gleichzeitig ${topCards[1] || "die zweite Karte"} offenbart, wo sich emotionale Spannung bricht oder umgestaltet, was schließlich zur Energie von ${topCards[2] || "der dritten Karte"} führt, wo sich eine konkrete Richtung zeigt.`,
-          "In der kommenden Zeit wird der entscheidende Moment dort kommen, wo du bisher eine ehrliche Antwort hinausgezögert hast; wenn du dich dafür entscheidest, wird sich das Kräfteverhältnis schnell zu deinen Gunsten verschieben.",
-          "Suche nicht nach dem perfekten Moment, sondern wähle heute einen mutigen, konkreten Schritt, damit die Energie nicht in Zweifel erstarrt, sondern sich in Handlung verwandelt.",
+          `${topCards[0] || "Die erste Karte"} setzt eine Bewegung in Gang…`,
+          "In der kommenden Zeit wird der entscheidende Moment kommen…",
+          "Suche nicht nach dem perfekten Moment…",
         ),
       };
     }
-
     if (language === "Slovenian") {
       return {
         spreadNarrative: `${topCards[0] || "Prva karta"} odpira gibanje, ki te nežno, a vztrajno premika iz starega vzorca, hkrati pa ${topCards[1] || "druga karta"} pokaže, kje se odnos med željo in strahom zares prelamlja, kar vodi v energijo ${topCards[2] || "tretje karte"}, kjer se začne oblikovati konkreten izid.`,
@@ -1308,13 +1855,12 @@ Content Rules:
         finalAdvice:
           "Govori iskreno, postavi mejo tam, kjer čutiš izčrpanost, in naredi en oprijemljiv korak v smeri, ki jo tvoje srce že prepoznava kot pravo.",
         unifiedInterpretation: this.composeUnifiedInterpretation(
-          `${topCards[0] || "Prva karta"} odpira gibanje, ki te nežno, a vztrajno premika iz starega vzorca, hkrati pa ${topCards[1] || "druga karta"} pokaže, kje se odnos med željo in strahom zares prelamlja, kar vodi v energijo ${topCards[2] || "tretje karte"}, kjer se začne oblikovati konkreten izid.`,
-          "V bližnji prihodnosti bo prišlo do preizkusa, ki bo od tebe zahteval jasen notranji izbor, vendar bo prav ta odločitev sprožila preobrat v smeri, ki ti vrača moč.",
-          "Govori iskreno, postavi mejo tam, kjer čutiš izčrpanost, in naredi en oprijemljiv korak v smeri, ki jo tvoje srce že prepoznava kot pravo.",
+          `${topCards[0] || "Prva karta"} odpira gibanje…`,
+          "V bližnji prihodnosti bo prišlo do preizkusa…",
+          "Govori iskreno…",
         ),
       };
     }
-
     return {
       spreadNarrative: `${topCards[0] || "First card"} begins a shift, ${topCards[1] || "second card"} deepens the connection and reveals the core tension, ${topCards[2] || "third card"} shows where the current will turn if you remain true to your truth.`,
       finalPrediction:
@@ -1322,9 +1868,9 @@ Content Rules:
       finalAdvice:
         "Do not translate your intuition to others; follow it yourself first, as one clear step now will prevent prolonged inner division later.",
       unifiedInterpretation: this.composeUnifiedInterpretation(
-        `${topCards[0] || "First card"} begins a shift, ${topCards[1] || "second card"} deepens the connection and reveals the core tension, ${topCards[2] || "third card"} shows where the current will turn if you remain true to your truth.`,
-        "The event you are expecting will unfold faster than it seems, but the outcome will depend on whether you choose courage over delay.",
-        "Do not translate your intuition to others; follow it yourself first, as one clear step now will prevent prolonged inner division later.",
+        `${topCards[0] || "First card"} begins a shift…`,
+        "The event you are expecting will unfold faster…",
+        "Do not translate your intuition…",
       ),
     };
   }
@@ -1335,33 +1881,27 @@ Content Rules:
     spreadType: TarotSpreadType,
     language: SupportedLanguage,
   ): Promise<ISpreadSynthesis> {
-    if (!cards.length || !readings.length) {
+    if (!cards.length || !readings.length)
       return {
         spreadNarrative: "",
         finalPrediction: "",
         finalAdvice: "",
         unifiedInterpretation: "",
       };
-    }
 
-    if (!GEMINI_API_KEY) {
+    if (!GEMINI_API_KEY)
       return this.buildSpreadSynthesisFallback(
         cards,
         readings,
         spreadType,
         language,
       );
-    }
 
-    const spreadData = cards.map((card, index) => {
-      const localizedCardName = this.translateCardName(card.name, language);
-      return {
-        position:
-          readings[index]?.position ||
-          this.getPositionFallback(index, language),
-        cardName: localizedCardName,
-      };
-    });
+    const spreadData = cards.map((card, index) => ({
+      position:
+        readings[index]?.position || this.getPositionFallback(index, language),
+      cardName: this.translateCardName(card.name, language),
+    }));
 
     const journey = {
       movement: spreadData[0] || null,
@@ -1370,16 +1910,20 @@ Content Rules:
       additionalInfluences: spreadData.slice(3),
     };
 
-    // Get language-specific narrative angles and instructions
     const { narrativeAngles, instructions } =
       this.getLanguageSpecificPromptData(language);
     const randomAngle =
       narrativeAngles[Math.floor(Math.random() * narrativeAngles.length)];
     const mandatoryFooter = this.getMandatoryFooter(language);
 
+    // Unique seed for this synthesis draw
+    const synthesisSeed = generateDrawSeed();
+
     const userPrompt = `${instructions}
 
 NARRATIVE ANGLE: ${randomAngle}
+
+UNIQUENESS SEED [${synthesisSeed}]: This seed is unique to this exact spread draw. Use it as a creative anchor — let it push you away from any reading you may have generated before. The synthesis must feel like it was written for THIS moment and no other.
 
 MANDATORY FOOTER: The unifiedInterpretation MUST end with: "${mandatoryFooter}"
 
@@ -1406,25 +1950,16 @@ Context:
       const response = await axios.post(
         `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
         {
-          system_instruction: {
-            parts: [{ text: TAROT_SYSTEM_INSTRUCTION }],
-          },
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: userPrompt }],
-            },
-          ],
+          system_instruction: { parts: [{ text: TAROT_SYSTEM_INSTRUCTION }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
           generationConfig: {
-            temperature: 0.9,
-            topP: 0.95,
-            topK: 50,
+            temperature: 0.95,
+            topP: 0.97,
+            topK: 64,
             maxOutputTokens: 1800,
           },
         },
-        {
-          headers: { "Content-Type": "application/json" },
-        },
+        { headers: { "Content-Type": "application/json" } },
       );
 
       const rawText = this.extractModelText(response) || "";
@@ -1450,7 +1985,6 @@ Context:
             finalAdvice,
           ),
       );
-
       const finalUnified = this.ensureMandatoryFooter(
         unifiedInterpretation,
         language,
@@ -1478,7 +2012,6 @@ Context:
       spreadType,
       language,
     );
-
     return {
       ...fallback,
       unifiedInterpretation: this.ensureMandatoryFooter(
@@ -1488,10 +2021,6 @@ Context:
     };
   }
 
-  /**
-   * Generate dynamic reading using Gemini AI for deep, card-specific interpretations.
-   * Falls back to buildLocalizedReading() only if Gemini is unavailable.
-   */
   private static async generateDynamicReading(
     card: any,
     position?: string,
@@ -1504,7 +2033,6 @@ Context:
       language,
     );
 
-    // If Gemini API available, use AI for deep interpretation
     if (GEMINI_API_KEY) {
       try {
         const aiReading = await this.generateAICardReading(
@@ -1513,9 +2041,7 @@ Context:
           keyThemes,
           language,
         );
-        if (aiReading) {
-          return aiReading;
-        }
+        if (aiReading) return aiReading;
       } catch (error: any) {
         console.error(
           "Tarot AI reading generation error, falling back to template:",
@@ -1525,7 +2051,6 @@ Context:
       }
     }
 
-    // Fallback: template-based reading
     const localizedCardName = this.translateCardName(card.name, language);
     return this.buildLocalizedReading(
       card,
@@ -1538,8 +2063,9 @@ Context:
   }
 
   /**
-   * Generate a single card reading via Gemini AI with system_instruction.
-   * Uses the same elite architecture as the oracle/horoscope service.
+   * Generate a single card reading via Gemini AI.
+   * Every call injects a unique draw seed + a specific symbolic lens so identical
+   * cards never produce identical readings across sessions.
    */
   private static async generateAICardReading(
     card: any,
@@ -1551,14 +2077,25 @@ Context:
     const coreMeaning = card?.coreMeaning || "transformation";
     const archetype = card?.archetypeEnergy || "a powerful archetype";
     const guidance = card?.foundationalGuidance || "";
-    const symbols = (card?.symbolism || []).slice(0, 4).join(", ") || "hidden signs";
-    const themes = (card?.keyThemes || []).slice(0, 4).join(", ") || "growth and change";
+    const symbols =
+      (card?.symbolism || []).slice(0, 4).join(", ") || "hidden signs";
+    const themes =
+      (card?.keyThemes || []).slice(0, 4).join(", ") || "growth and change";
     const mandatoryFooter = this.getMandatoryFooter(language);
-
     const { instructions } = this.getLanguageSpecificPromptData(language);
-
     const languageLabel =
-      language === "German" ? "German" : language === "Slovenian" ? "Slovenian" : "English";
+      language === "German"
+        ? "German"
+        : language === "Slovenian"
+          ? "Slovenian"
+          : "English";
+
+    // ── Uniqueness injection ───────────────────────────────────────────────
+    // A fresh seed every draw breaks Gemini's tendency to produce identical
+    // output for repeated prompts with the same card.
+    const drawSeed = generateDrawSeed();
+    const { angle, lens } = selectReadingAnchor(card.name, drawSeed, language);
+    // ──────────────────────────────────────────────────────────────────────
 
     const userPrompt = `CARD DATA (use this to anchor your interpretation — do NOT just list it back):
 - Card: ${card.name} (display as: ${localizedCardName})
@@ -1571,14 +2108,19 @@ ${position ? `- Position in Spread: ${position}` : "- Context: Card of the Day /
 
 ${instructions}
 
-Generate a DEEP, UNIQUE tarot reading for this card. Each field must be a substantial, flowing paragraph (3-5 sentences minimum).
-Do NOT repeat the same ideas across fields — each field explores a DIFFERENT dimension of the card's message.
+DRAW SEED [${drawSeed}]: This is a unique identifier for this exact draw. It means this reading must be entirely different from any previous reading of ${card.name}. You are forbidden from repeating any phrase, metaphor, opening image, or psychological angle you have used before for this card.
+
+INTERPRETIVE ANGLE FOR THIS DRAW: ${angle}
+
+SYMBOLIC LENS FOR THIS DRAW: Ground your opening image specifically in — "${lens}" — not the card in general.
+
+Generate a DEEP, UNIQUE tarot reading for this specific draw. Each field must be a substantial, flowing paragraph (3-5 sentences minimum). Do NOT repeat the same ideas across fields — each field explores a DIFFERENT dimension of the card's message.
 
 The reading MUST end with: "${mandatoryFooter}"
 
 Return ONLY valid JSON, no markdown:
 {
-  "personalMessage": "The core prophetic message — what the card is revealing about the querent's current life situation. Intimate, piercing, emotionally resonant. Reference the card's visual symbolism.",
+  "personalMessage": "The core prophetic message — what the card is revealing about the querent's current life situation. Opens specifically from the symbolic lens above. Intimate, piercing, emotionally resonant.",
   "energeticInsight": "The HIDDEN layer — what is happening beneath the surface. Psychological depth, shadow work, unconscious patterns. Different angle than personalMessage.",
   "actionGuidance": "A specific, visceral call to action — not generic advice. What concrete inner or outer move should the querent make? Must feel urgent and personal.",
   "hiddenPattern": "The meta-pattern — how this card connects to a larger cycle in the querent's life. Archetypal, philosophical, slightly unsettling in its accuracy. End with the mandatory footer.",
@@ -1588,25 +2130,16 @@ Return ONLY valid JSON, no markdown:
     const response = await axios.post(
       `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
       {
-        system_instruction: {
-          parts: [{ text: TAROT_SYSTEM_INSTRUCTION }],
-        },
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: userPrompt }],
-          },
-        ],
+        system_instruction: { parts: [{ text: TAROT_SYSTEM_INSTRUCTION }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
         generationConfig: {
-          temperature: 0.92,
-          topP: 0.95,
-          topK: 50,
+          temperature: 0.97, // High for maximum diversity
+          topP: 0.97,
+          topK: 64,
           maxOutputTokens: 1500,
         },
       },
-      {
-        headers: { "Content-Type": "application/json" },
-      },
+      { headers: { "Content-Type": "application/json" } },
     );
 
     const rawText = this.extractModelText(response) || "";
@@ -1618,11 +2151,9 @@ Return ONLY valid JSON, no markdown:
       !parsed.energeticInsight ||
       !parsed.actionGuidance ||
       !parsed.hiddenPattern
-    ) {
+    )
       return null;
-    }
 
-    // Clean each field: dedupe sentences, ensure sentence boundaries
     const personalMessage = this.dedupeRepeatedSentences(
       this.removeListPatterns(parsed.personalMessage?.toString?.() || ""),
     );
@@ -1635,11 +2166,8 @@ Return ONLY valid JSON, no markdown:
     let hiddenPattern = this.dedupeRepeatedSentences(
       this.removeListPatterns(parsed.hiddenPattern?.toString?.() || ""),
     );
-
-    // Ensure the mandatory footer is on the last field
     hiddenPattern = this.ensureMandatoryFooter(hiddenPattern, language);
 
-    // Process key themes from AI response
     const aiThemes = Array.isArray(parsed.keyThemes)
       ? parsed.keyThemes.map((t: any) => String(t || "").trim()).filter(Boolean)
       : [];
@@ -1653,7 +2181,9 @@ Return ONLY valid JSON, no markdown:
       cardCode: card.code,
       cardName: card.name,
       position,
-      personalMessage: position ? `${position}: ${personalMessage}` : personalMessage,
+      personalMessage: position
+        ? `${position}: ${personalMessage}`
+        : personalMessage,
       energeticInsight,
       actionGuidance,
       hiddenPattern,
@@ -1669,7 +2199,6 @@ Return ONLY valid JSON, no markdown:
     const localizedPosition = reading.position
       ? await this.localizePositionLabel(reading.position, language)
       : undefined;
-
     const [
       personalMessage,
       energeticInsight,
@@ -1702,13 +2231,6 @@ Return ONLY valid JSON, no markdown:
         language,
       ),
     ]);
-
-    const ensuredThemes = this.ensureKeyThemes(
-      localizedThemes,
-      reading.cardName,
-      language,
-    );
-
     return {
       ...reading,
       position: localizedPosition,
@@ -1716,7 +2238,11 @@ Return ONLY valid JSON, no markdown:
       energeticInsight,
       actionGuidance,
       hiddenPattern,
-      keyThemes: ensuredThemes,
+      keyThemes: this.ensureKeyThemes(
+        localizedThemes,
+        reading.cardName,
+        language,
+      ),
     } as ICardReading;
   }
 
@@ -1725,21 +2251,16 @@ Return ONLY valid JSON, no markdown:
     language: SupportedLanguage,
     contextLabel: string,
   ): Promise<string> {
-    if (!text || language === "English") {
-      return text;
-    }
-
+    if (!text || language === "English") return text;
     if (!GEMINI_API_KEY) {
       console.error("Tarot localization skipped: GEMINI_API_KEY is missing");
       return text;
     }
-
     try {
       const languageInstruction =
         language === "German"
           ? "Schreibe ausschließlich auf Deutsch in natürlicher, professioneller Sprache."
           : "Piši izključno v slovenščini v naravnem, profesionalnem in tekočem jeziku.";
-
       const response = await axios.post(
         `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
         {
@@ -1752,24 +2273,14 @@ Return ONLY valid JSON, no markdown:
               ],
             },
           ],
-          generationConfig: {
-            temperature: 0.55,
-            maxOutputTokens: 300,
-          },
+          generationConfig: { temperature: 0.55, maxOutputTokens: 300 },
         },
-        {
-          headers: { "Content-Type": "application/json" },
-        },
+        { headers: { "Content-Type": "application/json" } },
       );
-
       const translated =
         response.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim?.() ||
         "";
-
-      if (!translated) {
-        return text;
-      }
-
+      if (!translated) return text;
       return translated.replace(/^"|"$/g, "").trim();
     } catch (error: any) {
       console.error(
@@ -1785,13 +2296,10 @@ Return ONLY valid JSON, no markdown:
     themes: string[],
     language: SupportedLanguage,
   ): Promise<string[]> {
-    if (language === "English" || !themes.length) {
-      return themes;
-    }
-
+    if (language === "English" || !themes.length) return themes;
     return await Promise.all(
-      themes.map((theme) =>
-        this.translateTextWithAI(theme, language, "tarot key theme"),
+      themes.map((t) =>
+        this.translateTextWithAI(t, language, "tarot key theme"),
       ),
     );
   }
@@ -1800,10 +2308,7 @@ Return ONLY valid JSON, no markdown:
     position: string,
     language: SupportedLanguage,
   ): Promise<string> {
-    if (!position || language === "English") {
-      return position;
-    }
-
+    if (!position || language === "English") return position;
     const knownPositionMap: Record<
       string,
       Record<SupportedLanguage, string>
@@ -1873,16 +2378,8 @@ Return ONLY valid JSON, no markdown:
         German: "Endergebnis",
         Slovenian: "Končni izid",
       },
-      You: {
-        English: "You",
-        German: "Du",
-        Slovenian: "Ti",
-      },
-      Partner: {
-        English: "Partner",
-        German: "Partner",
-        Slovenian: "Partner",
-      },
+      You: { English: "You", German: "Du", Slovenian: "Ti" },
+      Partner: { English: "Partner", German: "Partner", Slovenian: "Partner" },
       "The Relationship": {
         English: "The Relationship",
         German: "Die Beziehung",
@@ -1908,13 +2405,8 @@ Return ONLY valid JSON, no markdown:
         German: "Chance",
         Slovenian: "Priložnost",
       },
-      Outcome: {
-        English: "Outcome",
-        German: "Ergebnis",
-        Slovenian: "Izid",
-      },
+      Outcome: { English: "Outcome", German: "Ergebnis", Slovenian: "Izid" },
     };
-
     return (
       knownPositionMap[position]?.[language] ||
       (await this.translateTextWithAI(position, language, "tarot position"))
@@ -1929,7 +2421,10 @@ Return ONLY valid JSON, no markdown:
     keyThemes: string[],
     language: SupportedLanguage,
   ): ICardReading {
-    const localizedThemes = language === "English" ? keyThemes : this.translateThemes(keyThemes, language);
+    const localizedThemes =
+      language === "English"
+        ? keyThemes
+        : this.translateThemes(keyThemes, language);
     const themeList = this.formatThemeList(localizedThemes, language);
     let personalMessage = "";
     let energeticInsight = "";
@@ -2061,15 +2556,11 @@ Return ONLY valid JSON, no markdown:
     );
   }
 
-  /**
-   * Translate theme keywords to Slovenian or German
-   */
   private static translateThemes(
     themes: string[],
     language: SupportedLanguage,
   ): string[] {
     const themeTranslations: Record<string, Record<string, string>> = {
-      // A
       Abundance: { German: "Fülle", Slovenian: "Izobilje" },
       Achievement: { German: "Erfolg", Slovenian: "Dosežek" },
       Action: { German: "Aktion", Slovenian: "Dejanje" },
@@ -2082,12 +2573,10 @@ Return ONLY valid JSON, no markdown:
       Authority: { German: "Autorität", Slovenian: "Avtoriteta" },
       Avoidance: { German: "Vermeidung", Slovenian: "Izogibanje" },
       Awareness: { German: "Bewusstsein", Slovenian: "Zavedanje" },
-      // B
       Balance: { German: "Gleichgewicht", Slovenian: "Ravnovesje" },
       Bondage: { German: "Bindung", Slovenian: "Suženjstvo" },
       Breakthrough: { German: "Durchbruch", Slovenian: "Preboj" },
       Building: { German: "Aufbau", Slovenian: "Gradnja" },
-      // C
       "Calm power": { German: "Ruhige Kraft", Slovenian: "Mirna moč" },
       Care: { German: "Fürsorge", Slovenian: "Skrb" },
       Celebration: { German: "Feier", Slovenian: "Praznovanje" },
@@ -2108,25 +2597,28 @@ Return ONLY valid JSON, no markdown:
       Cunning: { German: "List", Slovenian: "Zvitost" },
       Curiosity: { German: "Neugier", Slovenian: "Radovednost" },
       Cycle: { German: "Zyklus", Slovenian: "Krog" },
-      // D
       Deception: { German: "Täuschung", Slovenian: "Prevara" },
-      "Decisive action": { German: "Entschlossenes Handeln", Slovenian: "Odločno dejanje" },
+      "Decisive action": {
+        German: "Entschlossenes Handeln",
+        Slovenian: "Odločno dejanje",
+      },
       Dedication: { German: "Hingabe", Slovenian: "Predanost" },
       Despair: { German: "Verzweiflung", Slovenian: "Obup" },
       Destiny: { German: "Schicksal", Slovenian: "Usoda" },
       Diligence: { German: "Fleiß", Slovenian: "Marljivost" },
       Dreams: { German: "Träume", Slovenian: "Sanje" },
       Duality: { German: "Dualität", Slovenian: "Dvojnost" },
-      // E
       Emotion: { German: "Gefühl", Slovenian: "Čustvo" },
-      "Emotional mastery": { German: "Emotionale Meisterschaft", Slovenian: "Čustvena obvladanost" },
+      "Emotional mastery": {
+        German: "Emotionale Meisterschaft",
+        Slovenian: "Čustvena obvladanost",
+      },
       Ending: { German: "Ende", Slovenian: "Konec" },
       Energy: { German: "Energie", Slovenian: "Energija" },
       Enterprise: { German: "Unternehmung", Slovenian: "Podjetnost" },
       Escape: { German: "Flucht", Slovenian: "Pobeg" },
       Expansion: { German: "Ausdehnung", Slovenian: "Širitev" },
       Exploration: { German: "Erkundung", Slovenian: "Raziskovanje" },
-      // F
       Fairness: { German: "Gerechtigkeit", Slovenian: "Pravičnost" },
       Family: { German: "Familie", Slovenian: "Družina" },
       Fear: { German: "Furcht", Slovenian: "Strah" },
@@ -2135,21 +2627,24 @@ Return ONLY valid JSON, no markdown:
       "Focus shift": { German: "Fokuswechsel", Slovenian: "Premik fokusa" },
       Friendship: { German: "Freundschaft", Slovenian: "Prijateljstvo" },
       Fruition: { German: "Verwirklichung", Slovenian: "Uresničenje" },
-      // G
       Gathering: { German: "Sammlung", Slovenian: "Zbiranje" },
       Generosity: { German: "Großzügigkeit", Slovenian: "Radodarnost" },
       Gift: { German: "Gabe", Slovenian: "Dar" },
       Grief: { German: "Trauer", Slovenian: "Žalost" },
       Growth: { German: "Wachstum", Slovenian: "Rast" },
       Guidance: { German: "Führung", Slovenian: "Vodstvo" },
-      // H
       Harmony: { German: "Harmonie", Slovenian: "Harmonija" },
       Healing: { German: "Heilung", Slovenian: "Zdravljenje" },
       "Heavy lifting": { German: "Schwere Arbeit", Slovenian: "Težko breme" },
-      "Hidden truth": { German: "Verborgene Wahrheit", Slovenian: "Skrita resnica" },
-      "Higher principles": { German: "Höhere Prinzipien", Slovenian: "Višja načela" },
+      "Hidden truth": {
+        German: "Verborgene Wahrheit",
+        Slovenian: "Skrita resnica",
+      },
+      "Higher principles": {
+        German: "Höhere Prinzipien",
+        Slovenian: "Višja načela",
+      },
       Hope: { German: "Hoffnung", Slovenian: "Upanje" },
-      // I
       Illusion: { German: "Illusion", Slovenian: "Iluzija" },
       Imagination: { German: "Fantasie", Slovenian: "Domišljija" },
       Independence: { German: "Unabhängigkeit", Slovenian: "Neodvisnost" },
@@ -2160,11 +2655,9 @@ Return ONLY valid JSON, no markdown:
       Intellect: { German: "Verstand", Slovenian: "Razum" },
       Intuition: { German: "Intuition", Slovenian: "Intuicija" },
       Investment: { German: "Investition", Slovenian: "Naložba" },
-      // J
       Joy: { German: "Freude", Slovenian: "Veselje" },
       Juggling: { German: "Jonglieren", Slovenian: "Žongliranje" },
       Justice: { German: "Gerechtigkeit", Slovenian: "Pravica" },
-      // L
       Leadership: { German: "Führung", Slovenian: "Vodenje" },
       Learning: { German: "Lernen", Slovenian: "Učenje" },
       Legacy: { German: "Vermächtnis", Slovenian: "Zapuščina" },
@@ -2173,28 +2666,33 @@ Return ONLY valid JSON, no markdown:
       Loss: { German: "Verlust", Slovenian: "Izguba" },
       Luck: { German: "Glück", Slovenian: "Sreča" },
       Luxury: { German: "Luxus", Slovenian: "Razkošje" },
-      // M
       Magnetism: { German: "Anziehung", Slovenian: "Magnetizem" },
       Manifestation: { German: "Manifestation", Slovenian: "Manifestacija" },
       Mastery: { German: "Meisterschaft", Slovenian: "Mojstrstvo" },
       Materialism: { German: "Materialismus", Slovenian: "Materializem" },
-      "Mental edge": { German: "Mentale Schärfe", Slovenian: "Miselna ostrina" },
+      "Mental edge": {
+        German: "Mentale Schärfe",
+        Slovenian: "Miselna ostrina",
+      },
       Momentum: { German: "Schwung", Slovenian: "Zagon" },
       Movement: { German: "Bewegung", Slovenian: "Gibanje" },
-      "Moving forward": { German: "Vorwärtsbewegung", Slovenian: "Napredovanje" },
+      "Moving forward": {
+        German: "Vorwärtsbewegung",
+        Slovenian: "Napredovanje",
+      },
       Mystery: { German: "Mysterium", Slovenian: "Skrivnost" },
-      // N
       "New approach": { German: "Neuer Ansatz", Slovenian: "Nov pristop" },
       "New love": { German: "Neue Liebe", Slovenian: "Nova ljubezen" },
       "New vision": { German: "Neue Vision", Slovenian: "Nova vizija" },
       Nightmare: { German: "Alptraum", Slovenian: "Nočna mora" },
       Nurture: { German: "Pflege", Slovenian: "Nega" },
-      // O
       Options: { German: "Optionen", Slovenian: "Možnosti" },
       Order: { German: "Ordnung", Slovenian: "Red" },
       Overload: { German: "Überlastung", Slovenian: "Preobremenitev" },
-      Overthinking: { German: "Überdenken", Slovenian: "Pretirano razmišljanje" },
-      // P
+      Overthinking: {
+        German: "Überdenken",
+        Slovenian: "Pretirano razmišljanje",
+      },
       Partnership: { German: "Partnerschaft", Slovenian: "Partnerstvo" },
       Passion: { German: "Leidenschaft", Slovenian: "Strast" },
       Patience: { German: "Geduld", Slovenian: "Potrpežljivost" },
@@ -2205,8 +2703,10 @@ Return ONLY valid JSON, no markdown:
       Projection: { German: "Projektion", Slovenian: "Projekcija" },
       Prosperity: { German: "Wohlstand", Slovenian: "Blaginja" },
       "Pure feeling": { German: "Reines Gefühl", Slovenian: "Čisto čustvo" },
-      // R
-      "Rapid alignment": { German: "Schnelle Ausrichtung", Slovenian: "Hitra uskladitev" },
+      "Rapid alignment": {
+        German: "Schnelle Ausrichtung",
+        Slovenian: "Hitra uskladitev",
+      },
       Rebirth: { German: "Wiedergeburt", Slovenian: "Preporod" },
       Reciprocity: { German: "Gegenseitigkeit", Slovenian: "Vzajemnost" },
       Recognition: { German: "Anerkennung", Slovenian: "Priznanje" },
@@ -2217,7 +2717,6 @@ Return ONLY valid JSON, no markdown:
       Resilience: { German: "Widerstandskraft", Slovenian: "Odpornost" },
       Responsibility: { German: "Verantwortung", Slovenian: "Odgovornost" },
       Results: { German: "Ergebnisse", Slovenian: "Rezultati" },
-      // S
       Searching: { German: "Suche", Slovenian: "Iskanje" },
       Shadow: { German: "Schatten", Slovenian: "Senca" },
       Sharing: { German: "Teilen", Slovenian: "Deljenje" },
@@ -2229,13 +2728,18 @@ Return ONLY valid JSON, no markdown:
       Stability: { German: "Stabilität", Slovenian: "Stabilnost" },
       Strategy: { German: "Strategie", Slovenian: "Strategija" },
       Study: { German: "Studium", Slovenian: "Študij" },
-      "Subconscious awareness": { German: "Unterbewusstes Bewusstsein", Slovenian: "Podzavestno zavedanje" },
+      "Subconscious awareness": {
+        German: "Unterbewusstes Bewusstsein",
+        Slovenian: "Podzavestno zavedanje",
+      },
       Success: { German: "Erfolg", Slovenian: "Uspeh" },
       Surrender: { German: "Hingabe", Slovenian: "Predaja" },
       Suspension: { German: "Aufhebung", Slovenian: "Prekinitev" },
       Swiftness: { German: "Schnelligkeit", Slovenian: "Hitrost" },
-      "System values": { German: "Systemwerte", Slovenian: "Sistemske vrednote" },
-      // T
+      "System values": {
+        German: "Systemwerte",
+        Slovenian: "Sistemske vrednote",
+      },
       Teaching: { German: "Lehre", Slovenian: "Poučevanje" },
       Teamwork: { German: "Teamarbeit", Slovenian: "Skupinsko delo" },
       Tradition: { German: "Tradition", Slovenian: "Tradicija" },
@@ -2243,26 +2747,21 @@ Return ONLY valid JSON, no markdown:
       Travel: { German: "Reise", Slovenian: "Potovanje" },
       Truth: { German: "Wahrheit", Slovenian: "Resnica" },
       "Turning point": { German: "Wendepunkt", Slovenian: "Prelomnica" },
-      // U
-      "Ultimate joy": { German: "Höchste Freude", Slovenian: "Največje veselje" },
+      "Ultimate joy": {
+        German: "Höchste Freude",
+        Slovenian: "Največje veselje",
+      },
       Union: { German: "Vereinigung", Slovenian: "Združitev" },
-      // V
       Victory: { German: "Sieg", Slovenian: "Zmaga" },
       Vision: { German: "Vision", Slovenian: "Vizija" },
       Vitality: { German: "Vitalität", Slovenian: "Vitalnost" },
-      // W
       Warmth: { German: "Wärme", Slovenian: "Toplina" },
       Wholeness: { German: "Ganzheit", Slovenian: "Celovitost" },
       Wisdom: { German: "Weisheit", Slovenian: "Modrost" },
       Wonder: { German: "Staunen", Slovenian: "Čudenje" },
-      // Y
       Youth: { German: "Jugend", Slovenian: "Mladost" },
     };
-
-    return themes.map((theme) => {
-      const translation = themeTranslations[theme]?.[language];
-      return translation || theme;
-    });
+    return themes.map((theme) => themeTranslations[theme]?.[language] || theme);
   }
 
   private static formatThemeList(
@@ -2270,21 +2769,14 @@ Return ONLY valid JSON, no markdown:
     language: SupportedLanguage,
   ): string {
     const themes = keyThemes.filter(Boolean).slice(0, 3);
-    if (!themes.length) {
-      return "";
-    }
-
-    if (themes.length === 1) {
-      return themes[0];
-    }
-
+    if (!themes.length) return "";
+    if (themes.length === 1) return themes[0];
     const conjunction =
       language === "German"
         ? " und "
         : language === "Slovenian"
           ? " in "
           : " and ";
-
     return `${themes.slice(0, -1).join(", ")}${conjunction}${themes[themes.length - 1]}`;
   }
 
@@ -2295,45 +2787,32 @@ Return ONLY valid JSON, no markdown:
   ): string {
     const tails = {
       English: [
-        ` Key themes: ${themeList}.`,
-        ` The strongest threads here are ${themeList}.`,
+        `Key themes: ${themeList}.`,
+        `The strongest threads here are ${themeList}.`,
       ],
       German: [
-        ` Zentrale Themen dabei sind ${themeList}.`,
-        ` Die stärksten Motive hier sind ${themeList}.`,
+        `Zentrale Themen dabei sind ${themeList}.`,
+        `Die stärksten Motive hier sind ${themeList}.`,
       ],
       Slovenian: [
-        ` Ključne teme tukaj so ${themeList}.`,
-        ` Najmočnejše niti tukaj so ${themeList}.`,
+        `Ključne teme tukaj so ${themeList}.`,
+        `Najmočnejše niti tukaj so ${themeList}.`,
       ],
     } as const;
-
-    if (Math.random() < 0.5) {
-      return text;
-    }
-
-    return `${text}${this.pickVariant([...tails[language]])}`;
+    if (Math.random() < 0.5) return text;
+    return `${text} ${this.pickVariant([...tails[language]])}`;
   }
 
-
-  /**
-   * Get card by code
-   */
   static async getCardByCode(code: string) {
     try {
       const card = await TarotCard.findOne({ code });
-      if (!card) {
-        throw new ApiError(404, "Card not found");
-      }
+      if (!card) throw new ApiError(404, "Card not found");
       return card;
     } catch (error) {
       throw error;
     }
   }
 
-  /**
-   * Get all cards
-   */
   static async getAllCards() {
     try {
       return await TarotCard.find({}).sort({ code: 1 });
@@ -2342,14 +2821,10 @@ Return ONLY valid JSON, no markdown:
     }
   }
 
-  /**
-   * Get user's reading history
-   */
   static async getUserReadings(userId: string, limit: number = 10) {
     try {
       const user = await User.findById(userId).select("language").lean();
       const userLanguage = this.normalizeLanguage(user?.language);
-
       const readings = await TarotReading.find({ userId })
         .sort({ createdAt: -1 })
         .limit(limit)
@@ -2365,7 +2840,6 @@ Return ONLY valid JSON, no markdown:
                 reading.finalAdvice || "",
               ),
           );
-
           return {
             ...reading,
             unifiedInterpretation: this.ensureMandatoryFooter(
@@ -2384,9 +2858,8 @@ Return ONLY valid JSON, no markdown:
             .select("code keyThemes")
             .lean();
           const cardThemeMap = new Map(
-            cardDocs.map((card: any) => [card.code, card.keyThemes || []]),
+            cardDocs.map((c: any) => [c.code, c.keyThemes || []]),
           );
-
           const localizedReadings = await Promise.all(
             (reading.readings || []).map((entry: any) =>
               this.localizeReadingWithAI(
@@ -2396,7 +2869,6 @@ Return ONLY valid JSON, no markdown:
               ),
             ),
           );
-
           const [spreadNarrative, finalPrediction, finalAdvice, unifiedRaw] =
             await Promise.all([
               reading.spreadNarrative
@@ -2428,7 +2900,6 @@ Return ONLY valid JSON, no markdown:
                   )
                 : reading.unifiedInterpretation,
             ]);
-
           const unifiedInterpretation = this.normalizeUnifiedNarrative(
             unifiedRaw ||
               this.composeUnifiedInterpretation(
@@ -2437,7 +2908,6 @@ Return ONLY valid JSON, no markdown:
                 finalAdvice || "",
               ),
           );
-
           return {
             ...reading,
             readings: localizedReadings,
@@ -2456,22 +2926,15 @@ Return ONLY valid JSON, no markdown:
     }
   }
 
-  /**
-   * Get specific reading by ID
-   */
   static async getReadingById(readingId: string, userId: string) {
     try {
       const user = await User.findById(userId).select("language").lean();
       const userLanguage = this.normalizeLanguage(user?.language);
-
       const reading = await TarotReading.findOne({
         _id: readingId,
         userId,
       }).lean();
-
-      if (!reading) {
-        throw new ApiError(404, "Reading not found");
-      }
+      if (!reading) throw new ApiError(404, "Reading not found");
 
       if (userLanguage === "English") {
         const unifiedInterpretation = this.normalizeUnifiedNarrative(
@@ -2482,7 +2945,6 @@ Return ONLY valid JSON, no markdown:
               (reading as any).finalAdvice || "",
             ),
         );
-
         return {
           ...reading,
           unifiedInterpretation: this.ensureMandatoryFooter(
@@ -2496,9 +2958,8 @@ Return ONLY valid JSON, no markdown:
         .select("code keyThemes")
         .lean();
       const cardThemeMap = new Map(
-        cardDocs.map((card: any) => [card.code, card.keyThemes || []]),
+        cardDocs.map((c: any) => [c.code, c.keyThemes || []]),
       );
-
       const localizedReadings = await Promise.all(
         (reading.readings || []).map((entry: any) =>
           this.localizeReadingWithAI(
@@ -2508,7 +2969,6 @@ Return ONLY valid JSON, no markdown:
           ),
         ),
       );
-
       const [spreadNarrative, finalPrediction, finalAdvice, unifiedRaw] =
         await Promise.all([
           reading.spreadNarrative
@@ -2540,7 +3000,6 @@ Return ONLY valid JSON, no markdown:
               )
             : reading.unifiedInterpretation,
         ]);
-
       const unifiedInterpretation = this.normalizeUnifiedNarrative(
         unifiedRaw ||
           this.composeUnifiedInterpretation(
@@ -2549,7 +3008,6 @@ Return ONLY valid JSON, no markdown:
             finalAdvice || "",
           ),
       );
-
       return {
         ...reading,
         readings: localizedReadings,

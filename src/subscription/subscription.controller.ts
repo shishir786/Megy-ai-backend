@@ -89,9 +89,7 @@ export class SubscriptionController {
       if (!revenueCatId) {
         return res
           .status(400)
-          .json(
-            new ApiResponse(400, null, "revenueCatId is required"),
-          );
+          .json(new ApiResponse(400, null, "revenueCatId is required"));
       }
 
       const user = await SubscriptionService.linkRevenueCatId(
@@ -99,13 +97,15 @@ export class SubscriptionController {
         revenueCatId,
       );
 
-      return res.status(200).json(
-        new ApiResponse(
-          200,
-          { revenueCatId: (user as any).revenueCatId },
-          "RevenueCat ID linked successfully",
-        ),
-      );
+      return res
+        .status(200)
+        .json(
+          new ApiResponse(
+            200,
+            { revenueCatId: (user as any).revenueCatId },
+            "RevenueCat ID linked successfully",
+          ),
+        );
     },
   );
 
@@ -126,7 +126,11 @@ export class SubscriptionController {
         return res
           .status(400)
           .json(
-            new ApiResponse(400, null, "revenueCatId query parameter is required"),
+            new ApiResponse(
+              400,
+              null,
+              "revenueCatId query parameter is required",
+            ),
           );
       }
 
@@ -157,20 +161,21 @@ export class SubscriptionController {
         return res
           .status(400)
           .json(
-            new ApiResponse(400, null, "revenueCatId query parameter is required"),
+            new ApiResponse(
+              400,
+              null,
+              "revenueCatId query parameter is required",
+            ),
           );
       }
 
-      const entitlements =
-        await SubscriptionService.getRevenueCatEntitlements(
-          revenueCatId as string,
-        );
+      const entitlements = await SubscriptionService.getRevenueCatEntitlements(
+        revenueCatId as string,
+      );
 
       return res
         .status(200)
-        .json(
-          new ApiResponse(200, { entitlements }, "Entitlements retrieved"),
-        );
+        .json(new ApiResponse(200, { entitlements }, "Entitlements retrieved"));
     },
   );
 
@@ -180,4 +185,3 @@ export class SubscriptionController {
    */
   static revenueCatWebhook = RevenueCatWebhookController.handleWebhook;
 }
-

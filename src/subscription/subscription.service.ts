@@ -269,9 +269,7 @@ export class SubscriptionService {
       hasActiveSubscription: hasSubscription,
       expiryDate,
       daysRemaining: expiryDate
-        ? Math.ceil(
-            (expiryDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
-          )
+        ? Math.ceil((expiryDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
         : 0,
     };
   }
@@ -394,4 +392,3 @@ export class SubscriptionService {
     return user;
   }
 }
-

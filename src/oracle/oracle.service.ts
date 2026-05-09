@@ -126,9 +126,7 @@ export class OracleService {
     audioFile?: Express.Multer.File | null,
   ): Promise<{ text: string; audioUrl: string }> {
     // 1. Fetch user profile
-    const user = await User.findById(userId).select(
-      "-password -refreshToken",
-    );
+    const user = await User.findById(userId).select("-password -refreshToken");
     if (!user) {
       throw new Error("User not found");
     }
@@ -142,7 +140,9 @@ export class OracleService {
     if (natalChart) {
       console.log(`[Oracle] Constructor: ${natalChart.constructor.name}`);
       console.log(`[Oracle] Keys: ${Object.keys(natalChart).join(", ")}`);
-      console.log(`[Oracle] Full natalChart: ${JSON.stringify(natalChart).substring(0, 500)}`);
+      console.log(
+        `[Oracle] Full natalChart: ${JSON.stringify(natalChart).substring(0, 500)}`,
+      );
     }
     if (!natalChart) {
       console.error(
@@ -161,7 +161,9 @@ export class OracleService {
     console.log(`[Oracle] Is undefined: ${transits === undefined}`);
     if (transits) {
       console.log(`[Oracle] Keys: ${Object.keys(transits).join(", ")}`);
-      console.log(`[Oracle] Full transits: ${JSON.stringify(transits).substring(0, 500)}`);
+      console.log(
+        `[Oracle] Full transits: ${JSON.stringify(transits).substring(0, 500)}`,
+      );
     }
     if (!transits) {
       console.error(
@@ -181,26 +183,43 @@ export class OracleService {
     const allMessages = chatDoc ? chatDoc.messages : [];
     const recentMessages = allMessages.slice(-CHAT_HISTORY_LIMIT);
 
-    console.log(`[Oracle] Chat history: ${allMessages.length} total messages, using ${recentMessages.length} recent`);
+    console.log(
+      `[Oracle] Chat history: ${allMessages.length} total messages, using ${recentMessages.length} recent`,
+    );
 
     // 5. Build system prompt with user's natal chart AND current transits
     const userContext = this.buildUserContextString(user, natalChart, transits);
     console.log(`[Oracle] User context length: ${userContext.length} chars`);
-    console.log(`[Oracle] User context contains ERROR: ${userContext.includes("ERROR")}`);
+    console.log(
+      `[Oracle] User context contains ERROR: ${userContext.includes("ERROR")}`,
+    );
 
-    const systemPrompt = this.buildSystemPrompt(userContext, user.language || "English");
+    const systemPrompt = this.buildSystemPrompt(
+      userContext,
+      user.language || "English",
+    );
     console.log(`[Oracle] System prompt length: ${systemPrompt.length} chars`);
-    console.log(`[Oracle] System prompt contains DATA_ERROR_MESSAGE: ${systemPrompt.includes("{{DATA_ERROR_MESSAGE")}`);
-    console.log(`[Oracle] System prompt language: ${user.language || "English"}`);
+    console.log(
+      `[Oracle] System prompt contains DATA_ERROR_MESSAGE: ${systemPrompt.includes("{{DATA_ERROR_MESSAGE")}`,
+    );
+    console.log(
+      `[Oracle] System prompt language: ${user.language || "English"}`,
+    );
 
     // 6. Convert uploaded files to base64 for Gemini API
-    const imageBase64 = imageFile ? imageFile.buffer.toString("base64") : undefined;
+    const imageBase64 = imageFile
+      ? imageFile.buffer.toString("base64")
+      : undefined;
     const imageMimeType = imageFile ? imageFile.mimetype : undefined;
-    const audioBase64 = audioFile ? audioFile.buffer.toString("base64") : undefined;
+    const audioBase64 = audioFile
+      ? audioFile.buffer.toString("base64")
+      : undefined;
     const audioMimeType = audioFile ? audioFile.mimetype : undefined;
 
     // 7. Call Gemini LLM (text generation)
-    console.log(`[Oracle] Calling Gemini with system prompt length: ${systemPrompt.length}`);
+    console.log(
+      `[Oracle] Calling Gemini with system prompt length: ${systemPrompt.length}`,
+    );
     const textResponse = await this.callGeminiChat(
       systemPrompt,
       recentMessages,
@@ -210,7 +229,9 @@ export class OracleService {
       audioBase64,
       audioMimeType,
     );
-    console.log(`[Oracle] ✅ Gemini response: "${textResponse.substring(0, 80)}"`);
+    console.log(
+      `[Oracle] ✅ Gemini response: "${textResponse.substring(0, 80)}"`,
+    );
 
     // 8. Call Gemini TTS (voice generation) — save as WAV file
     let audioUrl = "";
@@ -253,20 +274,20 @@ export class OracleService {
    * Formats user profile + natal chart + current planetary transits into context.
    * Data is fetched from HoroscopeService (not hardcoded).
    */
-  buildUserContextString(
-    user: IUser,
-    natalChart: any,
-    transits: any,
-  ): string {
+  buildUserContextString(user: IUser, natalChart: any, transits: any): string {
     const lines: string[] = [];
 
     // Validate data before processing
     if (!natalChart) {
-      console.error(`[Oracle] buildUserContextString: natalChart is NULL/UNDEFINED`);
+      console.error(
+        `[Oracle] buildUserContextString: natalChart is NULL/UNDEFINED`,
+      );
       return "ERROR: Natal chart is missing.";
     }
     if (!transits) {
-      console.error(`[Oracle] buildUserContextString: transits is NULL/UNDEFINED`);
+      console.error(
+        `[Oracle] buildUserContextString: transits is NULL/UNDEFINED`,
+      );
       return "ERROR: Planetary transits are missing.";
     }
 
@@ -318,7 +339,10 @@ export class OracleService {
     // Planetary positions
     lines.push("");
     lines.push("=== PLANETARY POSITIONS ===");
-    if (natalChart.planetaryPositions && Array.isArray(natalChart.planetaryPositions)) {
+    if (
+      natalChart.planetaryPositions &&
+      Array.isArray(natalChart.planetaryPositions)
+    ) {
       for (const planet of natalChart.planetaryPositions) {
         const retroLabel = planet.retrograde ? " (Retrograde)" : "";
         lines.push(
@@ -413,7 +437,11 @@ export class OracleService {
    */
   buildSystemPrompt(userContext: string, language: string): string {
     // Get current date
-    const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+    const today = new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
 
     // Respect user's language preference
     const languageRules = `LANGUAGE REQUIREMENT: You MUST respond ONLY in ${language}. If the user asks in a different language, still respond ONLY in ${language}.`;
@@ -460,7 +488,10 @@ ${userContext}`;
     // Build contents array from chat history
     const contents: Array<{
       role: string;
-      parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }>;
+      parts: Array<{
+        text?: string;
+        inlineData?: { mimeType: string; data: string };
+      }>;
     }> = [];
 
     // Add recent chat history
@@ -472,8 +503,10 @@ ${userContext}`;
     }
 
     // Add new user message with optional media
-    const userParts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> =
-      [{ text: userMessage }];
+    const userParts: Array<{
+      text?: string;
+      inlineData?: { mimeType: string; data: string };
+    }> = [{ text: userMessage }];
 
     // Attach image if provided
     if (imageBase64 && imageMimeType) {
@@ -594,8 +627,8 @@ ${userContext}`;
       );
 
       const audioBase64 =
-        response.data?.candidates?.[0]?.content?.parts?.[0]?.inlineData
-          ?.data || "";
+        response.data?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data ||
+        "";
 
       if (!audioBase64) {
         console.error("TTS returned empty audio data");

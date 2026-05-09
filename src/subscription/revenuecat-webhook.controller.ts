@@ -33,89 +33,84 @@ export class RevenueCatWebhookController {
    * Handle RevenueCat webhook events
    * POST /webhook/revenuecat
    */
-  static handleWebhook = asyncHandler(
-    async (req: Request, res: Response) => {
-      const authorization = req.headers.authorization;
+  static handleWebhook = asyncHandler(async (req: Request, res: Response) => {
+    const authorization = req.headers.authorization;
 
-      // Verify authorization header configured in RevenueCat webhook settings
-      if (!this.verifyAuthorization(authorization)) {
-        return res
-          .status(401)
-          .json(new ApiResponse(401, null, "Invalid webhook authorization"));
+    // Verify authorization header configured in RevenueCat webhook settings
+    if (!this.verifyAuthorization(authorization)) {
+      return res
+        .status(401)
+        .json(new ApiResponse(401, null, "Invalid webhook authorization"));
+    }
+
+    const event = req.body.event;
+
+    if (!event) {
+      return res
+        .status(400)
+        .json(new ApiResponse(400, null, "Missing event data"));
+    }
+
+    const subscriber = req.body.subscriber;
+    if (!subscriber) {
+      return res
+        .status(400)
+        .json(new ApiResponse(400, null, "Missing subscriber data"));
+    }
+
+    const appUserId = subscriber.original_app_user_id || subscriber.app_user_id;
+
+    try {
+      switch (event.type) {
+        case "INITIAL_PURCHASE":
+          // New subscription purchased
+          await this.handleInitialPurchase(appUserId);
+          break;
+
+        case "RENEWAL":
+          // Subscription renewed
+          await this.handleRenewal(appUserId);
+          break;
+
+        case "EXPIRATION":
+          // Subscription expired
+          await this.handleExpiration(appUserId);
+          break;
+
+        case "CANCELLATION":
+          // User cancelled subscription
+          await this.handleCancellation(appUserId);
+          break;
+
+        case "UNCANCELLATION":
+          // User re-enabled cancelled subscription
+          await this.handleUncancellation(appUserId);
+          break;
+
+        case "BILLING_ISSUE":
+          // Payment failed
+          await this.handleBillingIssue(appUserId);
+          break;
+
+        default:
+          console.log(`Unknown RevenueCat event: ${event.type}`);
       }
 
-      const event = req.body.event;
-
-      if (!event) {
-        return res
-          .status(400)
-          .json(new ApiResponse(400, null, "Missing event data"));
-      }
-
-      const subscriber = req.body.subscriber;
-      if (!subscriber) {
-        return res
-          .status(400)
-          .json(new ApiResponse(400, null, "Missing subscriber data"));
-      }
-
-      const appUserId =
-        subscriber.original_app_user_id || subscriber.app_user_id;
-
-      try {
-        switch (event.type) {
-          case "INITIAL_PURCHASE":
-            // New subscription purchased
-            await this.handleInitialPurchase(appUserId);
-            break;
-
-          case "RENEWAL":
-            // Subscription renewed
-            await this.handleRenewal(appUserId);
-            break;
-
-          case "EXPIRATION":
-            // Subscription expired
-            await this.handleExpiration(appUserId);
-            break;
-
-          case "CANCELLATION":
-            // User cancelled subscription
-            await this.handleCancellation(appUserId);
-            break;
-
-          case "UNCANCELLATION":
-            // User re-enabled cancelled subscription
-            await this.handleUncancellation(appUserId);
-            break;
-
-          case "BILLING_ISSUE":
-            // Payment failed
-            await this.handleBillingIssue(appUserId);
-            break;
-
-          default:
-            console.log(`Unknown RevenueCat event: ${event.type}`);
-        }
-
-        return res
-          .status(200)
-          .json(new ApiResponse(200, null, "Event processed"));
-      } catch (error) {
-        console.error("Error processing RevenueCat webhook:", error);
-        return res
-          .status(500)
-          .json(new ApiResponse(500, null, "Error processing event"));
-      }
-    },
-  );
+      return res
+        .status(200)
+        .json(new ApiResponse(200, null, "Event processed"));
+    } catch (error) {
+      console.error("Error processing RevenueCat webhook:", error);
+      return res
+        .status(500)
+        .json(new ApiResponse(500, null, "Error processing event"));
+    }
+  });
 
   /**
    * Handle initial subscription purchase
    */
-  private static async handleInitialPurchase(
-    appUserId: string,
-  ) {
+  private static async handleInitialPurchase(appUserId: string) {
     // Find the user by appUserId and update their subscription
     const userData = await SubscriptionService.getUserByRevenueCatId(appUserId);
 
@@ -132,16 +127,19 @@ export class RevenueCatWebhookController {
       const latestSub = activeSubscriptions[0];
 
       // Create transaction record
-      await SubscriptionService.createRevenueCatTransaction(userData._id.toString(), {
-        appUserId,
-        platform: latestSub.isSandbox ? "sandbox" : "production",
-        productId: latestSub.productIdentifier,
-        transactionId: latestSub.originalTransactionId,
-        purchaseDate: new Date(latestSub.purchaseDate),
-        expiryDate: new Date(latestSub.expiresDate),
-        autoRenewing: latestSub.isActive,
-        eventType: "INITIAL_PURCHASE",
-      });
+      await SubscriptionService.createRevenueCatTransaction(
+        userData._id.toString(),
+        {
+          appUserId,
+          platform: latestSub.isSandbox ? "sandbox" : "production",
+          productId: latestSub.productIdentifier,
+          transactionId: latestSub.originalTransactionId,
+          purchaseDate: new Date(latestSub.purchaseDate),
+          expiryDate: new Date(latestSub.expiresDate),
+          autoRenewing: latestSub.isActive,
+          eventType: "INITIAL_PURCHASE",
+        },
+      );
 
       // Update user subscription status
       await SubscriptionService.activateSubscription(userData._id.toString());
@@ -166,16 +164,19 @@ export class RevenueCatWebhookController {
       const latestSub = activeSubscriptions[0];
 
       // Update transaction with new expiry
-      await SubscriptionService.createRevenueCatTransaction(userData._id.toString(), {
-        appUserId,
-        platform: latestSub.isSandbox ? "sandbox" : "production",
-        productId: latestSub.productIdentifier,
-        transactionId: latestSub.originalTransactionId,
-        purchaseDate: new Date(latestSub.purchaseDate),
-        expiryDate: new Date(latestSub.expiresDate),
-        autoRenewing: latestSub.isActive,
-        eventType: "RENEWAL",
-      });
+      await SubscriptionService.createRevenueCatTransaction(
+        userData._id.toString(),
+        {
+          appUserId,
+          platform: latestSub.isSandbox ? "sandbox" : "production",
+          productId: latestSub.productIdentifier,
+          transactionId: latestSub.originalTransactionId,
+          purchaseDate: new Date(latestSub.purchaseDate),
+          expiryDate: new Date(latestSub.expiresDate),
+          autoRenewing: latestSub.isActive,
+          eventType: "RENEWAL",
+        },
+      );
 
       // Ensure user is marked as premium
       await SubscriptionService.activateSubscription(userData._id.toString());
@@ -215,9 +216,7 @@ export class RevenueCatWebhookController {
   /**
    * Handle subscription uncancellation (re-enable)
    */
-  private static async handleUncancellation(
-    appUserId: string,
-  ) {
+  private static async handleUncancellation(appUserId: string) {
     const userData = await SubscriptionService.getUserByRevenueCatId(appUserId);
 
     if (!userData) {

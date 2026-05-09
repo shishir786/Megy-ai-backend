@@ -100,9 +100,7 @@ export class RevenueCatService {
    * Get customer info from RevenueCat
    * Call this after mobile app sends RevenueCat customer ID
    */
-  static async getCustomer(
-    appUserId: string,
-  ): Promise<RevenueCatCustomer> {
+  static async getCustomer(appUserId: string): Promise<RevenueCatCustomer> {
     if (!this.API_KEY) {
       throw new ApiError(
         500,
@@ -192,7 +190,9 @@ export class RevenueCatService {
   /**
    * Get subscription expiry date
    */
-  static async getSubscriptionExpiryDate(appUserId: string): Promise<Date | null> {
+  static async getSubscriptionExpiryDate(
+    appUserId: string,
+  ): Promise<Date | null> {
     const subscriptions = await this.getActiveSubscriptions(appUserId);
 
     if (subscriptions.length === 0) {
@@ -318,18 +318,15 @@ export class RevenueCatService {
     }
 
     try {
-      const response = await axios.get(
-        `${this.API_URL}/offerings`,
-        {
-          headers: {
-            Authorization: `Bearer ${this.API_KEY}`,
-            ...this.HEADERS,
-          },
-          params: {
-            app_user_id: appId,
-          },
+      const response = await axios.get(`${this.API_URL}/offerings`, {
+        headers: {
+          Authorization: `Bearer ${this.API_KEY}`,
+          ...this.HEADERS,
         },
-      );
+        params: {
+          app_user_id: appId,
+        },
+      });
 
       return response.data;
     } catch (error) {

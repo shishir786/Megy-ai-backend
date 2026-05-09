@@ -391,10 +391,56 @@ ${malformedText}`;
       "The World (XXI)",
     ];
 
-    const petArchetypes = ["dog", "cat", "fox", "wolf", "rabbit", "owl", "horse", "bear", "deer", "panther", "lion", "lamb"];
-    const temperaments = ["gentle", "playful", "mystic", "protective", "curious", "steady", "bold", "quiet", "watchful", "radiant"];
-    const bondStyles = ["trust", "healing", "discipline", "intuition", "comfort", "renewal", "devotion", "balance", "guidance", "transformation"];
-    const outlooks = ["soft", "bright", "deep", "restless", "steady", "soothing", "focused", "dreamlike", "grounded", "intense"];
+    const petArchetypes = [
+      "dog",
+      "cat",
+      "fox",
+      "wolf",
+      "rabbit",
+      "owl",
+      "horse",
+      "bear",
+      "deer",
+      "panther",
+      "lion",
+      "lamb",
+    ];
+    const temperaments = [
+      "gentle",
+      "playful",
+      "mystic",
+      "protective",
+      "curious",
+      "steady",
+      "bold",
+      "quiet",
+      "watchful",
+      "radiant",
+    ];
+    const bondStyles = [
+      "trust",
+      "healing",
+      "discipline",
+      "intuition",
+      "comfort",
+      "renewal",
+      "devotion",
+      "balance",
+      "guidance",
+      "transformation",
+    ];
+    const outlooks = [
+      "soft",
+      "bright",
+      "deep",
+      "restless",
+      "steady",
+      "soothing",
+      "focused",
+      "dreamlike",
+      "grounded",
+      "intense",
+    ];
     const adviceActions = [
       "Create one calm ritual each day and let the relationship settle into it.",
       "Spend a few minutes in silence and notice what the pet communicates without words.",
@@ -415,11 +461,7 @@ ${malformedText}`;
     const outlook = outlooks[n3 % outlooks.length];
     const adviceAction = adviceActions[(n1 + n3) % adviceActions.length];
 
-    const traits = [
-      temperament,
-      bondStyle,
-      outlook,
-    ];
+    const traits = [temperament, bondStyle, outlook];
 
     const score = 25 + ((n0 + n1 + n2 + n3) % 66); // 25-90 range
     const verdict = this.normalizeVerdict("", score);
@@ -428,15 +470,15 @@ ${malformedText}`;
       language === "German"
         ? `Dieses Tier zeigt die Energie von ${card}. Sein inneres Muster wirkt ${temperament} und ${outlook}, und die Verbindung zu dir dreht sich stark um ${bondStyle}. Als ${archetype}-Archetyp bringt es ${traits.join(", ")} in deinen Alltag und gibt deiner Beziehung eine klare, spürbare Richtung. ${archetype} Energie zeigt sich hier als ein stilles, aber deutliches Zeichen dafür, dass dein Tier mehr über deine innere Balance weiß, als es auf den ersten Blick verrät.`
         : language === "Slovenian"
-        ? `Ta ljubljenček odseva energijo ${card}. Njegov notranji vzorec je ${temperament} in ${outlook}, povezava s tabo pa se vrti okoli ${bondStyle}. Kot ${archetype} arhetip v tvoje življenje prinaša ${traits.join(", ")} in odnosu daje jasno smer. Ta energija nakazuje, da tvoj ljubljenček deluje kot majhen, a močan vodnik za tvojo notranjo ravnotežje.`
-        : `This animal resonates with ${card}. Its inner pattern feels ${temperament} and ${outlook}, while the bond with you centers on ${bondStyle}. As a ${archetype} archetype, it brings ${traits.join(", ")} into daily life and gives the relationship a clear direction. The ${card} current here suggests this pet is quietly revealing something important about your own balance and timing.`;
+          ? `Ta ljubljenček odseva energijo ${card}. Njegov notranji vzorec je ${temperament} in ${outlook}, povezava s tabo pa se vrti okoli ${bondStyle}. Kot ${archetype} arhetip v tvoje življenje prinaša ${traits.join(", ")} in odnosu daje jasno smer. Ta energija nakazuje, da tvoj ljubljenček deluje kot majhen, a močan vodnik za tvojo notranjo ravnotežje.`
+          : `This animal resonates with ${card}. Its inner pattern feels ${temperament} and ${outlook}, while the bond with you centers on ${bondStyle}. As a ${archetype} archetype, it brings ${traits.join(", ")} into daily life and gives the relationship a clear direction. The ${card} current here suggests this pet is quietly revealing something important about your own balance and timing.`;
 
     const adviceText =
       language === "German"
         ? `${adviceAction} Beobachte, wie sich das Tier in diesen Momenten verhält, und antworte mit Ruhe statt Eile. So wird die Verbindung nicht nur tiefer, sondern auch ehrlicher und stabiler.`
         : language === "Slovenian"
-        ? `${adviceAction} Opazuj, kako se žival odziva v teh trenutkih, in odgovori z mirnostjo namesto naglice. Tako bo vez postala globlja, bolj jasna in bolj stabilna.`
-        : `${adviceAction} Notice how the animal responds in those moments and answer with calm rather than urgency. That is what turns the bond into something deeper, clearer, and more stable.`;
+          ? `${adviceAction} Opazuj, kako se žival odziva v teh trenutkih, in odgovori z mirnostjo namesto naglice. Tako bo vez postala globlja, bolj jasna in bolj stabilna.`
+          : `${adviceAction} Notice how the animal responds in those moments and answer with calm rather than urgency. That is what turns the bond into something deeper, clearer, and more stable.`;
 
     return {
       petType:
@@ -468,20 +510,54 @@ ${malformedText}`;
     // Derive lightweight descriptors from token bytes — these steer word-choice diversity
     // without leaking implementation details into the spiritual narrative
     const tarotSeeds = [
-      "The Fool", "The Magician", "The High Priestess", "The Empress",
-      "The Emperor", "The Hierophant", "The Lovers", "The Chariot",
-      "Strength", "The Hermit", "Wheel of Fortune", "Justice",
-      "The Hanged Man", "Death", "Temperance", "The Devil",
-      "The Tower", "The Star", "The Moon", "The Sun",
-      "Judgement", "The World",
+      "The Fool",
+      "The Magician",
+      "The High Priestess",
+      "The Empress",
+      "The Emperor",
+      "The Hierophant",
+      "The Lovers",
+      "The Chariot",
+      "Strength",
+      "The Hermit",
+      "Wheel of Fortune",
+      "Justice",
+      "The Hanged Man",
+      "Death",
+      "Temperance",
+      "The Devil",
+      "The Tower",
+      "The Star",
+      "The Moon",
+      "The Sun",
+      "Judgement",
+      "The World",
     ];
     const energySeeds = [
-      "fiery", "watery", "airy", "earthy", "ethereal", "grounded",
-      "expansive", "contracting", "luminous", "shadowed", "magnetic", "electric",
+      "fiery",
+      "watery",
+      "airy",
+      "earthy",
+      "ethereal",
+      "grounded",
+      "expansive",
+      "contracting",
+      "luminous",
+      "shadowed",
+      "magnetic",
+      "electric",
     ];
     const bondSeeds = [
-      "mirroring", "healing", "anchoring", "awakening", "challenging",
-      "comforting", "activating", "balancing", "illuminating", "transforming",
+      "mirroring",
+      "healing",
+      "anchoring",
+      "awakening",
+      "challenging",
+      "comforting",
+      "activating",
+      "balancing",
+      "illuminating",
+      "transforming",
     ];
 
     const b0 = parseInt(imageToken.slice(0, 2), 16) % tarotSeeds.length;
@@ -521,7 +597,10 @@ Za to specifično skeniranje se kot izhodišče usmeri k energiji ${tarotHint} (
     // Compute image checksum — used both as a uniqueness seed injected into prompts
     // and as a short suffix in the saved filename. Never exposed in API responses.
     const imageBuffer = Buffer.from(input.imageBase64, "base64");
-    const imageHashFull = crypto.createHash("sha256").update(imageBuffer).digest("hex");
+    const imageHashFull = crypto
+      .createHash("sha256")
+      .update(imageBuffer)
+      .digest("hex");
     const imageToken = imageHashFull.slice(0, 8);
 
     // Prepare context about user's horoscope
@@ -553,7 +632,8 @@ ${userContextLabel}:
         requirements:
           "Based on the pet's appearance, energy, and soul-characteristics visible in the image, provide:",
         petType: "Pet type (dog, cat, horse, etc.)",
-        petSign: "The Tarot card (Major or Minor Arcana) that best represents this pet's spirit energy and why",
+        petSign:
+          "The Tarot card (Major or Minor Arcana) that best represents this pet's spirit energy and why",
         score:
           "Energetic bond score (0-100) measuring how powerfully this pet's Tarot energy connects with the owner's astrological profile",
         verdict:
@@ -728,12 +808,18 @@ CRITICAL JSON COMPLIANCE RULES:
       }
 
       if (!analysisData) {
-        console.warn("Pet analysis falling back to tokenized deterministic response", {
-          reason: lastParseError?.message,
+        console.warn(
+          "Pet analysis falling back to tokenized deterministic response",
+          {
+            reason: lastParseError?.message,
+            imageToken,
+            rawOutputsCount: rawOutputs.length,
+          },
+        );
+        analysisData = this.buildTokenizedFallbackAnalysis(
           imageToken,
-          rawOutputsCount: rawOutputs.length,
-        });
-        analysisData = this.buildTokenizedFallbackAnalysis(imageToken, language);
+          language,
+        );
       }
 
       analysisData = analysisData || {};

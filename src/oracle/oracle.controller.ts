@@ -31,9 +31,11 @@ export const chat = asyncHandler(async (req: Request, res: Response) => {
   );
 
   // Extract uploaded files from multer
-  const files = req.files as {
-    [fieldname: string]: Express.Multer.File[];
-  } | undefined;
+  const files = req.files as
+    | {
+        [fieldname: string]: Express.Multer.File[];
+      }
+    | undefined;
 
   const imageFile = files?.image?.[0] || null;
   const audioFile = files?.audio?.[0] || null;

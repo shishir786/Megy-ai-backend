@@ -49,18 +49,12 @@ async function test() {
   }
 
   // Also check Sun and Moon
-  console.log(
-    `\nSun: ${result.sunSign.sign} ${result.sunSign.degree}°`,
-  );
-  console.log(
-    `Moon: ${result.moonSign.sign} ${result.moonSign.degree}°`,
-  );
+  console.log(`\nSun: ${result.sunSign.sign} ${result.sunSign.degree}°`);
+  console.log(`Moon: ${result.moonSign.sign} ${result.moonSign.degree}°`);
   console.log(
     `Ascendant: ${result.ascendant.sign} ${result.ascendant.degree}°`,
   );
-  console.log(
-    `MC: ${result.midheaven.sign} ${result.midheaven.degree}°`,
-  );
+  console.log(`MC: ${result.midheaven.sign} ${result.midheaven.degree}°`);
 }
 
 test()

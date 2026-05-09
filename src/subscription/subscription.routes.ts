@@ -36,10 +36,6 @@ router.get(
 );
 
 // Webhook for RevenueCat events (no auth required)
-router.post(
-  "/webhook/revenuecat",
-  SubscriptionController.revenueCatWebhook,
-);
+router.post("/webhook/revenuecat", SubscriptionController.revenueCatWebhook);
 
 export default router;
-

@@ -10,7 +10,20 @@ async function test() {
   console.log("Date:", date.toISOString());
 
   // Helper to convert to zodiac
-  const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+  const SIGNS = [
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
+  ];
   function toSign(lng: number) {
     let n = lng % 360;
     if (n < 0) n += 360;
@@ -36,8 +49,19 @@ async function test() {
   console.log(`Moon (EclipticGeoMoon): ${toSign(moonPos.lon)}`);
 
   // Planets via GeoVector + Ecliptic (geocentric J2000) + precession
-  const planets = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
-  console.log("\n--- GeoVector + Ecliptic (geocentric J2000) + precession correction ---");
+  const planets = [
+    "Mercury",
+    "Venus",
+    "Mars",
+    "Jupiter",
+    "Saturn",
+    "Uranus",
+    "Neptune",
+    "Pluto",
+  ];
+  console.log(
+    "\n--- GeoVector + Ecliptic (geocentric J2000) + precession correction ---",
+  );
   for (const p of planets) {
     const pos = Astronomy.GeoVector(p as any, date, true);
     const ecl = Astronomy.Ecliptic(pos);
@@ -58,4 +82,9 @@ async function test() {
   console.log("Mars: Aries 16°57' (~16.95°)");
 }
 
-test().then(() => process.exit(0)).catch(e => { console.error(e); process.exit(1); });
+test()
+  .then(() => process.exit(0))
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
