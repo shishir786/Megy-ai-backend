@@ -1,4 +1,5 @@
 import axios from "axios";
+import crypto from "crypto";
 import { PetScan } from "./schema/pet-scan.model.js";
 import { NatalChart } from "../horoscope/schema/natal-chart.model.js";
 import fs from "fs/promises";
@@ -32,7 +33,10 @@ STRICT RULES:
 - Ensure complete, flowing sentences with natural rhythm.
 - Speak directly to the user about what this pet's Tarot energy brings to their life.
 - No bullet points, lists, or numbered items anywhere in any narrative text.
-- All advice must be actionable and spiritually aligned with the Tarot reading.`,
+- All advice must be actionable and spiritually aligned with the Tarot reading.
+- Every reading MUST be completely unique and distinct — even two dogs of the same breed require different Tarot cards, different soul-trait descriptions, and individualized advice based on the specific animal you observe in this image. Never recycle phrases, card assignments, or structures from previous readings.
+- LENGTH REQUIREMENT: The "compatibility" paragraph must be at least 5 rich, flowing sentences. The "advice" paragraph must be at least 4 meaningful sentences. The "description" field must mirror the depth of "compatibility". Short or surface-level responses are not acceptable — go deep into the Tarot symbolism and the soul bond.`,
+
     German: `ROLLE: Du bist Megy AI, ein weltklasse mystischer Haustierpsychiker, der Tierseelen durch die Linse der Tarot-Symbolik liest.
 
 STRIKTE REGELN:
@@ -45,7 +49,10 @@ STRIKTE REGELN:
 - Stelle sicher, dass die Sätze vollständig und fließend mit natürlichem Rhythmus sind.
 - Sprich direkt zum Nutzer über das, was die Tarot-Energie dieses Tieres in sein Leben bringt.
 - Keine Punkte, Listen oder nummerierten Elemente irgendwo im Text.
-- Alle Ratschläge müssen umsetzbar und spirituell auf das Tarot-Reading abgestimmt sein.`,
+- Alle Ratschläge müssen umsetzbar und spirituell auf das Tarot-Reading abgestimmt sein.
+- Jedes Reading MUSS völlig einzigartig sein — selbst zwei Hunde derselben Rasse erfordern unterschiedliche Tarot-Karten, verschiedene Seelenmerkmale und individuelle Ratschläge basierend auf dem spezifischen Tier in diesem Bild. Recycele niemals Phrasen, Kartenzuweisungen oder Strukturen aus früheren Readings.
+- LÄNGENANFORDERUNG: Der Absatz „compatibility" muss mindestens 5 reiche, fließende Sätze umfassen. Der Absatz „advice" muss mindestens 4 bedeutungsvolle Sätze enthalten. Das Feld „description" muss die Tiefe von „compatibility" widerspiegeln. Kurze oder oberflächliche Antworten sind nicht akzeptabel — gehe tief in die Tarot-Symbolik und die Seelenbindung ein.`,
+
     Slovenian: `VLOGA: Ti si Megy AI, svetovno priznan mističen psihik živali, ki bere duše živali skozi leče Tarot simbolike.
 
 STROGA PRAVILA:
@@ -58,7 +65,9 @@ STROGA PRAVILA:
 - Zagotovi polne, tekoče stavke z naravnim tempom.
 - Neposredno nagovori uporabnika o tem, kaj Tarot energija te živali prinaša v njegovo življenje.
 - Nobenih točk, seznamov ali oštevilčenih elementov nikjer v besedilu.
-- Vsi nasveti morajo biti izvedljivi in duhovno usklajeni s Tarot branjem.`,
+- Vsi nasveti morajo biti izvedljivi in duhovno usklajeni s Tarot branjem.
+- Vsako branje MORA biti popolnoma edinstveno — celo dve živali iste pasme zahtevata različne Tarot karte, različne opise duševnih lastnosti in individualizirane nasvete glede na specifično žival na tej sliki. Nikoli ne recikliraj fraz, dodelitev kart ali struktur iz prejšnjih branj.
+- ZAHTEVA GLEDE DOLŽINE: Odstavek „compatibility" mora vsebovati vsaj 5 bogatih, tekočih stavkov. Odstavek „advice" mora vsebovati vsaj 4 smiselne stavke. Polje „description" mora odražati globino polja „compatibility". Kratki ali površinski odgovori niso sprejemljivi — poglobi se v Tarot simboliko in duhovno vez.`,
   };
 
   return instructions[language];
@@ -78,6 +87,7 @@ export class PetScannerService {
 
     return "English";
   }
+
   private async requestGeminiPetAnalysis(
     prompt: string,
     imageBase64: string,
@@ -101,9 +111,9 @@ export class PetScannerService {
         ],
         generationConfig: {
           temperature,
-          topP: 0.9,
-          topK: 40,
-          maxOutputTokens: 1200,
+          topP: 0.95,
+          topK: 64,
+          maxOutputTokens: 2800,
         },
       },
       {
@@ -352,6 +362,150 @@ ${malformedText}`;
     };
   }
 
+  // Build a deterministic but tokenized fallback that varies with image token
+  private buildTokenizedFallbackAnalysis(
+    token: string,
+    language: SupportedLanguage,
+  ) {
+    const tarotCards = [
+      "The Fool (0)",
+      "The Magician (I)",
+      "The High Priestess (II)",
+      "The Empress (III)",
+      "The Emperor (IV)",
+      "The Hierophant (V)",
+      "The Lovers (VI)",
+      "The Chariot (VII)",
+      "Strength (VIII)",
+      "The Hermit (IX)",
+      "Wheel of Fortune (X)",
+      "Justice (XI)",
+      "The Hanged Man (XII)",
+      "Death (XIII)",
+      "Temperance (XIV)",
+      "The Devil (XV)",
+      "The Star (XVII)",
+      "The Moon (XVIII)",
+      "The Sun (XIX)",
+      "Judgement (XX)",
+      "The World (XXI)",
+    ];
+
+    const petArchetypes = ["dog", "cat", "fox", "wolf", "rabbit", "owl", "horse", "bear", "deer", "panther", "lion", "lamb"];
+    const temperaments = ["gentle", "playful", "mystic", "protective", "curious", "steady", "bold", "quiet", "watchful", "radiant"];
+    const bondStyles = ["trust", "healing", "discipline", "intuition", "comfort", "renewal", "devotion", "balance", "guidance", "transformation"];
+    const outlooks = ["soft", "bright", "deep", "restless", "steady", "soothing", "focused", "dreamlike", "grounded", "intense"];
+    const adviceActions = [
+      "Create one calm ritual each day and let the relationship settle into it.",
+      "Spend a few minutes in silence and notice what the pet communicates without words.",
+      "Use gentle touch and consistent routines to strengthen trust.",
+      "Let the pet lead the pace once a day so the bond can breathe.",
+      "Keep your attention soft and intentional when you are together.",
+    ];
+
+    const n0 = parseInt(token.slice(0, 2), 16) || 0;
+    const n1 = parseInt(token.slice(2, 4), 16) || 0;
+    const n2 = parseInt(token.slice(4, 6), 16) || 0;
+    const n3 = parseInt(token.slice(6, 8), 16) || 0;
+
+    const card = tarotCards[n0 % tarotCards.length];
+    const archetype = petArchetypes[n1 % petArchetypes.length];
+    const temperament = temperaments[n2 % temperaments.length];
+    const bondStyle = bondStyles[(n0 + n2) % bondStyles.length];
+    const outlook = outlooks[n3 % outlooks.length];
+    const adviceAction = adviceActions[(n1 + n3) % adviceActions.length];
+
+    const traits = [
+      temperament,
+      bondStyle,
+      outlook,
+    ];
+
+    const score = 25 + ((n0 + n1 + n2 + n3) % 66); // 25-90 range
+    const verdict = this.normalizeVerdict("", score);
+
+    const compatibilityText =
+      language === "German"
+        ? `Dieses Tier zeigt die Energie von ${card}. Sein inneres Muster wirkt ${temperament} und ${outlook}, und die Verbindung zu dir dreht sich stark um ${bondStyle}. Als ${archetype}-Archetyp bringt es ${traits.join(", ")} in deinen Alltag und gibt deiner Beziehung eine klare, spürbare Richtung. ${archetype} Energie zeigt sich hier als ein stilles, aber deutliches Zeichen dafür, dass dein Tier mehr über deine innere Balance weiß, als es auf den ersten Blick verrät.`
+        : language === "Slovenian"
+        ? `Ta ljubljenček odseva energijo ${card}. Njegov notranji vzorec je ${temperament} in ${outlook}, povezava s tabo pa se vrti okoli ${bondStyle}. Kot ${archetype} arhetip v tvoje življenje prinaša ${traits.join(", ")} in odnosu daje jasno smer. Ta energija nakazuje, da tvoj ljubljenček deluje kot majhen, a močan vodnik za tvojo notranjo ravnotežje.`
+        : `This animal resonates with ${card}. Its inner pattern feels ${temperament} and ${outlook}, while the bond with you centers on ${bondStyle}. As a ${archetype} archetype, it brings ${traits.join(", ")} into daily life and gives the relationship a clear direction. The ${card} current here suggests this pet is quietly revealing something important about your own balance and timing.`;
+
+    const adviceText =
+      language === "German"
+        ? `${adviceAction} Beobachte, wie sich das Tier in diesen Momenten verhält, und antworte mit Ruhe statt Eile. So wird die Verbindung nicht nur tiefer, sondern auch ehrlicher und stabiler.`
+        : language === "Slovenian"
+        ? `${adviceAction} Opazuj, kako se žival odziva v teh trenutkih, in odgovori z mirnostjo namesto naglice. Tako bo vez postala globlja, bolj jasna in bolj stabilna.`
+        : `${adviceAction} Notice how the animal responds in those moments and answer with calm rather than urgency. That is what turns the bond into something deeper, clearer, and more stable.`;
+
+    return {
+      petType:
+        language === "German"
+          ? `${archetype} Wesen`
+          : language === "Slovenian"
+            ? `${archetype} arhetip`
+            : `${archetype} archetype`,
+      petHoroscope: {
+        sunSign: card,
+        traits,
+        compatibility: compatibilityText,
+        advice: adviceText,
+      },
+      compatibility: {
+        score,
+        verdict,
+        description: compatibilityText,
+      },
+    };
+  }
+
+  // Build a unique seed context string from the image token to inject into prompts
+  // This breaks prompt identity across scans so Gemini cannot serve a cached-style response
+  private buildUniqueSeedContext(
+    imageToken: string,
+    language: SupportedLanguage,
+  ): string {
+    // Derive lightweight descriptors from token bytes — these steer word-choice diversity
+    // without leaking implementation details into the spiritual narrative
+    const tarotSeeds = [
+      "The Fool", "The Magician", "The High Priestess", "The Empress",
+      "The Emperor", "The Hierophant", "The Lovers", "The Chariot",
+      "Strength", "The Hermit", "Wheel of Fortune", "Justice",
+      "The Hanged Man", "Death", "Temperance", "The Devil",
+      "The Tower", "The Star", "The Moon", "The Sun",
+      "Judgement", "The World",
+    ];
+    const energySeeds = [
+      "fiery", "watery", "airy", "earthy", "ethereal", "grounded",
+      "expansive", "contracting", "luminous", "shadowed", "magnetic", "electric",
+    ];
+    const bondSeeds = [
+      "mirroring", "healing", "anchoring", "awakening", "challenging",
+      "comforting", "activating", "balancing", "illuminating", "transforming",
+    ];
+
+    const b0 = parseInt(imageToken.slice(0, 2), 16) % tarotSeeds.length;
+    const b1 = parseInt(imageToken.slice(2, 4), 16) % energySeeds.length;
+    const b2 = parseInt(imageToken.slice(4, 6), 16) % bondSeeds.length;
+
+    const tarotHint = tarotSeeds[b0];
+    const energyHint = energySeeds[b1];
+    const bondHint = bondSeeds[b2];
+
+    const seedLines: Record<SupportedLanguage, string> = {
+      English: `[Unique reading seed — ${imageToken}]
+For this specific scan, lean toward the energy of ${tarotHint} as a starting orientation (you may confirm or respectfully diverge based on what you see). The animal's presence feels ${energyHint}, and the owner bond quality hints at ${bondHint}. Use these as loose creative anchors only — your actual Tarot reading must be grounded in what you genuinely observe in the image. Deliver a reading that could not be mistaken for any other animal's reading.`,
+
+      German: `[Eindeutiger Lese-Anker — ${imageToken}]
+Für diesen spezifischen Scan orientiere dich zunächst an der Energie von ${tarotHint} (du kannst dies bestätigen oder respektvoll abweichen, basierend auf dem, was du siehst). Die Präsenz des Tieres wirkt ${energyHint}, und die Bindungsqualität zum Besitzer deutet auf ${bondHint} hin. Verwende dies nur als lockere kreative Orientierung — dein tatsächliches Tarot-Reading muss auf dem basieren, was du wirklich im Bild beobachtest. Liefere ein Reading, das mit keinem anderen Tier verwechselt werden könnte.`,
+
+      Slovenian: `[Edinstveno izhodišče branja — ${imageToken}]
+Za to specifično skeniranje se kot izhodišče usmeri k energiji ${tarotHint} (to lahko potrdis ali spoštljivo zavrneš glede na to, kar vidiš). Prisotnost živali deluje ${energyHint}, kakovost vezi z lastnikom pa nakazuje ${bondHint}. Uporabi to le kot ohlapno ustvarjalno orientacijo — tvoje dejansko Tarot branje mora temeljiti na tem, kar resnično opaziš na sliki. Zagotovi branje, ki ga ni mogoče zamenjati z branjem katere koli druge živali.`,
+    };
+
+    return seedLines[language];
+  }
+
   // Analyze pet compatibility with user's horoscope
   async analyzePet(input: AnalyzePetInput): Promise<any> {
     // Get user's natal chart
@@ -363,6 +517,12 @@ ${malformedText}`;
     }
 
     const language = PetScannerService.normalizeLanguage(input.language);
+
+    // Compute image checksum — used both as a uniqueness seed injected into prompts
+    // and as a short suffix in the saved filename. Never exposed in API responses.
+    const imageBuffer = Buffer.from(input.imageBase64, "base64");
+    const imageHashFull = crypto.createHash("sha256").update(imageBuffer).digest("hex");
+    const imageToken = imageHashFull.slice(0, 8);
 
     // Prepare context about user's horoscope
     const userContextLabel =
@@ -382,6 +542,10 @@ ${userContextLabel}:
 
     const systemInstruction = getSystemInstruction(language);
 
+    // Unique seed context — injected into every prompt to prevent Gemini from
+    // returning a cached-style response for visually similar images (e.g. two dogs)
+    const uniqueSeedContext = this.buildUniqueSeedContext(imageToken, language);
+
     const promptLabels = {
       English: {
         instruction:
@@ -395,11 +559,11 @@ ${userContextLabel}:
         verdict:
           'Bond verdict: MUST be exactly one of these English values: "excellent" (80-100), "good" (60-79), "neutral" (40-59), or "challenging" (0-39)',
         story:
-          "A deep interpretation of how this pet's Tarot archetype energy mirrors, heals, or activates the owner's spiritual journey — written as one cohesive mystical paragraph (use the requested language)",
+          "A deep, rich interpretation (minimum 5 sentences) of how this pet's Tarot archetype energy mirrors, heals, or activates the owner's spiritual journey — explore the symbolism thoroughly, connect it to the owner's astrological profile, and weave a cohesive mystical narrative (use the requested language)",
         traits:
-          "3-5 key soul-traits of this pet derived from its Tarot archetype (use the requested language)",
+          "3-5 key soul-traits of this pet derived from its Tarot archetype — each trait should feel specific and evocative, not generic (use the requested language)",
         advice:
-          "Specific spiritual guidance on how the owner can deepen the energetic bond with this pet based on the Tarot reading — written as one cohesive paragraph (use the requested language)",
+          "Specific spiritual guidance (minimum 4 sentences) on how the owner can deepen the energetic bond with this pet based on the Tarot reading — include concrete rituals or practices, explain the spiritual reasoning behind each, and close with an inspiring reflection (use the requested language)",
         important:
           'IMPORTANT: The "verdict" field MUST be in English (excellent/good/neutral/challenging), but all text descriptions should be in',
         returnJson: "Return ONLY valid JSON (no markdown, no code fences):",
@@ -417,11 +581,11 @@ ${userContextLabel}:
         verdict:
           'Bindungsurteil: MUSS genau einer dieser englischsprachigen Werte sein: "excellent" (80-100), "good" (60-79), "neutral" (40-59) oder "challenging" (0-39)',
         story:
-          "Eine tiefe Interpretation, wie die Tarot-Archetyp-Energie dieses Tieres die spirituelle Reise des Besitzers spiegelt, heilt oder aktiviert — geschrieben als ein kohärenter mystischer Absatz (nutze die angeforderte Sprache)",
+          "Eine tiefe, reichhaltige Interpretation (mindestens 5 Sätze), wie die Tarot-Archetyp-Energie dieses Tieres die spirituelle Reise des Besitzers spiegelt, heilt oder aktiviert — erkunde die Symbolik gründlich, verbinde sie mit dem astrologischen Profil des Besitzers und webe eine kohärente mystische Erzählung (nutze die angeforderte Sprache)",
         traits:
-          "3-5 Schlüssel-Seelenmerkmale dieses Tieres, abgeleitet von seinem Tarot-Archetyp (nutze die angeforderte Sprache)",
+          "3-5 Schlüssel-Seelenmerkmale dieses Tieres, abgeleitet von seinem Tarot-Archetyp — jedes Merkmal soll spezifisch und ausdrucksstark sein, nicht generisch (nutze die angeforderte Sprache)",
         advice:
-          "Spezifische spirituelle Anleitung, wie der Besitzer die energetische Bindung mit diesem Tier basierend auf dem Tarot-Reading vertiefen kann — geschrieben als ein kohärenter Absatz (nutze die angeforderte Sprache)",
+          "Spezifische spirituelle Anleitung (mindestens 4 Sätze), wie der Besitzer die energetische Bindung mit diesem Tier vertiefen kann — schließe konkrete Rituale oder Praktiken ein, erkläre die spirituelle Begründung für jede davon und schließe mit einer inspirierenden Reflexion ab (nutze die angeforderte Sprache)",
         important:
           'WICHTIG: Das Feld "verdict" MUSS auf Englisch sein (excellent/good/neutral/challenging), aber alle Textbeschreibungen sollten auf sein',
         returnJson:
@@ -440,11 +604,11 @@ ${userContextLabel}:
         verdict:
           'Sodba o vezi: MORA biti natanko ena od teh angleških vrednosti: "excellent" (80-100), "good" (60-79), "neutral" (40-59) ali "challenging" (0-39)',
         story:
-          "Globoka interpretacija, kako Tarot arhetipska energija te živali zrcali, zdravi ali aktivira lastnikovo duhovno pot — napisano kot en koheren mističen odstavek (uporabi zahtevani jezik)",
+          "Globoka, bogata interpretacija (vsaj 5 stavkov), kako Tarot arhetipska energija te živali zrcali, zdravi ali aktivira lastnikovo duhovno pot — temeljito razišči simboliko, jo poveži z astrološkim profilom lastnika in spleji koherentno mistično pripovedništvo (uporabi zahtevani jezik)",
         traits:
-          "3-5 ključnih duševnih lastnosti te živali, izpeljanih iz njenega Tarot arhetipa (uporabi zahtevani jezik)",
+          "3-5 ključnih duševnih lastnosti te živali, izpeljanih iz njenega Tarot arhetipa — vsaka lastnost mora biti specifična in izrazita, ne splošna (uporabi zahtevani jezik)",
         advice:
-          "Specifično duhovno vodstvo o tem, kako lahko lastnik poglobi energetsko vez s to živaljo na podlagi Tarot branja — napisano kot en koheren odstavek (uporabi zahtevani jezik)",
+          "Specifično duhovno vodstvo (vsaj 4 stavki), kako lahko lastnik poglobi energetsko vez s to živaljo — vključi konkretne rituale ali prakse, pojasni duhovno utemeljitev za vsako od njih in zaključi z navdihujočo refleksijo (uporabi zahtevani jezik)",
         important:
           'POMEMBNO: Polje "verdict" MORA biti v angleščini (excellent/good/neutral/challenging), toda vse besedilne opise morajo biti v',
         returnJson:
@@ -455,6 +619,8 @@ ${userContextLabel}:
     const labels = promptLabels[language];
 
     const prompt = `${systemInstruction}
+
+${uniqueSeedContext}
 
 ${labels.instruction}
 
@@ -470,6 +636,12 @@ ${labels.requirements}
 - ${labels.advice}
 
 ${labels.important} ${language}.
+
+RESPONSE LENGTH ENFORCEMENT:
+- "compatibility" inside petHoroscope: write at least 5 full sentences — explore the Tarot card's meaning deeply, connect it to the owner's astrological elements, describe what this soul bond activates or heals.
+- "advice" inside petHoroscope: write at least 4 full sentences — give concrete spiritual practices, explain the Tarot reasoning, and end with an inspiring closing thought.
+- "description" inside compatibility: write at least 4 full sentences mirroring the depth of the petHoroscope compatibility narrative.
+- Do NOT write placeholder or summary text. Write the full reading directly into these fields.
 
 ${labels.returnJson}
 {
@@ -487,8 +659,7 @@ ${labels.returnJson}
   }
 }`;
 
-    try {
-      const strictJsonPrompt = `${prompt}
+    const strictJsonPrompt = `${prompt}
 
 CRITICAL JSON COMPLIANCE RULES:
 - Output exactly one JSON object and nothing else.
@@ -497,9 +668,12 @@ CRITICAL JSON COMPLIANCE RULES:
 - Avoid markdown, code fences, comments, and trailing commas.
 - Keep all required fields present even if values are approximate.`;
 
+    try {
       const parseAttempts = [
-        { promptText: prompt, temperature: 0.7 },
-        { promptText: strictJsonPrompt, temperature: 0.2 },
+        // Higher temperature on first attempt to maximise response diversity
+        { promptText: prompt, temperature: 0.95 },
+        // Stricter prompt + lower temperature as fallback to recover valid JSON
+        { promptText: strictJsonPrompt, temperature: 0.4 },
       ];
 
       let analysisData: any = null;
@@ -530,6 +704,7 @@ CRITICAL JSON COMPLIANCE RULES:
       if (analysisData && recoveredAfterRetry) {
         console.info("Pet analysis recovered after JSON retry", {
           previousError: lastParseError?.message,
+          imageToken,
         });
       }
 
@@ -543,6 +718,7 @@ CRITICAL JSON COMPLIANCE RULES:
           try {
             const repaired = await this.repairMalformedJsonWithAI(rawOutput);
             analysisData = this.parseGeminiJsonResponse(repaired);
+
             console.info("Pet analysis recovered via JSON repair");
             break;
           } catch (repairError: any) {
@@ -552,10 +728,12 @@ CRITICAL JSON COMPLIANCE RULES:
       }
 
       if (!analysisData) {
-        console.warn("Pet analysis falling back to deterministic response", {
+        console.warn("Pet analysis falling back to tokenized deterministic response", {
           reason: lastParseError?.message,
+          imageToken,
+          rawOutputsCount: rawOutputs.length,
         });
-        analysisData = this.buildDeterministicFallbackAnalysis(language);
+        analysisData = this.buildTokenizedFallbackAnalysis(imageToken, language);
       }
 
       analysisData = analysisData || {};
@@ -598,7 +776,7 @@ CRITICAL JSON COMPLIANCE RULES:
         ),
       };
 
-      // Save compatibility score must be valid
+      // Compatibility score must be valid
       const clampedScore = this.clampCompatibilityScore(
         analysisData.compatibility.score,
       );
@@ -616,11 +794,18 @@ CRITICAL JSON COMPLIANCE RULES:
         ),
       };
 
-      // Save pet image to public folder
-      const imageBuffer = Buffer.from(input.imageBase64, "base64");
+      // Save pet image to public folder (include short checksum to ensure filename uniqueness)
       const timestamp = Date.now();
-      const imageName = `pet_${input.userId}_${timestamp}.jpg`;
+      const imageHashShort = imageHashFull.slice(0, 8);
+      const imageName = `pet_${input.userId}_${timestamp}_${imageHashShort}.jpg`;
       const imagePath = path.join(process.cwd(), "public", "images", imageName);
+
+      console.info("Saving pet image", {
+        userId: input.userId,
+        imageName,
+        imageHash: imageHashFull,
+        imageSize: imageBuffer.length,
+      });
 
       await fs.writeFile(imagePath, imageBuffer);
 
