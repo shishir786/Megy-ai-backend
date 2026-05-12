@@ -43,7 +43,7 @@ export class RevenueCatWebhookController {
         .json(new ApiResponse(401, null, "Invalid webhook authorization"));
     }
 
-    const event = req.body.event;
+    const event = req.body?.event;
 
     if (!event) {
       return res
@@ -51,7 +51,7 @@ export class RevenueCatWebhookController {
         .json(new ApiResponse(400, null, "Missing event data"));
     }
 
-    const subscriber = req.body.subscriber;
+    const subscriber = req.body?.subscriber;
     if (!subscriber) {
       return res
         .status(400)

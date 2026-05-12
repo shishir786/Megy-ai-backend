@@ -5,7 +5,7 @@ import legalDocService from "./legal-doc.service.js";
 const updateLegalDocument = asyncHandler(
   async (req: Request, res: Response) => {
     const { type } = req.params;
-    const { content } = req.body;
+    const { content } = req.body || {};
     return await legalDocService.updateLegalDocument(
       String(type),
       content,

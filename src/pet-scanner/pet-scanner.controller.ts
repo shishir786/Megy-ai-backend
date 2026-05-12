@@ -15,7 +15,7 @@ export const analyzePet = async (req: Request, res: Response) => {
     const user = req.user as IUser;
     if (!user) return res.status(401).json({ error: "Unauthorized" });
 
-    const { petName } = req.body;
+    const { petName } = req.body || {};
     const language = (user.language || "English") as
       | "English"
       | "German"

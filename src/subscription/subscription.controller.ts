@@ -24,7 +24,7 @@ export class SubscriptionController {
   static updateSubscriptionPrice = asyncHandler(
     async (req: Request, res: Response) => {
       const adminId = req.user?._id?.toString();
-      const { priceInEuros } = req.body;
+      const { priceInEuros } = req.body || {};
 
       if (!adminId) {
         return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));
@@ -80,7 +80,7 @@ export class SubscriptionController {
   static linkRevenueCatId = asyncHandler(
     async (req: Request, res: Response) => {
       const userId = req.user?._id?.toString();
-      const { revenueCatId } = req.body;
+      const { revenueCatId } = req.body || {};
 
       if (!userId) {
         return res.status(401).json(new ApiResponse(401, null, "Unauthorized"));

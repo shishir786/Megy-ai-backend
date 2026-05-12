@@ -10,7 +10,7 @@ export class WishlistController {
    * POST /wishlist/join
    */
   static joinWishlist = asyncHandler(async (req: Request, res: Response) => {
-    const { email } = req.body;
+    const { email } = req.body || {};
 
     if (!email || typeof email !== "string") {
       return res

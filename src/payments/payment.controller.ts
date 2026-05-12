@@ -21,7 +21,7 @@ export class PaymentController {
   static createSubscriptionSession = asyncHandler(
     async (req: Request, res: Response) => {
       const userId = req.user?._id?.toString();
-      const { planId } = req.body;
+      const { planId } = req.body || {};
       console.log(
         "[PAYMENT] Subscription session request from userId:",
         userId,
@@ -73,7 +73,7 @@ export class PaymentController {
   static createEnergyCardSession = asyncHandler(
     async (req: Request, res: Response) => {
       const userId = req.user?._id?.toString();
-      const { referralCode } = req.body;
+      const { referralCode } = req.body || {};
       console.log(
         "[PAYMENT] Energy card session request from userId:",
         userId,

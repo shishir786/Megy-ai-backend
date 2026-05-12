@@ -244,7 +244,7 @@ export const debugNatalChart = async (req: Request, res: Response) => {
       timezoneId,
       latitude,
       longitude,
-    } = req.body;
+    } = req.body || {};
 
     if (!dateOfBirth || !timeOfBirth || !location) {
       return res.status(400).json({

@@ -68,6 +68,13 @@ app.post(
 
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
+
+// Ensure req.body is at least an empty object if no parser populated it
+app.use((req, _res, next) => {
+  req.body = req.body || {};
+  next();
+});
+
 app.use(express.static("public"));
 
 // Payment callback pages (mobile/web fallback)

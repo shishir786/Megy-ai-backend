@@ -20,7 +20,7 @@ export const chat = asyncHandler(async (req: Request, res: Response) => {
     throw new ApiError(401, "Unauthorized");
   }
 
-  const { message } = req.body;
+  const { message } = req.body || {};
 
   if (!message || typeof message !== "string" || message.trim().length === 0) {
     throw new ApiError(400, "Message is required");
