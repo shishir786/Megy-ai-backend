@@ -191,12 +191,16 @@ export class PaymentService {
 
       // Create energy card record
       console.log("[ENERGY CARD] Creating energy card record...");
+      // assign certificate number as next sold index (1-based)
+      const certificateNumberNumeric = soldCount + 1;
+
       const energyCard = await EnergyCard.create(
         [
           {
             userId: userId,
             stripePaymentIntentId: paymentIntentId,
             amount: this.ENERGY_CARD_PRICE,
+            certificateNumber: certificateNumberNumeric,
             status: "paid",
           },
         ],
@@ -265,9 +269,12 @@ export class PaymentService {
       // Send confirmation email to user
       console.log("[ENERGY CARD] Sending purchase confirmation email...");
       try {
+        console.log("[ENERGY CARD] Email target:", user.email);
+        const certStr = certificateNumberNumeric.toString().padStart(4, '0');
         await EmailService.sendEnergyCardPurchaseEmail(
           user.email,
           user.fullname || "User",
+          certStr,
         );
         console.log("[ENERGY CARD] ✅ Confirmation email sent successfully");
       } catch (emailError) {

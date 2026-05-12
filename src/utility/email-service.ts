@@ -1,8 +1,5 @@
-import { createRequire } from "module";
 import * as nodemailer from 'nodemailer';
-
-const require = createRequire(import.meta.url);
-const html_to_pdf = require('html-pdf-node');
+import PDFDocument from 'pdfkit';
 import { EmailTestResult, EmailConnectionTest } from "./dto/utility.dto.js";
 
 class EmailService {
@@ -14,23 +11,153 @@ class EmailService {
   }
 
   // --- 1. THE MISSING HELPER FUNCTION ---
-  private async generatePdfBuffer(htmlContent: string): Promise<Buffer> {
-    const options = {
-      format: 'A4',
-      landscape: true,
-      printBackground: true,
-      margin: { top: "0px", right: "0px", bottom: "0px", left: "0px" }
-    };
+  private async generatePdfBuffer(
+    userName: string,
+    certificateNumber: string,
+  ): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 36 });
+        const buffers: Buffer[] = [];
 
-    const file = { content: htmlContent };
+        doc.on('data', (chunk: Buffer) => buffers.push(chunk));
+        doc.on('end', () => resolve(Buffer.concat(buffers)));
 
-    try {
-      // Returns a Buffer of the generated PDF
-      return await html_to_pdf.generatePdf(file, options);
-    } catch (error) {
-      console.error("[PDF-GEN] Error creating PDF buffer:", error);
-      throw new Error("Failed to generate PDF attachment.");
-    }
+        const W = doc.page.width;
+        const H = doc.page.height;
+
+        // Base background
+        doc.save();
+        doc.rect(0, 0, W, H).fill('#071018');
+        doc.restore();
+
+        // Decorative subtle outer glow (thin)
+        doc.save();
+        doc.lineWidth(10).strokeColor('#08131B');
+        doc.roundedRect(20, 20, W - 40, H - 40, 8).stroke();
+        doc.restore();
+
+        // Double gold border
+        doc.save();
+        doc.lineWidth(6).strokeColor('#C9A84D');
+        doc.roundedRect(36, 36, W - 72, H - 72, 6).stroke();
+        doc.lineWidth(2).strokeColor('#E8D2A0');
+        doc.roundedRect(44, 44, W - 88, H - 88, 4).stroke();
+        doc.restore();
+
+        // Decorative 'circuit' corner art (simple stylized lines)
+        const cornerOffset = 60;
+        doc.save();
+        doc.strokeColor('#0FA3C1').lineWidth(1);
+        const drawCorner = (x: number, y: number, hor: number, ver: number, flipH = false, flipV = false) => {
+          const signH = flipH ? -1 : 1;
+          const signV = flipV ? -1 : 1;
+          const startX = x;
+          const startY = y;
+          doc.moveTo(startX, startY).lineTo(startX + signH * hor * 0.4, startY).lineTo(startX + signH * hor * 0.4, startY + signV * ver * 0.25).stroke();
+          doc.moveTo(startX + signH * hor * 0.6, startY).lineTo(startX + signH * hor, startY).stroke();
+          doc.moveTo(startX, startY + signV * ver * 0.6).lineTo(startX, startY + signV * ver).stroke();
+        };
+        drawCorner(60, 60, cornerOffset, cornerOffset, false, false);
+        drawCorner(W - 60, 60, -cornerOffset, cornerOffset, true, false);
+        drawCorner(60, H - 60, cornerOffset, -cornerOffset, false, true);
+        drawCorner(W - 60, H - 60, -cornerOffset, -cornerOffset, true, true);
+        doc.restore();
+
+        // Title block
+        doc.save();
+        doc.fillColor('#D4AF37').fontSize(14).font('Times-Roman');
+        doc.text('MEGY AI', 0, 90, { align: 'center' });
+
+        doc.fillColor('#D4AF37').fontSize(42).font('Times-Bold');
+        doc.text('CERTIFICATE OF OWNERSHIP', 0, 120, { align: 'center' });
+        doc.restore();
+
+        // Subtitle
+        doc.fillColor('rgba(255,255,255,0.6)').fontSize(12).font('Times-Roman');
+        doc.text('This certifies that:', 0, 180, { align: 'center' });
+
+        // Name
+        doc.fillColor('#FFFFFF').fontSize(54).font('Times-Italic');
+        doc.text(userName, 0, 210, { align: 'center' });
+
+        // Project name
+        doc.fillColor('#FFFFFF').fontSize(24).font('Times-Bold');
+        doc.text('SOURCE ENERGY / MEGY AI', 0, 290, { align: 'center' });
+
+        // Decorative separator line
+        doc.save();
+        doc.lineWidth(1).strokeColor('rgba(212,175,55,0.25)');
+        doc.moveTo(W * 0.2, 330).lineTo(W * 0.8, 330).stroke();
+        doc.restore();
+
+        // Certificate metadata (left) and signature (right)
+        const leftX = 90;
+        const bottomY = H - 150;
+
+        doc.fillColor('#D4AF37').fontSize(10).font('Times-Roman');
+        doc.text('Certificate Number', leftX, bottomY);
+        doc.fillColor('#FFFFFF').fontSize(16).text(`${certificateNumber} / 1000`, leftX, bottomY + 16);
+
+        const rightX = W - 260;
+        const formattedDate = new Date().toLocaleDateString('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        });
+
+        doc.fillColor('#D4AF37').fontSize(10).text('Date of Issue', rightX, bottomY);
+        doc.fillColor('#FFFFFF').fontSize(16).text(formattedDate, rightX, bottomY + 16);
+
+        // Signature block
+        doc.fillColor('#FFFFFF').fontSize(20).font('Times-Italic');
+        doc.text('Ivan Lah', rightX, bottomY + 48, { align: 'left' });
+        doc.fillColor('#D4AF37').fontSize(9).font('Times-Roman');
+        doc.text('Founder & Visionary', rightX, bottomY + 72, { align: 'left' });
+
+        // Wax/seal (red circular emblem)
+        const sealX = W * 0.25;
+        const sealY = bottomY + 40;
+        doc.save();
+        doc.circle(sealX, sealY, 36).fill('#7A1414');
+        doc.circle(sealX, sealY, 34).stroke('#3d0000');
+        doc.fillColor('#E8D2A0').fontSize(8).font('Times-Bold');
+        doc.text('FOUNDER\'S SEAL', sealX - 30, sealY - 6, { width: 60, align: 'center' });
+        doc.restore();
+
+        // Small corner star decoration
+        const drawStar = (cx: number, cy: number, r: number) => {
+          const spikes = 5;
+          let rot = (Math.PI / 2) * 3;
+          let x = cx;
+          let y = cy;
+          const step = Math.PI / spikes;
+          doc.moveTo(cx, cy - r);
+          for (let i = 0; i < spikes; i++) {
+            x = cx + Math.cos(rot) * r;
+            y = cy + Math.sin(rot) * r;
+            doc.lineTo(x, y);
+            rot += step;
+            x = cx + Math.cos(rot) * (r / 2);
+            y = cy + Math.sin(rot) * (r / 2);
+            doc.lineTo(x, y);
+            rot += step;
+          }
+          doc.closePath();
+          doc.fill('#E8D2A0');
+        };
+
+        drawStar(52, 52, 8);
+        drawStar(W - 52, 52, 8);
+        drawStar(52, H - 52, 8);
+        drawStar(W - 52, H - 52, 8);
+
+        doc.end();
+      } catch (err) {
+        console.error('[PDF-GEN] PDFKit error:', err);
+        reject(new Error('Failed to generate PDF via PDFKit'));
+      }
+    });
   }
 
 
@@ -457,209 +584,118 @@ class EmailService {
     }
   }
 
-//   async sendEnergyCardPurchaseEmail(
-//     email: string,
-//     userName: string = "Founding Member",
-//   ): Promise<{ success: boolean; messageId?: string }> {
-//     const mailOptions = {
-//       from: this.getFromField(),
-//       to: email,
-//       subject: `Your Energy Card is confirmed — Welcome, Founding Member`,
-//       html: `<!DOCTYPE html>
-// <html lang="en">
-// <head>
-//   <meta charset="utf-8">
-//   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-//   <title>Energy Card Confirmed</title>
-// </head>
-// <body style="margin:0;padding:0;background-color:#f0f0f0;font-family:'Segoe UI',Georgia,serif;">
-//   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f0f0f0;">
-//     <tr>
-//       <td align="center" style="padding:40px 16px;">
-//         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;border-radius:12px;overflow:hidden;box-shadow:0 4px 32px rgba(0,0,0,0.18);">
-//           <tr><td style="height:3px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td></tr>
-//           <tr>
-//             <td style="background-color:#0B1221;padding:48px 40px 36px;text-align:center;">
-//               <p style="margin:0 0 16px;font-size:11px;letter-spacing:0.3em;color:#D4AF37;text-transform:uppercase;">Source Energy</p>
-//               <h1 style="margin:0 0 8px;font-size:28px;font-weight:300;color:#ffffff;letter-spacing:0.05em;">You are now a Founding Member.</h1>
-//               <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.45);font-style:italic;">The window you entered through will not open again.</p>
-//             </td>
-//           </tr>
-//           <tr><td style="background-color:#0B1221;padding:0 40px;"><div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.4),transparent);"></div></td></tr>
-//           <tr>
-//             <td style="background-color:#0B1221;padding:36px 40px 8px;">
-//               <p style="margin:0 0 16px;font-size:15px;color:rgba(255,255,255,0.75);line-height:1.7;">Dear <strong style="color:#ffffff;">${userName}</strong>,</p>
-//               <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.6);line-height:1.8;">Your Energy Card has been confirmed. Your payment has been processed securely via Stripe, and your Lifetime Access is now active. You are among the first 1,000 visionaries who secured this — before the founding window closes forever.</p>
-//             </td>
-//           </tr>
-//           <tr>
-//             <td style="background-color:#0B1221;padding:28px 40px;">
-//               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:linear-gradient(135deg,rgba(212,175,55,0.08),rgba(212,175,55,0.03));border:1px solid rgba(212,175,55,0.25);border-radius:8px;">
-//                 <tr><td style="padding:28px 28px 8px;text-align:center;">
-//                   <p style="margin:0 0 6px;font-size:10px;letter-spacing:0.25em;color:#D4AF37;text-transform:uppercase;">Physical Reward</p>
-//                   <p style="margin:0;font-size:18px;color:#ffffff;font-weight:400;">Energy Card — Founding Member Edition</p>
-//                 </td></tr>
-//                 <tr><td style="padding:16px 28px 28px;text-align:center;">
-//                   <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.55);line-height:1.7;">Your physical card — embedded with a <strong style="color:#D4AF37;">1-gram bar of Fine Gold 999.9</strong> — will be shipped to you. Issued only to the first 1,000 founding members. No further cards will ever be produced.</p>
-//                 </td></tr>
-//               </table>
-//             </td>
-//           </tr>
-//           <tr>
-//             <td style="background-color:#0B1221;padding:0 40px 28px;">
-//               <p style="margin:0 0 20px;font-size:11px;letter-spacing:0.2em;color:#D4AF37;text-transform:uppercase;">What You Now Hold</p>
-//               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;"><tr>
-//                 <td width="36" valign="top"><div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">🔮</div></td>
-//                 <td style="padding-left:14px;"><p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">Lifetime Access — All 4 Pillars</p><p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;">Natal Charts, Tarot Readings, Animal Energy Scanning, Fortune Telling. No subscriptions. No renewals. Ever.</p></td>
-//               </tr></table>
-//               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;"><tr>
-//                 <td width="36" valign="top"><div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">✦</div></td>
-//                 <td style="padding-left:14px;"><p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">Founding Member Status — Permanent</p><p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;">After card #1,000, all new members move to subscriptions. Your access is grandfathered — it never expires.</p></td>
-//               </tr></table>
-//               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;"><tr>
-//                 <td width="36" valign="top"><div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">🪙</div></td>
-//                 <td style="padding-left:14px;"><p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">1g Fine Gold 999.9 — Physical Asset</p><p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;">Real certified fine gold embedded in your card. A tangible asset that holds value beyond the digital realm.</p></td>
-//               </tr></table>
-//               <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-//                 <td width="36" valign="top"><div style="width:28px;height:28px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.3);border-radius:50%;text-align:center;line-height:28px;font-size:13px;">↗</div></td>
-//                 <td style="padding-left:14px;"><p style="margin:0;font-size:14px;color:#ffffff;font-weight:600;">Referral Path — Optional</p><p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;">Refer 10 members → full €400 refund. From referral 11 onward → 5% commission per sale.</p></td>
-//               </tr></table>
-//             </td>
-//           </tr>
-//           <tr><td style="background-color:#0B1221;padding:0 40px 28px;"><div style="height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,0.3),transparent);"></div></td></tr>
-//           <tr>
-//             <td style="background-color:#0B1221;padding:0 40px 36px;">
-//               <p style="margin:0 0 12px;font-size:14px;color:rgba(255,255,255,0.55);line-height:1.8;font-style:italic;">"The stars aligned for this moment. You recognized it. That is not coincidence — that is destiny in motion."</p>
-//               <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.4);">Questions? <a href="mailto:ivan@megyai.com" style="color:#D4AF37;text-decoration:none;">ivan@megyai.com</a></p>
-//             </td>
-//           </tr>
-//           <tr><td style="background-color:#0B1221;padding:24px 40px;text-align:center;border-top:1px solid rgba(212,175,55,0.15);">
-//             <p style="margin:0 0 4px;font-size:10px;letter-spacing:0.22em;color:rgba(255,255,255,0.25);text-transform:uppercase;">Source Energy — Megi.ai</p>
-//             <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.2);">Puhova ulica 3, 1000 Ljubljana, Slovenia &nbsp;·&nbsp; Ivan Lah s.p.</p>
-//             <p style="margin:8px 0 0;font-size:11px;color:rgba(255,255,255,0.2);">© ${new Date().getFullYear()} Source Energy. All rights reserved.</p>
-//           </td></tr>
-//           <tr><td style="height:3px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td></tr>
-//         </table>
-//       </td>
-//     </tr>
-//   </table>
-// </body>
-// </html>`,
-//       text: `SOURCE ENERGY — MEGI.AI\nYou are now a Founding Member.\n\nDear ${userName},\n\nYour Energy Card is confirmed. Lifetime Access is now active.\nPhysical card with 1-gram bar of Fine Gold 999.9 will be shipped to you.\n\nReferral: Refer 10 members → full €400 refund. From #11 → 5% commission.\n\n"The stars aligned for this moment. That is not coincidence — that is destiny in motion."\n\nQuestions? ivan@megyai.com\n\n© ${new Date().getFullYear()} Source Energy — Megi.ai`,
-//     };
-
-//     try {
-//       const info = await this.transporter.sendMail(mailOptions);
-//       console.log(
-//         "[EMAIL] ✅ Energy card purchase email sent:",
-//         info.messageId,
-//       );
-//       return { success: true, messageId: info.messageId };
-//     } catch (error) {
-//       console.error("[EMAIL] ❌ Energy card purchase email failed:", error);
-//       return { success: false };
-//     }
-//   }
-
-
-  // --- 2. THE UPDATED SEND FUNCTION ---
+  // --- . THE UPDATED SEND FUNCTION ---
 async sendEnergyCardPurchaseEmail(
   email: string,
   userName: string = "Founding Member",
   certificateNumber: string = "0001",
 ): Promise<{ success: boolean; messageId?: string }> {
+  console.log("[EMAIL] Starting energy card email send:" );
 
-  // 1. EVALUATE DATA FIRST: Create local variables to ensure they are injected
-  const formattedDate = new Date().toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric'
-  });
-  const certDisplay = `${certificateNumber} / 1000`;
-
-  // 2. DEFINE HTML: Use a template literal to bake the values into the string
+  // 1. EVALUATE DATA FIRST: (no in-email metadata required; PDF contains full layout)
+  // Use a simple transactional email body; the styled certificate is sent as a PDF attachment.
   const certificateHtml = `
     <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="UTF-8">
-      <style>
-        body { margin: 0; padding: 0; background-color: #05080A; color: #ffffff; font-family: serif; }
-        .cert-container {
-          width: 1000px; height: 700px; padding: 20px;
-          background-color: #0B1221; border: 12px solid #05080A;
-          box-sizing: border-box; display: flex; align-items: center; justify-content: center;
-        }
-        .inner-border {
-          border: 1px solid #D4AF37; height: 90%; width: 94%;
-          box-sizing: border-box; padding: 40px; text-align: center;
-          display: flex; flex-direction: column;
-        }
-        .header { color: #D4AF37; letter-spacing: 6px; font-weight: bold; margin-bottom: 20px; font-family: sans-serif; }
-        .title { color: #D4AF37; font-size: 44px; text-transform: uppercase; margin: 0; letter-spacing: 2px; }
-        .name { font-size: 55px; font-style: italic; margin: 25px 0; border-bottom: 1px solid rgba(212,175,55,0.5); display: inline-block; padding: 0 50px; color: #ffffff; }
-        .project { font-size: 28px; letter-spacing: 4px; text-transform: uppercase; margin: 15px 0; color: #ffffff; }
+          <html lang="en">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width,initial-scale=1" />
+            <title>Your Founding Equity Certificate</title>
+          </head>
+          <body style="margin:0;padding:0;background-color:#f0f0f0;font-family:Segoe UI,Arial,Helvetica,sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f0f0f0;padding:28px 12px;">
+              <tr>
+                <td align="center">
+                  <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="border-radius:12px;overflow:hidden;box-shadow:0 6px 30px rgba(0,0,0,0.12);">
+                    <tr><td style="height:4px;background:linear-gradient(90deg,transparent,#D4AF37,transparent);"></td></tr>
+                    <tr>
+                      <td style="background-color:#0B1221;padding:36px 36px 24px;text-align:center;">
+                        <p style="margin:0 0 8px;font-size:11px;letter-spacing:0.3em;color:#D4AF37;text-transform:uppercase;">Source Energy — Megy.ai</p>
+                        <h1 style="margin:0;font-weight:300;color:#ffffff;font-size:20px;">Your Founding Equity Certificate</h1>
+                        <p style="margin:8px 0 0;color:rgba(255,255,255,0.55);font-size:13px;">Thank you for becoming a Founding Member. Your official certificate is attached as a PDF.</p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="background-color:#ffffff;padding:22px 28px;border-bottom:1px solid rgba(0,0,0,0.04);">
+                        <p style="margin:0 0 12px;color:#111;font-size:14px;">Hi <strong>${userName}</strong>,</p>
+                        <p style="margin:0 0 12px;color:#333;font-size:13px;">Attached is your certificate for the Founding Energy Card. Keep this file for your records — it contains your certificate number and issue date.</p>
 
-        /* FOOTER FIX: Uses a table to guarantee no overlap like in image_911c5f.png */
-        .footer-table { width: 100%; margin-top: auto; border-collapse: collapse; }
-        .label { color: #D4AF37; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; font-family: sans-serif; }
-        .val { font-size: 16px; margin: 5px 0 0; color: #ffffff; }
-        .sig-box { border-top: 1px solid #ffffff; display: inline-block; padding-top: 10px; width: 220px; text-align: right; }
-      </style>
-    </head>
-    <body>
-      <div class="cert-container">
-        <div class="inner-border">
-          <div class="header">MEGY AI</div>
-          <h1 class="title">Certificate of Ownership</h1>
-          <p style="color: rgba(255,255,255,0.5); margin-top: 30px;">This certifies that:</p>
-          <div class="name">${userName}</div>
-          <p style="color: rgba(255,255,255,0.5);">is the official holder of 1 (one) share in the project:</p>
-          <div class="project">SOURCE ENERGY / MEGY AI</div>
+                        <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;">
+                          <tr>
+                            <td style="vertical-align:top;padding:12px;background:linear-gradient(135deg,rgba(212,175,55,0.04),rgba(212,175,55,0.01));border:1px solid rgba(212,175,55,0.12);border-radius:8px;width:55%;">
+                              <p style="margin:0;color:#A67C1A;font-size:12px;text-transform:uppercase;letter-spacing:0.08em;">Certificate Number</p>
+                              <p style="margin:6px 0 0;font-size:18px;color:#111;font-weight:700;">${certificateNumber}</p>
+                            </td>
+                            <td style="width:8px"></td>
+                            <td style="vertical-align:top;padding:12px;border-radius:8px;">
+                              <p style="margin:0;color:#A67C1A;font-size:12px;text-transform:uppercase;letter-spacing:0.08em;">Support</p>
+                              <p style="margin:6px 0 0;font-size:13px;color:#333;">Reply to this email or contact <a href="mailto:ivan@megyai.com" style="color:#D4AF37;text-decoration:none;">ivan@megyai.com</a></p>
+                            </td>
+                          </tr>
+                        </table>
 
-          <table class="footer-table">
-            <tr>
-              <td align="left" valign="bottom" style="width: 50%; padding-bottom: 10px;">
-                <p class="label">Certificate Number</p>
-                <p class="val">${certDisplay}</p>
-                <div style="height: 25px;"></div>
-                <p class="label">Date of Issue</p>
-                <p class="val">${formattedDate}</p>
-              </td>
-              <td align="right" valign="bottom" style="width: 50%; padding-bottom: 10px;">
-                <div class="sig-box">
-                  <p style="font-size: 24px; font-style: italic; margin: 0;">Ivan Lah</p>
-                  <p class="label" style="font-size: 9px;">Founder & Visionary</p>
-                </div>
-              </td>
-            </tr>
-          </table>
-        </div>
-      </div>
-    </body>
-    </html>
-  `;
+                        <p style="margin:16px 0 0;color:#666;font-size:12px;">If you did not request this or need help, contact us immediately.</p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="background-color:#0B1221;padding:18px 28px;text-align:center;border-top:1px solid rgba(212,175,55,0.08);">
+                        <p style="margin:0;color:rgba(255,255,255,0.45);font-size:12px;">© ${new Date().getFullYear()} Source Energy — Megy.ai</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </body>
+          </html>`
+  ;
 
-  // 3. GENERATE BUFFER: Pass the already evaluated HTML string
-  const pdfBuffer = await this.generatePdfBuffer(certificateHtml);
+  const certificateText = `Hi ${userName},
 
-  // 4. SEND EMAIL
-  const mailOptions = {
-    from: this.getFromField(),
-    to: email,
-    subject: `Your Founding Equity Certificate — #${certificateNumber}`,
-    html: `<p>Dear ${userName}, please find your official equity certificate attached for Source Energy.</p>`,
-    attachments: [
-      {
-        filename: `MegyAI_Certificate_${certificateNumber}.pdf`,
-        content: pdfBuffer,
-        contentType: 'application/pdf'
-      }
-    ]
-  };
+Thank you for becoming a Founding member. Attached to this email is your official certificate (PDF).
+
+Certificate Number: ${certificateNumber}
+
+If you have any questions or need assistance, reply to this email and we'll help you.
+
+Best regards,
+Megy AI Team`;
 
   try {
+    let attachments:
+      | Array<{
+          filename: string;
+          content: Buffer;
+          contentType: string;
+        }>
+      | undefined;
+
+    try {
+      const pdfBuffer = await this.generatePdfBuffer(userName, certificateNumber);
+      console.log("[EMAIL] PDF generated for energy card email");
+      attachments = [
+        {
+          filename: `MegyAI_Certificate_${certificateNumber}.pdf`,
+          content: pdfBuffer,
+          contentType: "application/pdf",
+        },
+      ];
+    } catch (pdfError) {
+      console.warn("[EMAIL] PDF generation failed, sending without attachment:", pdfError);
+      attachments = undefined;
+    }
+
+    const mailOptions = {
+      from: this.getFromField(),
+      to: email,
+      subject: `Your Founding Equity Certificate — #${certificateNumber}`,
+      html: certificateHtml,
+      text: certificateText,
+      ...(attachments ? { attachments } : {}),
+    };
+
     const info = await this.transporter.sendMail(mailOptions);
+    console.log("[EMAIL] Energy card email sent:", info.messageId);
     return { success: true, messageId: info.messageId };
   } catch (error) {
     console.error("[EMAIL ERROR]:", error);

@@ -18,6 +18,10 @@ const energyCardSchema = new Schema<IEnergyCard>(
       required: true,
       default: 400,
     },
+    certificateNumber: {
+      type: Number,
+      required: true,
+    },
     status: {
       type: String,
       enum: ["paid", "refunded"],
