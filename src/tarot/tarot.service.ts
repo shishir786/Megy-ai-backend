@@ -1956,7 +1956,7 @@ Context:
             temperature: 0.95,
             topP: 0.97,
             topK: 64,
-            maxOutputTokens: 1800,
+            maxOutputTokens: 8192,
           },
         },
         { headers: { "Content-Type": "application/json" } },
@@ -2136,7 +2136,7 @@ Return ONLY valid JSON, no markdown:
           temperature: 0.97, // High for maximum diversity
           topP: 0.97,
           topK: 64,
-          maxOutputTokens: 1500,
+          maxOutputTokens: 8192,
         },
       },
       { headers: { "Content-Type": "application/json" } },
@@ -2273,7 +2273,7 @@ Return ONLY valid JSON, no markdown:
               ],
             },
           ],
-          generationConfig: { temperature: 0.55, maxOutputTokens: 300 },
+          generationConfig: { temperature: 0.55, maxOutputTokens: 8192 },
         },
         { headers: { "Content-Type": "application/json" } },
       );

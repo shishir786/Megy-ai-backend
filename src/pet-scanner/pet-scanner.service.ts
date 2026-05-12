@@ -113,7 +113,7 @@ export class PetScannerService {
           temperature,
           topP: 0.95,
           topK: 64,
-          maxOutputTokens: 2800,
+          maxOutputTokens: 8192,
         },
       },
       {
@@ -162,7 +162,7 @@ ${malformedText}`;
           temperature: 0,
           topP: 0.9,
           topK: 40,
-          maxOutputTokens: 900,
+          maxOutputTokens: 8192,
         },
       },
       {
