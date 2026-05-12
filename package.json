@@ -45,6 +45,7 @@
     "geo-tz": "^8.1.6",
     "jsonwebtoken": "^9.0.2",
     "luxon": "^3.7.2",
+    "html-pdf-node": "^1.0.8",
     "mongoose": "^8.20.1",
     "mongoose-aggregate-paginate-v2": "^1.1.4",
     "multer": "^2.0.2",
