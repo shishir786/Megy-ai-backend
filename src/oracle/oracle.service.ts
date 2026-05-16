@@ -197,6 +197,7 @@ export class OracleService {
     const systemPrompt = this.buildSystemPrompt(
       userContext,
       user.language || "English",
+      user.gender || "female",
     );
     console.log(`[Oracle] System prompt length: ${systemPrompt.length} chars`);
     console.log(
@@ -435,7 +436,7 @@ export class OracleService {
   /**
    * Concatenates the 4 prompt parts per the spec.
    */
-  buildSystemPrompt(userContext: string, language: string): string {
+  buildSystemPrompt(userContext: string, language: string, gender: string): string {
     // Get current date
     const today = new Date().toLocaleDateString("en-US", {
       year: "numeric",
@@ -445,6 +446,8 @@ export class OracleService {
 
     // Respect user's language preference
     const languageRules = `LANGUAGE REQUIREMENT: You MUST respond ONLY in ${language}. If the user asks in a different language, still respond ONLY in ${language}.`;
+
+    const genderRule = `GENDER: The user's gender is ${gender}. Use pronouns accordingly: if the gender is "male" use he/him pronouns; if "female" use she/her pronouns; if other or unspecified use they/them. Always use the correct pronouns throughout the response and do not assume any other gender.`;
 
     const currentDateRule = `CURRENT DATE: Today is ${today}. When the user asks about "today" or "the date", use this date.`;
 
@@ -458,6 +461,7 @@ ${userContext}`;
       CORE_PERSONA,
       FORMATTING_RULES,
       languageRules,
+      genderRule,
       currentDateRule,
       dataWarning,
       personalizationRules,
