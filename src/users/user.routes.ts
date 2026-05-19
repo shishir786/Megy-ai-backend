@@ -27,8 +27,8 @@ router.route("/update-user").patch(verifyJWT, updateUser);
 router
   .route("/update-avatar")
   .patch(verifyJWT, upload.single("avatar"), updateAvatar);
+  //need to check
 router.route("/delete-user").delete(verifyJWT, deleteUser);
-
 // Admin routes - secured with admin authentication
 router.route("/all").get(verifyAdminJWT, getAllUsers);
 router.route("/blocked").get(verifyAdminJWT, getBlockedUsers);
