@@ -5,7 +5,7 @@ import { RevenueCatService } from "./revenuecat.service.js";
 import { User } from "../users/schema/user.model.js";
 
 export class SubscriptionService {
-  private static readonly DEFAULT_SUBSCRIPTION_PRICE_CENTS = 10000;
+  private static readonly DEFAULT_SUBSCRIPTION_PRICE_CENTS = 3999;
 
   private static readonly DEFAULT_ENERGY_CARD_PRICE_CENTS = 40000;
 
@@ -16,7 +16,7 @@ export class SubscriptionService {
   private static async buildPricingDefaultsFromPlans() {
     const plans = await SubscriptionPricing.find({
       priceCents: { $ne: null },
-      type: { $in: ["monthly", "lifetime"] },
+      type: { $in: ["monthly", "yearly", "lifetime"] },
     }).select("name type priceCents");
 
     const monthlyPlan = plans.find((plan) => plan.type === "monthly");
@@ -87,7 +87,7 @@ export class SubscriptionService {
    */
   static async getPlans() {
     const plans = await SubscriptionPricing.find({
-      type: { $in: ["once", "monthly", "lifetime"] },
+      type: { $in: ["once", "monthly", "yearly", "lifetime"] },
       priceCents: { $ne: null },
     })
       .sort({ priceCents: 1, createdAt: 1 })

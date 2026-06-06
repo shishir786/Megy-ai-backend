@@ -29,6 +29,18 @@ export const verifyJWT = asyncHandler(
         throw new ApiError(401, "Invalid access token");
       }
 
+      // Check premium expiry
+      if (
+        user.isPremiumMember &&
+        user.subscriptionStatus !== "active" &&
+        user.premiumExpiresAt &&
+        user.premiumExpiresAt < new Date()
+      ) {
+        user.isPremiumMember = false;
+        user.subscriptionStatus = "free";
+        await user.save();
+      }
+
       req.user = user;
       next();
     } catch (error) {

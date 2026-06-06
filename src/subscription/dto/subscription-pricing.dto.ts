@@ -5,7 +5,7 @@ export interface UpdateSubscriptionPriceDto {
 export interface PricingPlanDto {
   id: string;
   name: string;
-  type: "once" | "monthly" | "lifetime";
+  type: "once" | "monthly" | "yearly" | "lifetime";
   priceCents: number;
   priceEuros: number;
   description: string;

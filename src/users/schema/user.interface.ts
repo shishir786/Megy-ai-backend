@@ -7,7 +7,7 @@ export interface IUser extends Document {
   mobile: string;
   password: string;
   // Optional birth details
-  gender?: "male" | "female" | "other";
+  gender?: "male" | "female" | "other" | "Male" | "Female" | "Other" | "MALE" | "FEMALE" | "OTHER";
   language: "English" | "German" | "Slovenian";
   dateOfBirth?: Date;
   timeOfBirth?: string;
@@ -19,6 +19,7 @@ export interface IUser extends Document {
   };
   avatar: string;
   isPremiumMember: boolean;
+  premiumExpiresAt?: Date | null;
   // Track if user has ever subscribed to any plan or energy card
   everSubscribed?: boolean;
   role: "user" | "admin";

@@ -9,29 +9,20 @@ const MONGODB_URI = `${process.env.MONGODB_URI}/${process.env.DB_NAME}`;
 // Array of subscription plans
 const DEFAULT_PRICING = [
   {
-    name: "Standard",
-    priceCents: 1999, // €19.99
-    type: "once",
-    description:
-      "Everything in Standard. Unlimited AI readings. Priority voice AI. Advanced natal analysis.",
-    eligibility:
-      "Only if everSubscribed is false. One-time purchase for first month.",
-  },
-  {
-    name: "Premium",
+    name: "Monthly Subscription",
     priceCents: 3999, // €39.99
     type: "monthly",
     description:
-      "Everything in Standard. Unlimited AI readings. Priority voice AI. Advanced natal analysis.",
-    eligibility: "Only after Standard is purchased.",
+      "Unlimited AI readings. Priority voice AI. Advanced natal analysis.",
+    eligibility: "Can be purchased anytime.",
   },
   {
-    name: "Gold NFC Energy Card",
-    priceCents: 40000, // €400
-    type: "lifetime",
+    name: "Yearly Subscription",
+    priceCents: 39999, // €399.99
+    type: "yearly",
     description:
-      "Lifetime premium access unlocked via NFC. Highest tier access. NFC-based instant unlock. No monthly subscription.",
-    eligibility: "Lifetime. Can be purchased anytime.",
+      "Everything in Monthly but for a full year. Unlimited AI readings. Priority voice AI. Advanced natal analysis.",
+    eligibility: "Can be purchased anytime.",
   },
 ];
 

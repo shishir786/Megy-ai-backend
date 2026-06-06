@@ -7,7 +7,7 @@ const subscriptionPricingSchema = new Schema<ISubscriptionPricing>(
     priceCents: { type: Number, required: true },
     type: {
       type: String,
-      enum: ["once", "monthly", "lifetime"],
+      enum: ["once", "monthly", "yearly", "lifetime"],
       required: true,
     },
     description: { type: String },

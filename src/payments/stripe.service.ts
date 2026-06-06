@@ -13,7 +13,7 @@ export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
 type CheckoutSubscriptionPlan = {
   id: string;
   name: string;
-  type: "once" | "monthly";
+  type: "once" | "monthly" | "yearly";
   priceCents: number;
   description: string;
 };

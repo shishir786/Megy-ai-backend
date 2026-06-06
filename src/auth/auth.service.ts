@@ -143,6 +143,8 @@ class AuthService {
       avatar: avatarUrl,
       role: "user",
       language,
+      isPremiumMember: true,
+      premiumExpiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), // 5 days from now
     });
 
     const createdUser = await User.findById(newUser._id).select(
@@ -819,6 +821,8 @@ class AuthService {
       language,
       isEmailVerified: false,
       emailVerificationExpiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour from now
+      isPremiumMember: true,
+      premiumExpiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), // 5 days from now
     });
 
     // Generate OTP

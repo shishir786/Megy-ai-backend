@@ -36,6 +36,7 @@ const userSchema = new Schema<IUser>(
     },
     avatar: { type: String, default: "" },
     isPremiumMember: { type: Boolean, default: false },
+    premiumExpiresAt: { type: Date, default: null },
     role: {
       type: String,
       enum: ["user", "provider"],
@@ -77,6 +78,14 @@ userSchema.index(
     sparse: true, // Only apply to documents where emailVerificationExpiresAt exists
   },
 );
+
+// Middleware: lowercase gender before validation
+userSchema.pre("validate", function (next) {
+  if (this.gender && typeof this.gender === "string") {
+    this.gender = this.gender.toLowerCase() as any;
+  }
+  next();
+});
 
 // Middleware: hash password before saving
 userSchema.pre("save", async function (next) {
