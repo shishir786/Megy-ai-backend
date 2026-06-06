@@ -9,7 +9,7 @@ const router: Router = express.Router();
 router.get("/pricing", SubscriptionController.getPricing);
 
 // Admin route - change subscription price
-router.put(
+router.patch(
   "/subscription-price",
   verifyAdminJWT,
   SubscriptionController.updateSubscriptionPrice,
