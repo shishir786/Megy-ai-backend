@@ -15,6 +15,20 @@ router.patch(
   SubscriptionController.updateSubscriptionPrice,
 );
 
+// Admin route - update specific plan by ID
+router.patch(
+  "/plan/:planId",
+  verifyAdminJWT,
+  SubscriptionController.updatePlan,
+);
+
+// Admin route - view IAP transactions from DB
+router.get(
+  "/admin/transactions",
+  verifyAdminJWT,
+  SubscriptionController.getIapTransactions,
+);
+
 // ==================== RevenueCat Routes ====================
 
 router.post(

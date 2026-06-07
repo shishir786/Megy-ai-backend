@@ -116,6 +116,54 @@ export class StripeService {
   }
 
   /**
+   * Get Stripe balance (available and pending earnings)
+   */
+  static async getBalance(): Promise<Stripe.Balance> {
+    console.log("[STRIPE] Fetching balance for admin earnings");
+    try {
+      const balance = await stripe.balance.retrieve();
+      return balance;
+    } catch (error) {
+      console.error("Error fetching stripe balance:", error);
+      throw new ApiError(500, "Failed to retrieve Stripe earnings");
+    }
+  }
+
+  /**
+   * Get recent Stripe charges/transactions (Admin only)
+   * Formatted for easy reading
+   */
+  static async getTransactions(limit: number = 50) {
+    console.log(`[STRIPE] Fetching last ${limit} transactions`);
+    try {
+      const charges = await stripe.charges.list({ limit });
+
+      const formattedTransactions = charges.data.map(charge => ({
+        id: charge.id,
+        amount: charge.amount / 100, // Convert cents to Euro
+        currency: charge.currency.toUpperCase(),
+        status: charge.status, // "succeeded", "failed", etc.
+        created: new Date(charge.created * 1000).toISOString(),
+        customerEmail: charge.billing_details?.email || "Unknown",
+        customerName: charge.billing_details?.name || "Unknown",
+        paymentMethod: charge.payment_method_details?.card?.brand || "Unknown",
+        last4: charge.payment_method_details?.card?.last4 || "****",
+        receiptUrl: charge.receipt_url,
+        refunded: charge.refunded,
+        amountRefunded: charge.amount_refunded / 100
+      }));
+
+      return {
+        transactions: formattedTransactions,
+        hasMore: charges.has_more
+      };
+    } catch (error) {
+      console.error("Error fetching stripe transactions:", error);
+      throw new ApiError(500, "Failed to retrieve Stripe transactions");
+    }
+  }
+
+  /**
    * Verify webhook signature
    */
   static constructWebhookEvent(

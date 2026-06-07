@@ -157,11 +157,12 @@ export class SubscriptionService {
   }
 
   /**
-   * Update subscription price
+   * Update subscription price and optionally description
    */
   static async updateSubscriptionPrice(
     priceInCents: number,
     updatedBy: string,
+    description?: string,
   ): Promise<void> {
     if (priceInCents < 100) {
       throw new ApiError(400, "Price must be at least €1.00 (100 cents)");
@@ -174,7 +175,83 @@ export class SubscriptionService {
     const pricing = await this.getPricing();
     pricing.subscriptionPriceCents = priceInCents;
     pricing.updatedBy = updatedBy;
+    if (description !== undefined) {
+      pricing.description = description;
+    }
     await pricing.save();
+  }
+
+  /**
+   * Get paginated IAP transactions from the database for admin viewing
+   */
+  static async getIapTransactions(limit: number = 50, page: number = 1) {
+    const skip = (page - 1) * limit;
+
+    const transactions = await IapTransaction.find()
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate("userId", "name email");
+
+    const total = await IapTransaction.countDocuments();
+
+    return {
+      transactions,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  /**
+   * Update a specific subscription plan's details
+   */
+  static async updatePlan(
+    planId: string,
+    updatedBy: string,
+    priceInCents?: number,
+    description?: string,
+    eligibility?: string,
+  ) {
+    const plan = await SubscriptionPricing.findById(planId);
+
+    if (!plan) {
+      throw new ApiError(404, "Subscription plan not found");
+    }
+
+    if (priceInCents !== undefined) {
+      if (priceInCents < 100) {
+        throw new ApiError(400, "Price must be at least €1.00 (100 cents)");
+      }
+      if (priceInCents > 100000) {
+        throw new ApiError(400, "Price cannot exceed €1000.00");
+      }
+      plan.priceCents = priceInCents;
+    }
+
+    if (description !== undefined) {
+      plan.description = description;
+    }
+
+    if (eligibility !== undefined) {
+      plan.eligibility = eligibility;
+    }
+
+    plan.updatedBy = updatedBy;
+    await plan.save();
+
+    return {
+      id: plan._id.toString(),
+      name: plan.name,
+      type: plan.type,
+      priceCents: plan.priceCents,
+      priceEuros: plan.priceCents / 100,
+      description: plan.description ?? "",
+      eligibility: plan.eligibility ?? "",
+    };
   }
 
   /**

@@ -17,8 +17,9 @@ const GEMINI_TTS_URL =
 const ENABLE_TTS = true;
 
 // Number of recent messages to send as context to Gemini
-// Limited to prevent Gemini from learning bad patterns from chat history
-const CHAT_HISTORY_LIMIT = 4;
+// Originally limited to 4 to prevent Gemini from learning bad patterns from chat history
+// Now disabled as per requirements to feed all messages
+// const CHAT_HISTORY_LIMIT = 4;
 
 // Directory for generated oracle audio files
 const ORACLE_AUDIO_DIR = path.join(process.cwd(), "public", "oracle-audio");
@@ -181,10 +182,10 @@ export class OracleService {
     // 4. Fetch chat history
     const chatDoc = await OracleChat.findOne({ userId });
     const allMessages = chatDoc ? chatDoc.messages : [];
-    const recentMessages = allMessages.slice(-CHAT_HISTORY_LIMIT);
+    const recentMessages = allMessages; // Use all messages from history
 
     console.log(
-      `[Oracle] Chat history: ${allMessages.length} total messages, using ${recentMessages.length} recent`,
+      `[Oracle] Chat history: ${allMessages.length} total messages, using all recent messages`,
     );
 
     // 5. Build system prompt with user's natal chart AND current transits

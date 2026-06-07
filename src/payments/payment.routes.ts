@@ -28,4 +28,22 @@ router.get(
   PaymentController.getEnergyCardSales,
 );
 
+router.get(
+  "/admin/earnings",
+  verifyAdminJWT,
+  PaymentController.getEarnings,
+);
+
+router.get(
+  "/admin/earnings/yearly",
+  verifyAdminJWT,
+  PaymentController.getYearlyEarnings,
+);
+
+router.get(
+  "/admin/transactions",
+  verifyAdminJWT,
+  PaymentController.getTransactions,
+);
+
 export default router;

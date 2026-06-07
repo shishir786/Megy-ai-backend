@@ -5,6 +5,7 @@ import ApiError from "../utility/api-error.js";
 import { SubscriptionService } from "../subscription/subscription.service.js";
 import { EnergyCard } from "./schema/energy-card.model.js";
 import { Referral } from "./schema/referral.model.js";
+import { StripeTransaction } from "./schema/stripe-transaction.model.js";
 import { StripeService } from "./stripe.service.js";
 import EmailService from "../utility/email-service.js";
 
@@ -352,6 +353,115 @@ export class PaymentService {
   }
 
   /**
+   * Get paginated Stripe transactions from local DB (Admin only)
+   */
+  static async getLocalStripeTransactions(limit: number = 50, page: number = 1) {
+    const skip = (page - 1) * limit;
+
+    const transactions = await StripeTransaction.find()
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate("userId", "fullname email");
+
+    const total = await StripeTransaction.countDocuments();
+
+    return {
+      transactions,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  /**
+   * Calculate earnings from local DB (Admin only)
+   */
+  static async getLocalEarnings() {
+    const now = new Date();
+    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const result = await StripeTransaction.aggregate([
+      {
+        $facet: {
+          totalEarnings: [
+            { $match: { status: "completed" } },
+            { $group: { _id: null, total: { $sum: "$amountCents" } } }
+          ],
+          monthlyEarnings: [
+            { $match: { status: "completed", createdAt: { $gte: firstDayOfMonth } } },
+            { $group: { _id: null, total: { $sum: "$amountCents" } } }
+          ]
+        }
+      }
+    ]);
+
+    const totalCents = result[0].totalEarnings[0]?.total || 0;
+    const monthlyCents = result[0].monthlyEarnings[0]?.total || 0;
+
+    return {
+      totalEarningsEuros: totalCents / 100,
+      monthlyEarningsEuros: monthlyCents / 100,
+      currency: "EUR"
+    };
+  }
+
+  /**
+   * Calculate earnings per month for a whole year from local DB (Admin only)
+   */
+  static async getYearlyEarnings(year: number) {
+    const startDate = new Date(year, 0, 1);
+    const endDate = new Date(year + 1, 0, 1);
+
+    const result = await StripeTransaction.aggregate([
+      {
+        $match: {
+          status: "completed",
+          createdAt: { $gte: startDate, $lt: endDate }
+        }
+      },
+      {
+        $group: {
+          _id: { $month: "$createdAt" },
+          total: { $sum: "$amountCents" }
+        }
+      },
+      {
+        $sort: { _id: 1 }
+      }
+    ]);
+
+    // Initialize an array with 12 months set to 0
+    const monthlyData = Array(12).fill(0);
+
+    // Fill with actual data
+    result.forEach((item) => {
+      // _id is the month number (1 for Jan, 12 for Dec)
+      monthlyData[item._id - 1] = item.total / 100;
+    });
+
+    const monthNames = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    const formattedData = monthNames.map((name, index) => ({
+      month: name,
+      earningsEuros: monthlyData[index]
+    }));
+
+    return {
+      year,
+      currency: "EUR",
+      monthlyData: formattedData,
+      totalYearlyEarningsEuros: monthlyData.reduce((sum, val) => sum + val, 0)
+    };
+  }
+
+  /**
    * Handle Stripe webhook events
    */
   static async handleWebhookEvent(event: Stripe.Event): Promise<void> {
@@ -365,7 +475,7 @@ export class PaymentService {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         const userId = session.metadata?.userId;
-        const type = session.metadata?.type;
+        const type = session.metadata?.type as "subscription" | "energy_card";
 
         console.log(
           "[WEBHOOK] Session completed - Type:",
@@ -378,6 +488,27 @@ export class PaymentService {
           console.error("[WEBHOOK] ❌ No userId in session metadata");
           return;
         }
+
+        const amountTotal = session.amount_total || 0;
+        const currency = session.currency || "eur";
+        const paymentIntentId = session.payment_intent as string;
+
+        console.log("[WEBHOOK] Saving transaction to local DB...");
+        await StripeTransaction.findOneAndUpdate(
+          { stripeSessionId: session.id },
+          {
+            userId,
+            stripePaymentIntentId: paymentIntentId,
+            type,
+            amountCents: amountTotal,
+            currency,
+            status: "completed",
+            planId: session.metadata?.planId,
+            referralCode: session.metadata?.referralCode,
+            metadata: session.metadata,
+          },
+          { upsert: true, new: true }
+        );
 
         if (type === "energy_card") {
           const paymentIntentId = session.payment_intent as string;

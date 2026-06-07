@@ -153,6 +153,71 @@ export class PaymentController {
   );
 
   /**
+   * Get overall Stripe earnings and balance (Admin only)
+   * GET /admin/earnings
+   */
+  static getEarnings = asyncHandler(
+    async (_req: Request, res: Response) => {
+      const earnings = await PaymentService.getLocalEarnings();
+
+      return res
+        .status(200)
+        .json(
+          new ApiResponse(
+            200,
+            earnings,
+            "Local earnings calculated successfully",
+          ),
+        );
+    },
+  );
+
+  /**
+   * Get yearly earnings per month (Admin only)
+   * GET /admin/earnings/yearly
+   */
+  static getYearlyEarnings = asyncHandler(
+    async (req: Request, res: Response) => {
+      const yearStr = req.query.year as string;
+      const year = yearStr ? parseInt(yearStr) : new Date().getFullYear();
+
+      const earnings = await PaymentService.getYearlyEarnings(year);
+
+      return res
+        .status(200)
+        .json(
+          new ApiResponse(
+            200,
+            earnings,
+            `Yearly earnings for ${year} calculated successfully`,
+          ),
+        );
+    },
+  );
+
+  /**
+   * Get recent Stripe transactions (Admin only)
+   * GET /admin/transactions
+   */
+  static getTransactions = asyncHandler(
+    async (req: Request, res: Response) => {
+      const limit = parseInt((req.query.limit as string) || "10");
+      const page = parseInt((req.query.page as string) || "1");
+      const transactions = await PaymentService.getLocalStripeTransactions(limit, page);
+
+      return res
+        .status(200)
+        .json(
+          new ApiResponse(
+            200,
+            transactions,
+            "Local Stripe transactions retrieved successfully",
+          ),
+        );
+    },
+  );
+
+  /**
    * Handle Stripe webhooks
    * POST /webhooks/stripe
    */
