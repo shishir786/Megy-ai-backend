@@ -719,13 +719,6 @@ ${userContext}`;
         },
         { upsert: true, new: true },
       );
-
-      // Trim old messages if exceeded (belt-and-suspenders with pre-save hook)
-      const chatDoc = await OracleChat.findOne({ userId });
-      if (chatDoc && chatDoc.messages.length > 50) {
-        chatDoc.messages = chatDoc.messages.slice(-50);
-        await chatDoc.save();
-      }
     } catch (error: any) {
       console.error("Failed to save oracle conversation:", error.message);
       // Non-blocking — don't throw, the response was already generated
